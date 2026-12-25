@@ -1,6 +1,6 @@
 # Runs only on the disposable Windows release runner.
 param(
-  [Parameter(Mandatory)][ValidateSet('installer', 'theme', 'desktop', 'start', 'install', 'verify', 'smoke', 'uninstall')][string] $Action,
+  [Parameter(Mandatory)][ValidateSet('installer', 'theme', 'desktop', 'start', 'install', 'verify', 'smoke', 'assert-stopped', 'uninstall')][string] $Action,
   [string] $Setup,
   [string] $Output,
   [ValidateSet('light', 'dark')][string] $Theme = 'light',
@@ -184,6 +184,13 @@ public static class ThemeBroadcast {
         }
         Write-Output 'Restored the verified installed t3code URL command after Playwright.'
       }
+    }
+  }
+  'assert-stopped' {
+    $running = @(Get-CimInstance Win32_Process -Filter "Name = '$AppName.exe'")
+    if ($running.Count -ne 0) {
+      $running | Select-Object ProcessId, ParentProcessId, ExecutablePath | Format-List | Out-String | Write-Output
+      throw 'Stardust processes remained after the preceding step.'
     }
   }
   'uninstall' {

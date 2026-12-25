@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -17,8 +18,9 @@ import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { _electron, type ElectronApplication } from "playwright-core";
+import { _electron, type ElectronApplication, type Page } from "playwright-core";
 import { preparePlaywrightCopy } from "./playwright-copy.ts";
+import { verifyWindowsLaunch } from "./windows-upgrade-launch.ts";
 import { downloadBaseInstaller } from "./upgrade-assets.mjs";
 
 const { values } = parseArgs({
@@ -28,6 +30,7 @@ const { values } = parseArgs({
     package: { type: "string" },
     "baseline-only": { type: "boolean" },
     "baseline-package": { type: "string" },
+    "diagnose-windows-copy": { type: "boolean" },
   },
 });
 assert.ok(values.output && values.version && (values.package || values["baseline-only"]));
@@ -39,6 +42,7 @@ assert.ok(
 );
 const output = resolve(values.output);
 const candidate = values.package && resolve(values.package);
+assert.ok(!values["diagnose-windows-copy"] || (windows && values["baseline-only"]));
 mkdirSync(output, { recursive: true });
 const root = mkdtempSync(join(tmpdir(), "stardust-upgrade-"));
 const home = join(root, "home");
@@ -55,8 +59,7 @@ const evidence: Record<string, unknown> = { target: values.version, platform: pr
 const fixtureServer = createServer((_request, response) => response.writeHead(404).end());
 let windowsInstallAttempted = false;
 
-function installWindows(setup: string, version: string) {
-  windowsInstallAttempted = true;
+function windowsShell(action: string, args: string[] = []) {
   execFileSync(
     "pwsh",
     [
@@ -64,16 +67,16 @@ function installWindows(setup: string, version: string) {
       "-File",
       join(import.meta.dirname, "windows-shell.ps1"),
       "-Action",
-      "install",
-      "-Setup",
-      setup,
-      "-Version",
-      version,
-      "-Output",
-      executableFile,
+      action,
+      ...args,
     ],
     { stdio: "inherit" },
   );
+}
+
+function installWindows(setup: string, version: string) {
+  windowsInstallAttempted = true;
+  windowsShell("install", ["-Setup", setup, "-Version", version, "-Output", executableFile]);
   return readFileSync(executableFile, "utf8").trim();
 }
 
@@ -141,39 +144,96 @@ async function mainWindow(app: ElectronApplication) {
   throw new Error(`No main window. Open: ${app.windows().map((window) => window.url())}`);
 }
 
-// The disposable copy can register itself for t3code links, which the uninstaller then leaves behind.
 const protocolKey = String.raw`HKCU\Software\Classes\t3code`;
 const protocolFile = join(root, "protocol.reg");
-function saveProtocol() {
-  if (windows) execFileSync("reg", ["export", protocolKey, protocolFile, "/y"]);
-}
-function restoreProtocol() {
-  if (windows) execFileSync("reg", ["import", protocolFile], { stdio: "pipe" });
+const currentProtocolFile = join(root, "current-protocol.reg");
+function exportProtocol(file: string) {
+  execFileSync("reg", ["export", protocolKey, file, "/y"], { stdio: "pipe" });
+  return readFileSync(file);
 }
 
-async function verifyInstalled(executable: string, version: string, phase: string) {
+function restoreProtocol() {
+  const expected = readFileSync(protocolFile);
+  let actual: Buffer | undefined;
+  try {
+    actual = exportProtocol(currentProtocolFile);
+  } catch {
+    // Restore the original registration if the app removed it.
+  }
+  if (!actual?.equals(expected)) {
+    execFileSync("reg", ["import", protocolFile], { stdio: "pipe" });
+    assert.deepEqual(exportProtocol(currentProtocolFile), expected);
+  }
+}
+
+function copyAppLogs(phase: string) {
+  const appData = join(home, "AppData", "Roaming");
+  for (const [prefix, directory] of [
+    ["desktop", appData],
+    ["app", join(userdata, "logs")],
+  ]) {
+    if (!existsSync(directory)) continue;
+    const files = readdirSync(directory, { withFileTypes: true, recursive: true });
+    let count = 0;
+    for (const file of files) {
+      if (!file.isFile() || !/\.(?:log|ndjson|jsonl)(?:\.\d+)?$/.test(file.name)) continue;
+      const content = readFileSync(join(file.parentPath, file.name));
+      writeFileSync(
+        join(output, `upgrade-${phase}-${prefix}-${count++}-${file.name}`),
+        content.subarray(-512_000),
+      );
+    }
+  }
+}
+
+function launchEnv(): NodeJS.ProcessEnv {
+  const address = fixtureServer.address();
+  assert.ok(address && typeof address !== "string");
+  return {
+    ...process.env,
+    HOME: home,
+    USERPROFILE: home,
+    T3CODE_HOME: home,
+    T3CODE_DESKTOP_USER_DATA_DIR: profile,
+    T3CODE_ENVIRONMENT_LABEL: "Synthetic upgrade fixture",
+    T3CODE_TELEMETRY_ENABLED: "false",
+    STARDUST_UPDATE_FIXTURE_PORT: String(address.port),
+  };
+}
+
+async function openRoute(page: Page, route: string) {
+  await page.evaluate((hash) => {
+    location.hash = hash;
+  }, route);
+}
+
+async function verifyConversation(page: Page) {
+  const environmentFile = join(userdata, "environment-id");
+  for (const deadline = Date.now() + 30_000; !existsSync(environmentFile); await delay(250))
+    assert.ok(Date.now() < deadline, "The app did not write its environment ID");
+  const route = `#/${readFileSync(environmentFile, "utf8").trim()}/launch-check-thread`;
+  await page.waitForLoadState("load");
+  await page.locator("#root > *").first().waitFor({ state: "attached", timeout: 60_000 });
+  await openRoute(page, route);
+  await page.getByText(message, { exact: true }).waitFor({ timeout: 60_000 });
+}
+
+async function verifyCopiedApp(executable: string, version: string, phase: string) {
   const scratch = join(root, phase);
   mkdirSync(scratch);
   const copy = await preparePlaywrightCopy(executable, scratch);
-  const address = fixtureServer.address();
-  assert.ok(address && typeof address !== "string");
-  saveProtocol();
   const app = await _electron.launch({
     executablePath: copy,
     args: ["--no-sandbox", "--disable-background-networking"],
-    env: {
-      ...process.env,
-      HOME: home,
-      USERPROFILE: home,
-      T3CODE_HOME: home,
-      T3CODE_DESKTOP_USER_DATA_DIR: profile,
-      T3CODE_ENVIRONMENT_LABEL: "Synthetic upgrade fixture",
-      T3CODE_TELEMETRY_ENABLED: "false",
-      STARDUST_UPDATE_FIXTURE_PORT: String(address.port),
-    },
+    env: launchEnv(),
     timeout: 60_000,
   });
   const child = app.process();
+  if (windows) {
+    child.stdout?.on("data", (data) => process.stdout.write(data));
+    child.stderr?.on("data", (data) => process.stderr.write(data));
+  }
+  child.once("exit", (code, signal) => console.log("Playwright copy exited", { code, signal }));
   try {
     const actualVersion = await Promise.race([
       app.evaluate(({ app }) => app.getVersion()),
@@ -182,44 +242,124 @@ async function verifyInstalled(executable: string, version: string, phase: strin
       }),
     ]);
     assert.equal(actualVersion, version);
-    // The first window can be a start screen that closes before the main window opens.
     const page = await mainWindow(app);
-    await page
-      .context()
-      .route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/)|localhost(?::|\/))/, (route) => route.abort());
-    // The sidebar can keep the thread in a collapsed category, so open it by address.
-    const environmentFile = join(userdata, "environment-id");
-    for (const deadline = Date.now() + 30_000; !existsSync(environmentFile); await delay(250))
-      assert.ok(Date.now() < deadline, "The app did not write its environment ID");
-    const route = `#/${readFileSync(environmentFile, "utf8").trim()}/launch-check-thread`;
-    await page.waitForLoadState("load");
-    await page.locator("#root > *").first().waitFor({ state: "attached", timeout: 60_000 });
-    await page.evaluate((hash) => {
-      location.hash = hash;
-    }, route);
+    const external = /^https?:\/\/(?!127\.0\.0\.1(?::|\/)|localhost(?::|\/))/;
+    if (values["diagnose-windows-copy"]) {
+      const windowsAtRoute = app
+        .windows()
+        .map((window) => ({ window, url: window.url().split("#")[0] }));
+      try {
+        await page.context().route(external, (route) => route.abort());
+      } catch (error) {
+        evidence.copyContextRoute = {
+          error: String(error),
+          code: child.exitCode,
+          signal: child.signalCode,
+          mainWindowClosed: page.isClosed(),
+          windows: windowsAtRoute.map(({ window, url }) => ({
+            url: url.startsWith("data:") ? "splash" : url,
+            closed: window.isClosed(),
+          })),
+        };
+        console.log("Playwright context routing failed before teardown", evidence.copyContextRoute);
+      }
+    }
+    // Context-wide interception can race the connecting splash closing as the main window opens.
+    await page.route(external, (route) => route.abort());
     try {
-      await page.getByText(message, { exact: true }).waitFor({ timeout: 60_000 });
+      await verifyConversation(page);
     } catch (error) {
       await page
         .screenshot({ path: join(output, `upgrade-${phase}-failed.png`), timeout: 10_000 })
         .catch(() => undefined);
       evidence.failedAt = page.url();
-      evidence.failedText = (await page.locator("body").innerText()).slice(0, 1500);
+      evidence.failedText = await page
+        .locator("body")
+        .innerText({ timeout: 2000 })
+        .then((text) => text.slice(0, 1500))
+        .catch(() => undefined);
       throw error;
     }
-    // The picture is extra evidence. A slow runner that cannot draw it does not fail the upgrade.
     const picture = await page
       .screenshot({ path: join(output, `upgrade-${phase}.png`), timeout: 30_000 })
       .then(() => true)
       .catch(() => false);
     return { version, oldMessageVisible: true, savedSettingRetained: true, picture };
   } finally {
+    const wasRunning = child.exitCode === null && child.signalCode === null;
     try {
-      await Promise.race([app.close(), delay(10_000, undefined, { ref: false })]);
+      await Promise.race([
+        app.close().catch(() => undefined),
+        delay(10_000, undefined, { ref: false }),
+      ]);
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
-      restoreProtocol();
+      if (windows)
+        evidence.copyProcess = { wasRunning, code: child.exitCode, signal: child.signalCode };
     }
+  }
+}
+
+async function verifyInstalled(executable: string, version: string, phase: string) {
+  if (!windows) return verifyCopiedApp(executable, version, phase);
+  const env = launchEnv();
+  if (!values["diagnose-windows-copy"]) {
+    Object.assign(env, {
+      APPDATA: join(home, "AppData", "Roaming"),
+      LOCALAPPDATA: join(home, "AppData", "Local"),
+      CODEX_HOME: join(home, "codex"),
+      T3CODE_DISABLE_AUTO_UPDATE: "true",
+      NO_PROXY: "127.0.0.1,localhost",
+      no_proxy: "127.0.0.1,localhost",
+    });
+    for (const key of [
+      "GH_TOKEN",
+      "GITHUB_TOKEN",
+      "ACTIONS_RUNTIME_TOKEN",
+      "ELECTRON_RUN_AS_NODE",
+      "VITE_DEV_SERVER_URL",
+      "T3CODE_DEV_SERVER_URL",
+      "NODE_OPTIONS",
+    ])
+      delete env[key];
+  }
+  exportProtocol(protocolFile);
+  try {
+    if (values["diagnose-windows-copy"]) return await verifyCopiedApp(executable, version, phase);
+    const logPrefix = join(output, `upgrade-${phase}`);
+    const exit = await verifyWindowsLaunch(executable, version, env, logPrefix, async (page) => {
+      try {
+        await verifyConversation(page);
+        await page.screenshot({ path: logPrefix + ".png", timeout: 30_000 });
+        await openRoute(page, "#/settings/threads");
+        const responseStreaming = page.getByRole("combobox", { name: "Response streaming" });
+        if (!(await responseStreaming.isVisible()))
+          await page
+            .getByRole("button", { name: "Advanced", exact: true })
+            .click({ timeout: 15_000 });
+        await responseStreaming
+          .getByText("Wait for the full response", { exact: true })
+          .waitFor({ timeout: 30_000 });
+        await responseStreaming.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: logPrefix + "-settings.png", timeout: 30_000 });
+      } catch (error) {
+        await page
+          .screenshot({ path: logPrefix + "-failed.png", timeout: 5000 })
+          .catch(() => undefined);
+        throw error;
+      }
+    });
+    return {
+      version,
+      oldMessageVisible: true,
+      savedSettingRetained: true,
+      settingVisible: true,
+      picture: true,
+      exit,
+    };
+  } finally {
+    copyAppLogs(phase);
+    restoreProtocol();
   }
 }
 
@@ -227,6 +367,7 @@ try {
   await new Promise<void>((done) => fixtureServer.listen(0, "127.0.0.1", done));
   const baseline = await downloadBaseInstaller(process.platform, root, values["baseline-package"]);
   evidence.baselineSha256 = baseline.sha256;
+  if (windows) windowsShell("assert-stopped");
   const oldExe = windows ? installWindows(baseline.file, "1.2.10") : installMac(baseline.file);
   seed();
   evidence.before = await verifyInstalled(oldExe, "1.2.10", "before");
@@ -236,10 +377,21 @@ try {
     // profile intact. Windows uses the candidate's real in-place NSIS installation.
     if (!windows) renameSync(installedMac, join(root, "old-Stardust.app"));
     const newExe = windows ? installWindows(candidate, values.version) : installMac(candidate);
-    if (windows)
-      assert.equal(dirname(newExe), dirname(oldExe), "Upgrade changed install directory");
+    if (windows) {
+      assert.equal(
+        newExe.toLowerCase(),
+        oldExe.toLowerCase(),
+        "Upgrade changed the installed executable path",
+      );
+      evidence.sameInstallPath = true;
+    }
     evidence.after = await verifyInstalled(newExe, values.version, "after");
     checkDisk();
+    if (windows) {
+      windowsShell("assert-stopped");
+      evidence.restart = await verifyInstalled(newExe, values.version, "restart");
+      checkDisk();
+    }
   }
 } catch (error) {
   evidence.error = String(error);
@@ -247,17 +399,9 @@ try {
 } finally {
   try {
     if (windowsInstallAttempted) {
-      execFileSync(
-        "pwsh",
-        [
-          "-NoProfile",
-          "-File",
-          join(import.meta.dirname, "windows-shell.ps1"),
-          "-Action",
-          "uninstall",
-        ],
-        { stdio: "inherit" },
-      );
+      windowsShell("assert-stopped");
+      windowsShell("uninstall");
+      evidence.uninstalled = true;
     }
     rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 250 });
     evidence.cleaned = true;
