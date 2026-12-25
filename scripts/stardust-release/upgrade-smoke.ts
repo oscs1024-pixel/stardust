@@ -16,7 +16,7 @@ import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { _electron } from "playwright-core";
+import { _electron, type ElectronApplication } from "playwright-core";
 import { preparePlaywrightCopy } from "./playwright-copy.ts";
 import { downloadBaseInstaller } from "./upgrade-assets.mjs";
 
@@ -133,12 +133,31 @@ function checkDisk() {
   }
 }
 
+async function mainWindow(app: ElectronApplication) {
+  for (const deadline = Date.now() + 60_000; Date.now() < deadline; await delay(250)) {
+    const page = app.windows().find((window) => window.url().startsWith("t3code://app/"));
+    if (page) return page;
+  }
+  throw new Error(`No main window. Open: ${app.windows().map((window) => window.url())}`);
+}
+
+// The disposable copy can register itself for t3code links, which the uninstaller then leaves behind.
+const protocolKey = String.raw`HKCU\Software\Classes\t3code`;
+const protocolFile = join(root, "protocol.reg");
+function saveProtocol() {
+  if (windows) execFileSync("reg", ["export", protocolKey, protocolFile, "/y"]);
+}
+function restoreProtocol() {
+  if (windows) execFileSync("reg", ["import", protocolFile], { stdio: "pipe" });
+}
+
 async function verifyInstalled(executable: string, version: string, phase: string) {
   const scratch = join(root, phase);
   mkdirSync(scratch);
   const copy = await preparePlaywrightCopy(executable, scratch);
   const address = fixtureServer.address();
   assert.ok(address && typeof address !== "string");
+  saveProtocol();
   const app = await _electron.launch({
     executablePath: copy,
     args: ["--no-sandbox", "--disable-background-networking"],
@@ -163,8 +182,8 @@ async function verifyInstalled(executable: string, version: string, phase: strin
       }),
     ]);
     assert.equal(actualVersion, version);
-    const page = await app.firstWindow({ timeout: 60_000 });
-    await page.waitForURL("t3code://app/**", { timeout: 60_000 });
+    // The first window can be a start screen that closes before the main window opens.
+    const page = await mainWindow(app);
     await page
       .context()
       .route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/)|localhost(?::|\/))/, (route) => route.abort());
@@ -181,6 +200,7 @@ async function verifyInstalled(executable: string, version: string, phase: strin
       await Promise.race([app.close(), delay(10_000, undefined, { ref: false })]);
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+      restoreProtocol();
     }
   }
 }
