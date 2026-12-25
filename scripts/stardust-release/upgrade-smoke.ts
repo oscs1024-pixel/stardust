@@ -200,13 +200,19 @@ async function verifyInstalled(executable: string, version: string, phase: strin
     try {
       await page.getByText(message, { exact: true }).waitFor({ timeout: 60_000 });
     } catch (error) {
-      await page.screenshot({ path: join(output, `upgrade-${phase}-failed.png`), timeout: 10_000 });
+      await page
+        .screenshot({ path: join(output, `upgrade-${phase}-failed.png`), timeout: 10_000 })
+        .catch(() => undefined);
       evidence.failedAt = page.url();
       evidence.failedText = (await page.locator("body").innerText()).slice(0, 1500);
       throw error;
     }
-    await page.screenshot({ path: join(output, `upgrade-${phase}.png`), timeout: 10_000 });
-    return { version, oldMessageVisible: true, savedSettingRetained: true };
+    // The picture is extra evidence. A slow runner that cannot draw it does not fail the upgrade.
+    const picture = await page
+      .screenshot({ path: join(output, `upgrade-${phase}.png`), timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    return { version, oldMessageVisible: true, savedSettingRetained: true, picture };
   } finally {
     try {
       await Promise.race([app.close(), delay(10_000, undefined, { ref: false })]);
