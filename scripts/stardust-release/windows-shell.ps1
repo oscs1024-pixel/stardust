@@ -99,7 +99,7 @@ public static class ThemeBroadcast {
       Start-Sleep -Milliseconds 500
       Set-Clipboard -Value $AppName
       $shell.SendKeys('^v')
-      Start-Sleep -Milliseconds 3500
+      Start-Sleep -Milliseconds 8000
       Save-Desktop $Output
     } finally {
       $shell.SendKeys('{ESC}')

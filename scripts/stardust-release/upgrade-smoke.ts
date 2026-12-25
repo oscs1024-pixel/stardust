@@ -186,10 +186,10 @@ function copyAppLogs(phase: string) {
   }
 }
 
-function launchEnv(): NodeJS.ProcessEnv {
+function launchEnv(): Record<string, string> {
   const address = fixtureServer.address();
   assert.ok(address && typeof address !== "string");
-  return {
+  const env = {
     ...process.env,
     HOME: home,
     USERPROFILE: home,
@@ -199,6 +199,9 @@ function launchEnv(): NodeJS.ProcessEnv {
     T3CODE_TELEMETRY_ENABLED: "false",
     STARDUST_UPDATE_FIXTURE_PORT: String(address.port),
   };
+  return Object.fromEntries(
+    Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
 }
 
 async function openRoute(page: Page, route: string) {

@@ -76,24 +76,29 @@ export async function verifyWindowsLaunch(
       if (page) {
         stage = "upgrade UI checks";
         await verifyPage(page);
-        return;
+        return browser;
       }
     }
     throw new Error("Installed Stardust did not open its main window");
   };
   try {
-    await Promise.race([
+    const connectedBrowser = await Promise.race([
       startup(),
       exit.then((result) => {
         throw new Error(`Installed Stardust exited during ${stage}: ${JSON.stringify(result)}`);
       }),
     ]);
-    assert.ok(browser?.isConnected(), "Installed Stardust closed before shutdown");
-    const session = await browser.newBrowserCDPSession();
-    await session.send("Browser.close").catch((error: unknown) => {
-      if (browser?.isConnected()) throw error;
+    assert.ok(connectedBrowser.isConnected(), "Installed Stardust closed before shutdown");
+    const session = await connectedBrowser.newBrowserCDPSession();
+    // Electron can exit before DevTools acknowledges Browser.close.
+    const quit = session.send("Browser.close").catch((error: unknown) => {
+      if (connectedBrowser.isConnected() && child.exitCode === null) throw error;
     });
-    const result = await Promise.race([exit, delay(15_000, null, { ref: false })]);
+    const result = await Promise.race([
+      exit,
+      quit.then(() => exit),
+      delay(15_000, null, { ref: false }),
+    ]);
     assert.equal(
       result?.code,
       0,
