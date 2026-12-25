@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -48,8 +49,8 @@ const database = join(userdata, "statev2.sqlite");
 const settings = join(userdata, "settings.json");
 const installedMac = join(root, "Stardust.app");
 const executableFile = join(root, "installed.txt");
-const message = "Synthetic release upgrade message";
-const title = "Release launch check";
+// The first message of the thread in the desktop-launch fixture.
+const message = "Does the release open?";
 const evidence: Record<string, unknown> = { target: values.version, platform: process.platform };
 const fixtureServer = createServer((_request, response) => response.writeHead(404).end());
 let windowsInstallAttempted = false;
@@ -93,6 +94,8 @@ function seed() {
     settings,
     JSON.stringify({
       enableProviderUpdateChecks: false,
+      // Differs from the default, which the app would drop when it saves.
+      responseStreamingMode: "turn",
       providerInstances: {
         codex: { driver: "codex", enabled: false },
         claudeAgent: { driver: "claudeAgent", enabled: false },
@@ -110,9 +113,6 @@ function seed() {
   const db = new DatabaseSync(database);
   try {
     db.prepare("UPDATE projection_projects SET workspace_root = ?").run(workspace);
-    db.prepare(
-      "UPDATE projection_thread_messages SET text = ? WHERE thread_id = ? AND role = 'user'",
-    ).run(message, "launch-check-thread");
     assert.ok(db.prepare("SELECT 1 FROM projection_thread_messages WHERE text = ?").get(message));
   } finally {
     db.close();
@@ -127,7 +127,7 @@ function checkDisk() {
         .prepare("SELECT 1 FROM projection_thread_messages WHERE thread_id = ? AND text = ?")
         .get("launch-check-thread", message),
     );
-    assert.equal(JSON.parse(readFileSync(settings, "utf8")).enableProviderUpdateChecks, false);
+    assert.equal(JSON.parse(readFileSync(settings, "utf8")).responseStreamingMode, "turn");
   } finally {
     db.close();
   }
@@ -187,12 +187,24 @@ async function verifyInstalled(executable: string, version: string, phase: strin
     await page
       .context()
       .route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/)|localhost(?::|\/))/, (route) => route.abort());
-    const start = page.getByRole("button", { name: /^(Get started|Start|开始)$/ });
-    const thread = page.getByText(title, { exact: true }).filter({ visible: true }).first();
-    await thread.or(start).first().waitFor({ timeout: 60_000 });
-    if (await start.isVisible()) await start.click();
-    await thread.click();
-    await page.getByText(message, { exact: true }).waitFor({ timeout: 30_000 });
+    // The sidebar can keep the thread in a collapsed category, so open it by address.
+    const environmentFile = join(userdata, "environment-id");
+    for (const deadline = Date.now() + 30_000; !existsSync(environmentFile); await delay(250))
+      assert.ok(Date.now() < deadline, "The app did not write its environment ID");
+    const route = `#/${readFileSync(environmentFile, "utf8").trim()}/launch-check-thread`;
+    await page.waitForLoadState("load");
+    await page.locator("#root > *").first().waitFor({ state: "attached", timeout: 60_000 });
+    await page.evaluate((hash) => {
+      location.hash = hash;
+    }, route);
+    try {
+      await page.getByText(message, { exact: true }).waitFor({ timeout: 60_000 });
+    } catch (error) {
+      await page.screenshot({ path: join(output, `upgrade-${phase}-failed.png`), timeout: 10_000 });
+      evidence.failedAt = page.url();
+      evidence.failedText = (await page.locator("body").innerText()).slice(0, 1500);
+      throw error;
+    }
     await page.screenshot({ path: join(output, `upgrade-${phase}.png`), timeout: 10_000 });
     return { version, oldMessageVisible: true, savedSettingRetained: true };
   } finally {

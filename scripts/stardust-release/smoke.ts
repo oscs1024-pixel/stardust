@@ -537,10 +537,15 @@ try {
 
       await firstThread.first().click({ timeout: 20_000 });
       await page.getByText("The release opens and shows this thread.").waitFor({ timeout: 60_000 });
-      await composer.fill("Give me a short tour");
-      await composer.press("Enter");
       const stop = page.getByRole("button", { name: /Stop generation|停止生成/ });
-      await stop.waitFor({ timeout: 60_000 });
+      // The replayed turn lasts a few seconds and can end before a slow machine gets to the next step.
+      const ensureRunning = async () => {
+        if (await stop.isVisible()) return;
+        await composer.fill("Give me a short tour");
+        await composer.press("Enter");
+        await stop.waitFor({ timeout: 60_000 });
+      };
+      await ensureRunning();
       await page
         .getByText("The project has a single math module", { exact: false })
         .waitFor({ timeout: 60_000 });
@@ -561,7 +566,7 @@ try {
       await page.waitForFunction(
         () => document.querySelector("[data-diff-file-key][aria-expanded=true]") !== null,
       );
-      await stop.waitFor({ timeout: 5_000 });
+      await ensureRunning();
       await capture(page, `running-thread-${theme}`);
       await pending.waitFor({ timeout: 5_000 });
       for (const title of [
@@ -576,7 +581,10 @@ try {
           .waitFor({ timeout: 10_000 });
       }
       await capture(page, `sidebar-${theme}`);
-      await stop.click();
+      await ensureRunning();
+      await stop.click({ timeout: 5_000 }).catch(async (error) => {
+        if (await stop.isVisible()) throw error;
+      });
       await stop.waitFor({ state: "hidden", timeout: 60_000 });
       await modelPicker.click();
       await page.locator('[data-composer-permission-option="auto"]').click();
