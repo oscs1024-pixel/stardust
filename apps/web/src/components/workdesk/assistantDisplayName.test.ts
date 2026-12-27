@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { syncCustomLocale } from "../../i18n/customLocale";
 import { assistantDisplayName } from "./assistantDisplayName";
-import { providerStartupMessage } from "../chat/providerStartupMessage";
+import { providerStartupMessage, welcomeStatusMessage } from "../chat/providerStartupMessage";
 
 afterEach(() => syncCustomLocale("en"));
 
@@ -22,4 +22,10 @@ it("explains an early exit without guessing the cause or replacing unrelated fai
   syncCustomLocale("en");
   expect(providerStartupMessage(message)).toContain("sign-in");
   expect(providerStartupMessage("permission denied")).toBeNull();
+});
+
+it("keeps probe diagnostics out of the welcome screen and retains other guidance", () => {
+  syncCustomLocale("zh");
+  expect(welcomeStatusMessage("Codex app-server provider probe failed: exit 126")).toContain("设置");
+  expect(welcomeStatusMessage("Sign in")).toBe("Sign in");
 });

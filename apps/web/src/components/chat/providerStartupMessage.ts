@@ -6,3 +6,10 @@ export function providerStartupMessage(message: string) {
     ? uiText("Claude could not start. Check your connection and sign-in, then try again.")
     : null;
 }
+
+export function welcomeStatusMessage(detail: string) {
+  if (/^(?:Codex app-server provider probe failed|Claude Agent CLI failed)/i.test(detail)) {
+    return uiText("Could not connect. Open setup to check your installation and sign-in.");
+  }
+  return providerStartupMessage(detail) ?? detail;
+}

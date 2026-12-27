@@ -1,3 +1,4 @@
+import { welcomeStatusMessage } from "../chat/providerStartupMessage";
 import { useUiText } from "~/i18n/useUiText";
 import { useAuth } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
@@ -1354,7 +1355,7 @@ function AgentRow({
         </span>
         {detail ? (
           <p className="line-clamp-2 text-xs leading-relaxed break-words text-muted-foreground">
-            {detail}
+            {welcomeStatusMessage(detail)}
           </p>
         ) : null}
       </div>

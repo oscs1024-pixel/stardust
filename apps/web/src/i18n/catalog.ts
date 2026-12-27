@@ -2911,6 +2911,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "New assistant": "新建助手",
   "Search chats, projects and assistants": "搜索会话、项目、助手",
   "Claude could not start. Check your connection and sign-in, then try again.": "Claude 暂时无法启动，请检查网络和账号连接后重试。",
+  "Could not connect. Open setup to check your installation and sign-in.": "暂时连不上，点「设置」检查安装和登录状态。",
   "Connect an account": "连接账号",
   "Connect an account to send messages.": "连接模型账号后，就能发送消息。",
   "Reconnect to this device to start a conversation.": "请重新连接这台设备，再开始对话。",
