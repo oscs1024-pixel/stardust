@@ -80,7 +80,6 @@ import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
 import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { WorkdeskDecisionSheetSlot } from "./workdesk/WorkdeskSignalStrip";
-import { focusComposerSoon } from "./workdesk/workdeskActions";
 import { WorkdeskChiefIntro } from "./workdesk/WorkdeskChiefIntro";
 import { useSendArrival } from "./chat/useSendArrival";
 import { ChiefReceipts } from "./workdesk/ChiefIntake";
@@ -4193,7 +4192,7 @@ export default function ChatView(props: ChatViewProps) {
                         examples={timelineEmpty}
                         onPickExample={(text) => {
                           setComposerDraftPrompt(composerDraftTarget, text);
-                          focusComposerSoon();
+                          requestAnimationFrame(() => composerRef.current?.focusAtEnd());
                         }}
                       />
                     ) : null

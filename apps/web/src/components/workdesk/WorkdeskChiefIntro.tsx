@@ -1,3 +1,5 @@
+import { useOrgSnapshot } from "../../state/organization";
+import { chiefExamples } from "./chiefExamples";
 import { uiText } from "../../i18n";
 import ChatMarkdown from "../ChatMarkdown";
 import { LiveAssistantAvatar } from "./AssistantAvatar";
@@ -6,13 +8,6 @@ import { useWorkdeskStore } from "./workdeskStore";
 /** The chief's self-introduction (DESIGN.md: the chief's fixed conversation opens with it). */
 const CHIEF_INTRO =
   "I’m the Stardust chief. Tell me what you want to accomplish; I’ll break it down, pick the models, hand out the work and check it. When something needs your decision, is stuck, or is ready for review, I’ll tell you here.";
-
-/** Three goals to try; a click puts one in the composer, it is never sent for the user. */
-const CHIEF_EXAMPLES = [
-  "Give me a fun riddle",
-  "Suggest three dinner ideas",
-  "Explain rainbows in one sentence",
-] as const;
 
 /**
  * The first message of the chief's one conversation: 星宝 and a short self-introduction with
@@ -28,6 +23,8 @@ export function WorkdeskChiefIntro({
   /** Puts the example in the composer; the user still decides whether to send it. */
   readonly onPickExample: (text: string) => void;
 }) {
+  const { snapshot } = useOrgSnapshot();
+  const suggestions = chiefExamples(snapshot.bots.find((bot) => bot.id === "bot-release"));
   const intro = uiText(CHIEF_INTRO);
   const asking = useWorkdeskStore((state) => state.shownJudgmentId !== null);
   // The same lane and markdown type as every other message of the chief's chat; the avatar sits
@@ -44,16 +41,15 @@ export function WorkdeskChiefIntro({
           </div>
           {examples && !asking ? (
             <div className="mt-2 flex flex-wrap gap-2 px-1" data-workdesk-chief-examples="">
-              {CHIEF_EXAMPLES.map((example) => {
-                const text = uiText(example);
+              {suggestions.map(({ label, prompt }) => {
                 return (
                   <button
-                    key={example}
+                    key={label}
                     type="button"
                     className="chief-intro-example focus-visible:outline-2 focus-visible:outline-ring"
-                    onClick={() => onPickExample(text)}
+                    onClick={() => onPickExample(prompt)}
                   >
-                    {text}
+                    {label}
                   </button>
                 );
               })}

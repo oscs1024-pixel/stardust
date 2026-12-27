@@ -116,7 +116,7 @@ const DelegateTaskTool = Tool.make("delegate_task", {
   success: OrchestratorMcpDelegateTaskResult,
   failure: OrchestratorMcpFailure,
   failureMode: "return",
-  dependencies,
+  dependencies: [...dependencies, OrganizationStore.ToolStore],
 })
   .annotate(Tool.Title, "Delegate a child task")
   .annotate(Tool.Destructive, true)

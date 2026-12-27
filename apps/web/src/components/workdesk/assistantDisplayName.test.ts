@@ -1,3 +1,4 @@
+import { chiefExamples } from "./chiefExamples";
 import { afterEach, expect, it } from "vitest";
 import { syncCustomLocale } from "../../i18n/customLocale";
 import { assistantDisplayName } from "./assistantDisplayName";
@@ -50,4 +51,17 @@ it("keeps built-in states bilingual without changing the failure classifier", as
     expect(relativeTimeZh(1000, 1001)).toBe(now);
     expect(judgmentLabel("继续？")).toBe(next);
   }
+});
+
+it("offers usable draft-only examples with a renamed or removed reviewer", () => {
+  syncCustomLocale("zh");
+  const examples = chiefExamples({ id: "bot-release", name: "检查助手" });
+  expect(examples[0]?.label).toBe("写一段自我介绍，再让检查助手挑毛病");
+  expect(examples[0]?.prompt).toContain("虚构人物");
+  expect(examples[2]?.prompt.endsWith("我的想法：")).toBe(true);
+  expect(chiefExamples({ id: "bot-release", name: "小查" })[0]?.prompt).toContain("「小查」");
+  expect(chiefExamples()[0]?.prompt).toContain("派一个单独的任务");
+  syncCustomLocale("en");
+  expect(chiefExamples()[0]?.prompt).toContain("fictional example");
+  expect(chiefExamples()[2]?.prompt.endsWith("My idea: ")).toBe(true);
 });

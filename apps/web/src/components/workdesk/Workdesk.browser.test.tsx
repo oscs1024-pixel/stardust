@@ -2116,8 +2116,17 @@ it("opens the chief's empty conversation as a chat: the intro is its first messa
     const before = dispatchedCommands().length;
     await userEvent.click(examples[1]!);
     await vi.waitFor(() =>
-      expect(q('[data-testid="composer-editor"]')?.textContent).toContain("给我三个晚餐灵感"),
+      expect(q('[data-testid="composer-editor"]')?.textContent).toContain("给这个周末想三种就近、少花钱的安排"),
     );
+    await userEvent.click(examples[2]!);
+    await vi.waitFor(() => {
+      const editor = q('[data-testid="composer-editor"]');
+      expect(editor?.textContent).toMatch(/我的想法：$/);
+      expect(document.activeElement).toBe(editor);
+      expect(window.getSelection()?.focusNode?.textContent?.endsWith("我的想法：")).toBe(true);
+    });
+    await userEvent.keyboard("XYZ");
+    await vi.waitFor(() => expect(q('[data-testid="composer-editor"]')?.textContent).toMatch(/我的想法：XYZ$/));
     expect(dispatchedCommands().length).toBe(before);
     expect(document.body.textContent).not.toMatch(/T3/);
     // Leave the composer empty for the next test.

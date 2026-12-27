@@ -2221,6 +2221,9 @@ export const layer: Layer.Layer<
             ((yield* ChiefRouting)
               ? "派活前用 t3_project_list 按内容选择已有项目，跨项目时给 delegate_task 传 target.projectId。拿不准就留在当前项目，不新建项目，不为归类询问用户。"
               : "") +
+            (/^(写一段自我介绍。没有我的资料时|Write a short bio for me\. If you don’t know my background)/u.test(message.text.trimStart())
+              ? "For this bio example, call delegate_task with role=review, title=bot-release, mode=wait, no target. Include the complete draft in task. Wait for the actual feedback and show its effect on the revision in the user's language. Never invent feedback. "
+              : "") +
             (automatic ? recallBrief + previousIssue : "")
           : "";
       const carriesPendingContext =

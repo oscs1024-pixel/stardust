@@ -597,14 +597,16 @@ html[data-interface-style="macos"][data-theme-id="porcelain"] {
 .chief-intro-example {
   display: inline-flex;
   align-items: center;
-  height: 30px;
+  min-height: 30px;
+  max-width: 100%;
   padding: 0 13px;
   border-radius: 999px;
   background: var(--muted);
   color: var(--muted-foreground);
   font-size: 13px;
   font-weight: 500;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color var(--motion-hover) var(--motion-ease-standard);
 }

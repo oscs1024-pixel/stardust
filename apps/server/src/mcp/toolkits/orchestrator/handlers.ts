@@ -1,3 +1,4 @@
+import * as OrganizationStore from "../../../organization/OrganizationStore.ts";
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import { OrchestratorToolkit } from "./tools.ts";
 import * as Effect from "effect/Effect";
@@ -33,6 +34,23 @@ const handlers = {
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+      // Bind the starter review by stable ID, without switching accounts or copying private memory.
+      if (input.role === "review" && input.title === "bot-release" && !input.target) {
+        const store = yield* OrganizationStore.ToolStore;
+        const reviewer = store
+          ? (yield* store.read).bots.find((bot) => bot.id === "bot-release")
+          : undefined;
+        const english = /^[a-z]/i.test(input.task.trimStart());
+        const fallback = english ? "Independent review" : "独立检查";
+        const title = reviewer?.name === "检查助手" && english ? "Review assistant" : reviewer?.name;
+        return yield* service.delegateTask(scope, {
+          ...input,
+          title: title?.trim().slice(0, 512) || fallback,
+          task: reviewer
+            ? `Reviewer profile: ${JSON.stringify({ id: reviewer.id, role: reviewer.role })}\n${input.task}`
+            : input.task,
+        });
+      }
       return yield* service.delegateTask(scope, input);
     }),
   ),
