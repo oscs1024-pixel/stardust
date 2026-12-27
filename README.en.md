@@ -183,25 +183,19 @@ Requires macOS 13 or later. Match the ZIP’s SHA-256 to the same release, then 
 
 <p align="center"><a href="assets/community/v1.2.6/en-install-mac.png"><img src="assets/community/v1.2.6/en-install-mac.png" alt="macOS · Apple Silicon" width="880"></a></p>
 
-Run this in the download folder and match the result against the 64-character digest for the ZIP in the release checksum file.
+The Mac app is ad hoc signed and hasn’t been notarized by Apple. Upgrades may prompt you for Keychain access.
 
-```sh
-shasum -a 256 Stardust-v1.2.9-macOS-arm64.zip
-```
+**First launch**　Double-click Stardust. If macOS can’t verify it, click **Done**. If you trust the source and the checksum matches, go to **System Settings → Privacy & Security**, scroll down to **Open Anyway**, then confirm with **Open**. [Wording may vary by macOS version](https://support.apple.com/en-us/102445).
+
+If the app is **damaged**, don’t force it open. Download the ZIP again and verify its SHA-256. Stop if it doesn’t match or the warning persists.
 
 Before replacing an existing install, let running tasks finish, quit the desktop app and back up your local data. On first launch, connect your signed-in agent CLI.
 
 ### Windows · x64
 
-Windows 10/11 x64 beta. Verify the SHA-256 before running Setup. If SmartScreen appears, select More info → Run anyway. Stop if an organizational policy blocks installation.
+Windows 10/11 x64 beta. Verify the installer’s SHA-256 before running it. Unsigned installers may trigger a SmartScreen warning. Stop if your organization blocks installation.
 
 <p align="center"><a href="assets/community/v1.2.6/en-install-win.png"><img src="assets/community/v1.2.6/en-install-win.png" alt="Windows · x64" width="880"></a></p>
-
-In the download folder, compute the digest with PowerShell and compare it with the EXE entry in the same checksum file.
-
-```powershell
-(Get-FileHash Stardust-v1.2.9-Windows-x64-Setup.exe -Algorithm SHA256).Hash
-```
 
 [Windows installation and verification guide](docs/user/stardust-windows-install.md)
 

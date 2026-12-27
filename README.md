@@ -183,25 +183,19 @@ macOS 13 及以上。将 ZIP 的 SHA-256 与同一发行页的校验值对照后
 
 <p align="center"><a href="assets/community/v1.2.6/zh-install-mac.png"><img src="assets/community/v1.2.6/zh-install-mac.png" alt="macOS · Apple Silicon" width="880"></a></p>
 
-在下载目录运行以下命令，把结果与同一发行页中 ZIP 对应的 64 位校验值逐字对照。
+当前 Mac 版使用临时签名，未经 Apple 公证。升级时可能提示授权访问钥匙串。
 
-```sh
-shasum -a 256 Stardust-v1.2.9-macOS-arm64.zip
-```
+**第一次打开**　双击星尘。若提示“无法验证”，点「完成」。确认来源可信且校验一致后，进入「系统设置」→「隐私与安全性」，向下找到「仍要打开」，再点「打开」。[提示措辞可能因系统版本而异](https://support.apple.com/zh-cn/102445)。
+
+若提示“已损坏”，不要强行打开。请重新下载并核对 ZIP 的 SHA-256，若不符或仍报错，请停止安装。
 
 切换已有安装前，等运行中的任务结束，退出桌面应用并备份本地数据。首次启动后连接已登录的智能体 CLI。
 
 ### Windows · x64
 
-Windows 10/11 x64 测试版。核对 SHA-256 后运行安装程序。如遇 SmartScreen，选择「更多信息 → 仍要运行」。若组织策略阻止运行，请停止安装。
+Windows 10/11 x64 测试版。运行前请核对安装包的 SHA-256。未签名的安装包可能触发 SmartScreen 提示。若组织策略阻止运行，请停止安装。
 
 <p align="center"><a href="assets/community/v1.2.6/zh-install-win.png"><img src="assets/community/v1.2.6/zh-install-win.png" alt="Windows · x64" width="880"></a></p>
-
-在下载目录用 PowerShell 计算校验值，对照同一份清单中的 EXE 条目。
-
-```powershell
-(Get-FileHash Stardust-v1.2.9-Windows-x64-Setup.exe -Algorithm SHA256).Hash
-```
 
 [Windows 安装与校验说明](docs/user/stardust-windows-install.md)
 
