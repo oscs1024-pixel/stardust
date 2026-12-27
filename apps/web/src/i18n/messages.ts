@@ -1,3 +1,4 @@
+import { stardustDisplayText } from "@t3tools/shared/stardustDisplayText";
 import { decodeOptions, getReactI18nCache, gtFallback, type useMessages } from "gt-react";
 
 import { DEFAULT_LOCALE } from "./locales";
@@ -16,6 +17,12 @@ export function getActiveLocale(): string {
   return activeLocale;
 }
 
+// Apply branding before interpolating project names, paths and other user input.
+function displayTemplate(text: string) {
+  return text.split(/(`[^`]*`|https?:\/\/[^\s]+|T3 Code · …)/g)
+    .map((part, i) => i % 2 ? part : stardustDisplayText(part, activeLocale)).join("");
+}
+
 function resolve(message: string, variables: Parameters<MessageResolver>[1] = {}): string {
   const decoded = decodeOptions(message);
   const options = typeof decoded?.$_source === "string" ? decoded : variables;
@@ -27,8 +34,8 @@ function resolve(message: string, variables: Parameters<MessageResolver>[1] = {}
       : getReactI18nCache().lookupTranslation(activeLocale, source, { ...options, $format: "ICU" });
   // Untranslated text is English, so it takes English plural rules.
   return typeof target === "string"
-    ? gtFallback(target, { ...options, $locale: activeLocale, $_fallback: source })
-    : gtFallback(source, { ...options, $locale: DEFAULT_LOCALE });
+    ? gtFallback(displayTemplate(target), { ...options, $locale: activeLocale, $_fallback: source })
+    : gtFallback(displayTemplate(source), { ...options, $locale: DEFAULT_LOCALE });
 }
 
 /**
