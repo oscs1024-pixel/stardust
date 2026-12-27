@@ -1,3 +1,4 @@
+import { deskText } from "../workdesk/deskText";
 import { uiText } from "~/i18n";
 
 import { providerUpdatePhase } from "./providerUpdatePhase";
@@ -1012,7 +1013,7 @@ export function ProviderInstanceCard({
   const statusDiagnostic = hasCompatibilityWarning && needsAttention ? summary.detail : null;
   const help = enabled && effectiveProvider && !hasCompatibilityWarning && (needsAttention || !effectiveProvider.installed || effectiveProvider.auth.status === "unauthenticated")
     ? !effectiveProvider.installed
-      ? [uiText("Installation required"), uiText("Install this model tool below to start chatting.")]
+      ? [uiText("Installation required"), deskText("请先安装模型工具，再登录。", "Install the model tool before signing in.")]
       : effectiveProvider.auth.status === "unauthenticated"
         ? [uiText("Sign in required"), uiText("Sign in below to start chatting.")]
         : [uiText("Not connected"), uiText("Check your connection, then refresh the account status.")]

@@ -4,6 +4,7 @@ import { uiText as privacyText } from "~/i18n";
 import { welcomeStatusMessage } from "../chat/providerStartupMessage";
 import { useUiText } from "~/i18n/useUiText";
 import { useAuth } from "@clerk/react";
+import { deskText } from "../workdesk/deskText";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   AgentSessionProjectCandidate,
@@ -1384,12 +1385,14 @@ function AgentRow({
   );
 }
 
-function AgentInstallTerminal({
+export function AgentInstallTerminal({
+  onCommandStarted,
   session,
   onCommandFinished,
   onClose,
 }: {
   readonly session: AgentTerminalSession;
+  readonly onCommandStarted?: () => void;
   readonly onCommandFinished: () => void;
   readonly onClose: () => void;
 }) {
@@ -1419,12 +1422,14 @@ function AgentInstallTerminal({
     threadId: AGENT_ONBOARDING_THREAD_ID,
   }).includes(terminalId);
   const commandStartedRef = useRef(false);
+  const handleCommandStarted = useEffectEvent(() => onCommandStarted?.());
   const handleCommandFinished = useEffectEvent(onCommandFinished);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the shell stays open after an install or sign-in, so its command exiting is the only signal to check the agent again
   useEffect(() => {
     if (commandRunning) {
       commandStartedRef.current = true;
+      handleCommandStarted();
     } else if (commandStartedRef.current) {
       commandStartedRef.current = false;
       handleCommandFinished();
@@ -1518,6 +1523,8 @@ function AgentInstallTerminal({
               </code>{" "}
               in this terminal.
             </T>
+          ) : onCommandStarted && commandRunning ? (
+            deskText("正在运行，请稍候。", "Running… Please wait.")
           ) : setupState === "ready" ? (
             gt("Review the command, then press Enter to run it.")
           ) : setupState === "openFailed" ? (

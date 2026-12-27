@@ -822,3 +822,61 @@ it("says the phone is set up only once this computer is shared with the signed-i
   await vi.waitFor(() => expect(pageText()).toContain("Your phone can reach this computer."));
   expect(pageText()).not.toContain("Check Remote Connect");
 });
+
+it("only opens account installation on click and rechecks after the command exits", async () => {
+  using _now = setup();
+  const { ProviderInstallRow } = await import("../settings/ProviderInstallRow");
+  appAtomRegistry.set(
+    sessionAtom(primaryId),
+    AsyncResult.success(session([AuthOrchestrationOperateScope, AuthTerminalOperateScope])),
+  );
+  appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
+    cwd: "/workspace",
+    environment: { platform: { os: "darwin" } },
+    keybindings: [],
+    settings: { providerInstances: {}, projectSettingsOverrides: {} },
+  });
+  await using _screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <ProviderInstallRow environmentId={primaryId} provider={{ ...readyClaude, installed: false }} label="Claude" />
+    </RegistryContext.Provider>,
+  );
+  await vi.waitFor(() => expect(pageText()).toContain("claude.ai"));
+  expect(state.openTerminal).not.toHaveBeenCalled();
+  await click("Install");
+  await vi.waitFor(() => expect(state.writeTerminal).toHaveBeenCalledOnce());
+  expect(state.writeTerminal.mock.calls[0]![0].input.data).toBe("curl -fsSL https://claude.ai/install.sh | bash");
+  const { terminalId } = state.openTerminal.mock.calls[0]![0].input;
+  const ids = state.runningTerminalIds as Atom.Writable<ReadonlyArray<string>>;
+  await act(async () => appAtomRegistry.set(ids, [terminalId]));
+  expect(button("Installing…").disabled).toBe(true);
+  expect(state.refreshProviders).not.toHaveBeenCalled();
+  await act(async () => appAtomRegistry.set(ids, []));
+  expect(state.refreshProviders).toHaveBeenCalledWith({ environmentId: primaryId, input: { instanceId: readyClaude.instanceId } });
+  await vi.waitFor(() => expect(button("Retry").disabled).toBe(false));
+  expect(document.querySelector('a[href="https://code.claude.com/docs/en/setup"]')).not.toBeNull();
+});
+
+it("offers the existing Codex login command on the account row once installed", async () => {
+  using _now = setup();
+  const { ProviderInstallRow } = await import("../settings/ProviderInstallRow");
+  appAtomRegistry.set(sessionAtom(primaryId), AsyncResult.success(session([AuthTerminalOperateScope])));
+  appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
+    cwd: "/workspace",
+    environment: { platform: { os: "darwin" } },
+    keybindings: [],
+    settings: { providerInstances: {}, projectSettingsOverrides: {} },
+  });
+  const provider = { ...readyClaude, driver: ProviderDriverKind.make("codex"),
+    instanceId: ProviderInstanceId.make("codex"), installed: true, auth: { status: "unauthenticated" as const } };
+  await using _screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <ProviderInstallRow environmentId={primaryId} provider={provider} label="Codex" />
+    </RegistryContext.Provider>,
+  );
+  await vi.waitFor(() => expect(button("Sign in").disabled).toBe(false));
+  expect(state.openTerminal).not.toHaveBeenCalled();
+  await click("Sign in");
+  await vi.waitFor(() => expect(state.writeTerminal).toHaveBeenCalledOnce());
+  expect(state.writeTerminal.mock.calls[0]![0].input.data).toBe("codex login");
+});

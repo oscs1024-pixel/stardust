@@ -1,3 +1,4 @@
+import { ProviderInstallRow } from "./ProviderInstallRow";
 import { useEffect as useAccountEffect } from "react";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
@@ -1413,7 +1414,13 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && driver === "antigravity" ? (
+        mode === "editor" && !readOnly && liveProvider &&
+        (!liveProvider.installed || (driver === "codex" && !liveProvider.setup?.canAuthenticate && liveProvider.auth.status === "unauthenticated")) &&
+        resolveProviderInstanceEnabled(instance) && codexSetupMode !== "managed" &&
+        !(driver === "antigravity" && liveProvider.setup?.canInstall) &&
+        !(driver === "acpRegistry" && !liveProvider.setup?.documentationUrl) ? (
+          <ProviderInstallRow key={JSON.stringify([environmentId, instanceId, driver, liveProvider.installed])} environmentId={environmentId} provider={liveProvider} label={driverOption?.label ?? String(driver)} />
+        ) : mode === "editor" && driver === "antigravity" ? (
           <ProviderSetupSection
             environmentId={environmentId}
             environmentLabel={environmentLabel}
