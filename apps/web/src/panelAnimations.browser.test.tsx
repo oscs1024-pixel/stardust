@@ -44,7 +44,7 @@ it("retains the last committed open panel without render loops for fresh values"
   expect(renders.mock.lastCall).toEqual([false, null]);
 });
 
-it("docks the inline drawer only after a transform and reverses without resizing the chat", async () => {
+it("resizes the chat once per toggle and reverses the drawer's transform from where it is", async () => {
   function Drawer({ open }: { open: boolean }) {
     return (
       <div
@@ -87,7 +87,8 @@ it("docks the inline drawer only after a transform and reverses without resizing
   opening!.currentTime = 120;
   const openingLeft = drawer.getBoundingClientRect().left;
   expect(openingLeft).toBeLessThan(1000 + chat.getBoundingClientRect().left);
-  expect(chat.clientWidth).toBe(1000);
+  // The room is taken at once, so the chat re-wraps a single time.
+  expect(chat.clientWidth).toBe(1000 - panelWidth);
 
   await screen.rerender(<Drawer open={false} />);
   const closing = transition();
@@ -101,10 +102,10 @@ it("docks the inline drawer only after a transform and reverses without resizing
   await screen.rerender(<Drawer open />);
   const reopened = transition();
   expect(reopened).toBeDefined();
-  expect(chat.clientWidth).toBe(1000);
+  expect(chat.clientWidth).toBe(1000 - panelWidth);
   await act(async () => {
     reopened!.finish();
     await reopened!.finished;
   });
-  await expect.poll(() => chat.clientWidth).toBe(1000 - panelWidth);
+  expect(chat.clientWidth).toBe(1000 - panelWidth);
 });

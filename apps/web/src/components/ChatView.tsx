@@ -282,7 +282,7 @@ import {
   useEnvironmentSettings,
 } from "../hooks/useSettings";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
+import { panelSlideDuration, usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoices";
 import { useRememberedWorktreeRepositories } from "../worktreeRepositoryChoiceStore";
@@ -1302,25 +1302,27 @@ export default function ChatView(props: ChatViewProps) {
     [activeRightPanelSurface, rightPanelState.surfaces],
   );
   const rightPanelPresence = usePanelPresence(
-    shouldUsePlanSidebarSheet && rightPanelOpen && activeThreadRef !== null,
+    (shouldUsePlanSidebarSheet || activeRightPanelSurface?.kind === "preview") &&
+      rightPanelOpen &&
+      activeThreadRef !== null,
     rightPanelPresenceValue,
     panelAnimationsActive,
     activeThreadKey,
-    panelAnimationDurationMs,
+    shouldUsePlanSidebarSheet ? panelAnimationDurationMs : panelSlideDuration(panelAnimationDurationMs),
   );
   const rightPanelPresent = !phone && (!shouldUsePlanSidebarSheet || rightPanelPresence.present);
-  const [dockedPanelThreadKey, setDockedPanelThreadKey] = useState<string | null>(null);
-  const onRightPanelDockChange = useStableCallback((docked: boolean) => {
-    setDockedPanelThreadKey(docked ? activeThreadKey : null);
-  });
+  // The inline panel takes its room as soon as it opens; only its painted position animates.
   const rightPanelInLayout = phone
     ? false
     : shouldUsePlanSidebarSheet
       ? rightPanelPresence.present
-      : dockedPanelThreadKey !== null && dockedPanelThreadKey === activeThreadKey;
+      : rightPanelOpen;
   const rightPanelControlsInPanel = shouldUsePlanSidebarSheet && rightPanelOpen;
   const rightPanelControlsAtRoot = !shouldUsePlanSidebarSheet;
-  const renderedPanel = shouldUsePlanSidebarSheet
+  // Keep the guest attached to its exiting slot, without reserving width in the chat.
+  const exitingBrowser =
+    !rightPanelOpen && rightPanelPresence.value?.activeSurface?.kind === "preview";
+  const renderedPanel = shouldUsePlanSidebarSheet || exitingBrowser
     ? rightPanelPresence.value
     : rightPanelPresenceValue;
   const renderedRightPanelSurface = renderedPanel?.activeSurface ?? null;
@@ -3940,7 +3942,7 @@ export default function ChatView(props: ChatViewProps) {
       activeSurfaceId={activeRightPanelSurface?.id ?? null}
       threadRef={activeThreadRef}
       environmentId={activeThread.environmentId}
-      visible={rightPanelOpen}
+      visible={rightPanelOpen || exitingBrowser}
       composerDraftTarget={composerDraftTarget}
       keybindings={keybindings}
       configuredPreviewUrls={configuredPreviewUrls}
@@ -4892,7 +4894,6 @@ export default function ChatView(props: ChatViewProps) {
 
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
-          onDockChange={onRightPanelDockChange}
           sheet={shouldUsePlanSidebarSheet}
           workspaceLayoutElement={workspaceLayoutElement}
           widthStorageKey={`t3code:preview-panel-width:${activeThreadKey}`}

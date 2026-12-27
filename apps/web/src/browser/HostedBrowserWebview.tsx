@@ -374,7 +374,18 @@ export function HostedBrowserWebview(props: {
     <div
       ref={wrapperRef}
       className="fixed overflow-hidden bg-muted/35"
-      style={{ ...wrapperStyle, overscrollBehavior: "contain" }}
+      style={{
+        ...wrapperStyle,
+        // ResizeObserver cannot track translate. Let Chromium position the persistent guest
+        // against its slot in the same layout pass, including mid-transition reversals.
+        ...(active && lastRect && CSS.supports("left", "anchor(left)")
+          ? {
+              positionAnchor: `--guest-${CSS.escape(runtimeTabId)}`,
+              left: `anchor(left, ${lastRect.x}px)`,
+            }
+          : {}),
+        overscrollBehavior: "contain",
+      }}
       onScroll={syncContentPresentation}
       onMouseDown={preventThumbButtonFocus}
       onMouseUp={(event) => takeThumbButtonNavigation(event, navigateThumb)}

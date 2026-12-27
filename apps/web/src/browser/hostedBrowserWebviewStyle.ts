@@ -13,6 +13,7 @@ export interface HostedBrowserWebviewWrapperStyle {
   readonly zIndex: number;
   readonly pointerEvents: "auto" | "none";
   readonly borderRadius?: number;
+  readonly opacity?: number;
   readonly visibility?: "hidden" | "visible";
 }
 
@@ -57,6 +58,9 @@ export function resolveHostedBrowserWebviewWrapperStyle(input: {
       height: hiddenSize.height,
       zIndex: -1,
       pointerEvents: "none",
+      // Negative z-index alone leaks through a translucent window. Keep the background
+      // guest composited for capture, below half a channel step on the visible surface.
+      opacity: 0.001,
       visibility: "visible",
     };
   }

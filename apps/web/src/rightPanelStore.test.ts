@@ -849,6 +849,27 @@ describe("rightPanelStore", () => {
     ).toEqual({ inlineOpen: true, popoverOpen: true });
   });
 
+  it("keeps the parent's subtask list available after reopening a previously empty child", async () => {
+    const store = useRightPanelStore.getState();
+    store.open(refA, "files");
+    store.close(refA);
+    store.setThreadPanelEmpty(refB, true);
+    await reloadRightPanelStore();
+    // RunInspector clears transient folds before navigating to a child.
+    store.setThreadPanelEmpty(refB, false);
+    const open = () =>
+      selectThreadPanelOpen(
+        useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
+        refB,
+        "inline",
+      );
+    expect(open()).toBe(true);
+    store.setThreadPanelOpen(refB, "inline", false);
+    await reloadRightPanelStore();
+    store.setThreadPanelEmpty(refB, false);
+    expect(open()).toBe(false);
+  });
+
   it("folds an empty details card only while the user has not chosen", () => {
     const store = useRightPanelStore.getState();
     const inline = () =>

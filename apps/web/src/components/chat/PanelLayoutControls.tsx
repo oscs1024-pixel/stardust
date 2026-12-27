@@ -244,7 +244,7 @@ export function WorkspaceTitlebarControls(props: {
   const controlsRef = useRef<HTMLDivElement | null>(null);
   // Headers reserve this width (and keep it out of the drag region) under the fixed controls,
   // which grow when the maximize toggle appears.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the mounted controls' DOM width into a root CSS variable and clears it on unmount.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reserve space only while these controls are mounted.
   useLayoutEffect(() => {
     const element = controlsRef.current;
     const root = element?.ownerDocument.documentElement;
@@ -254,6 +254,12 @@ export function WorkspaceTitlebarControls(props: {
       (!root.classList.contains("wco") && !element.closest("[data-desk-window]"))
     )
       return;
+    // Only the Windows overlay consumes this at the root. In the workdesk, target the
+    // floating quota slot (which can remount independently) without restyling the transcript.
+    const localRule = root.classList.contains("wco")
+      ? null
+      : element.ownerDocument.createElement("style");
+    if (localRule) element.ownerDocument.head.append(localRule);
     const style = root.style;
     const property = "--workspace-titlebar-controls-width";
     let written: string | null = null;
@@ -262,6 +268,13 @@ export function WorkspaceTitlebarControls(props: {
       // Hidden (mobile sheet) controls measure 0; keep the last real width.
       if (width === 0) return;
       const next = `${width}px`;
+      if (localRule) {
+        if (written !== next) {
+          localRule.textContent = `[data-workdesk-quota-slot="floating"] { ${property}: ${next}; }`;
+          written = next;
+        }
+        return;
+      }
       if (written === next && style.getPropertyValue(property) === next) return;
       written = next;
       style.setProperty(property, written);
@@ -270,6 +283,10 @@ export function WorkspaceTitlebarControls(props: {
     const stopResize = observeResize(element, update);
     return () => {
       stopResize();
+      if (localRule) {
+        localRule.remove();
+        return;
+      }
       // Leave a value another mounted instance wrote after this one.
       if (written !== null && style.getPropertyValue(property) === written) {
         style.removeProperty(property);

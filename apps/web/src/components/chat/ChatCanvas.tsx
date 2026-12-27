@@ -18,6 +18,7 @@ import {
 } from "./canvasStore";
 import { selectThreadPanelOpen, useRightPanelStore } from "../../rightPanelStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
+import { panelSlideDuration } from "../../panelAnimations";
 import { observeResize } from "../../lib/observeResize";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
@@ -39,14 +40,6 @@ function settledDeskWidth(canvas: HTMLElement, width: number): number {
         ? Number.parseFloat(shell.style.getPropertyValue("--sidebar-width"))
         : 0;
     if (Number.isFinite(target)) result += gap.getBoundingClientRect().width - target;
-  }
-  const tools = desk.querySelector<HTMLElement>(
-    ':scope > [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]',
-  );
-  const surface = tools?.querySelector<HTMLElement>(":scope > [data-inline-panel-motion]");
-  if (tools && surface) {
-    const target = surface.dataset.inlinePanelMotion === "open" ? surface.offsetWidth : 0;
-    result += tools.getBoundingClientRect().width - target;
   }
   return Math.max(0, Math.round(result));
 }
@@ -183,62 +176,109 @@ export function ChatCanvas({
   const lastLane = useRef<{
     width: number;
     centerFromRight: number;
+    /** Where the lanes' centre and the canvas's right edge sit on screen. */
+    center: number;
+    right: number;
     sidebar: string | undefined;
     thread: string | undefined;
+    panel: boolean;
   } | null>(null);
-  const slides = useRef<{ delta: number; animations: Animation[] } | null>(null);
+  const slides = useRef<{
+    delta: number;
+    edge: number;
+    panel: boolean;
+    animations: Animation[];
+  } | null>(null);
   const width = measurements.width;
   const centerFromRight = (width - layout.chat.insetStart + layout.chat.insetEnd) / 2;
   const thread = threadRef?.threadId;
+  // The sidebar and the right panel change the column in one step. Everything that moved is then
+  // carried from its old place by paint-only animations, so no text re-wraps along the way.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- move the painted lanes only, leaving scroll and editor geometry at the final width
   useLayoutEffect(() => {
     const canvas = elementRef.current;
     const shell = canvas?.closest<HTMLElement>("[data-panel-animations]");
-    const previous = lastLane.current;
-    const sidebar = shell?.dataset.sidebarState;
-    lastLane.current = { width, centerFromRight, sidebar, thread };
+    const column = canvas?.closest<HTMLElement>("[data-chat-column]");
     const running = slides.current;
     slides.current = null;
-    const progress = running?.animations[0]?.effect?.getComputedTiming().progress;
-    const remainder = progress == null || !running ? 0 : (1 - progress) * running.delta;
+    const progress = running?.animations[0]?.effect?.getComputedTiming().progress ?? 0;
     for (const animation of running?.animations ?? []) animation.cancel();
+    if (!canvas) return;
+    // Read after cancelling: these are the settled positions of this layout.
+    const right = canvas.getBoundingClientRect().right;
+    const stack = canvas.querySelector("[data-chat-composer-stack]")?.getBoundingClientRect();
+    const center = stack?.width ? stack.left + stack.width / 2 : right - centerFromRight;
+    const previous = lastLane.current;
+    const sidebar = shell?.dataset.sidebarState;
+    lastLane.current = {
+      width,
+      centerFromRight,
+      center,
+      right,
+      sidebar,
+      thread,
+      panel: rightPanelOpen,
+    };
     if (
-      !canvas ||
       !shell ||
       !previous?.width ||
       !width ||
       previous.thread !== thread ||
-      !docked ||
       shell.dataset.panelAnimations !== "true" ||
       shell.hasAttribute("data-sidebar-drag-state") ||
-      !canvas.closest("[data-desk-window]") ||
-      (previous.sidebar === sidebar && previous.width !== width) ||
       !window.matchMedia("(min-width: 48rem) and (prefers-reduced-motion: no-preference)").matches
     )
       return;
-    const delta = centerFromRight - previous.centerFromRight + remainder;
-    if (Math.abs(delta) < 0.5) return;
-    const duration = Number.parseFloat(shell.style.getPropertyValue("--panel-animation-duration"));
-    if (!(duration > 0)) return;
+    const panel = previous.panel !== rightPanelOpen || running?.panel === true;
+    if (
+      !panel &&
+      (!docked ||
+        !canvas.closest("[data-desk-window]") ||
+        (previous.sidebar === sidebar && previous.width !== width))
+    )
+      return;
+    const remainder = running ? 1 - progress : 0;
+    let delta =
+      (panel ? previous.center - center : centerFromRight - previous.centerFromRight) +
+      remainder * (running?.delta ?? 0);
+    // Closing, the lines are already longer than the old column: start no further left than the
+    // column's own edge. Their far ends are under the leaving panel; their beginnings stay whole.
+    if (panel && delta < 0 && stack?.width)
+      delta = Math.max(delta, Math.min(0, canvas.getBoundingClientRect().left + 8 - stack.left));
+    const edge = panel ? previous.right - right + remainder * (running?.edge ?? 0) : 0;
+    if (Math.abs(delta) < 0.5 && Math.abs(edge) < 0.5) return;
+    const setting = Number.parseFloat(shell.style.getPropertyValue("--panel-animation-duration"));
+    if (!(setting > 0)) return;
+    const timing = {
+      duration: panel ? panelSlideDuration(setting) : setting,
+      easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+    };
+    const slide = (element: Element, from: number) =>
+      element.animate([{ translate: `${from}px 0` }, { translate: "0px 0" }], timing);
     const animations: Animation[] = [];
     for (const lane of canvas.querySelectorAll<HTMLElement>(
       ".messages-timeline-scroll, .chat-composer-lane, .chat-scroll-to-bottom, .chat-banner-lane",
     )) {
       if (lane.closest("[data-chat-canvas]") !== canvas) continue;
-      animations.push(
-        lane.animate([{ translate: `${delta}px 0` }, { translate: "0px 0" }], {
-          duration,
-          easing: "cubic-bezier(0.32, 0.72, 0, 1)",
-        }),
-      );
+      // The composer follows the actual available width rather than jumping to its new size.
+      if (panel && lane.classList.contains("chat-composer-lane")) continue;
+      animations.push(slide(lane, delta));
+    }
+    if (Math.abs(edge) >= 0.5) {
+      // Controls at the column's right edge, and the sheet painted under the conversation.
+      for (const control of column?.querySelectorAll(
+        "[data-chat-header] [data-workspace-titlebar-controls]",
+      ) ?? [])
+        animations.push(slide(control, edge));
     }
     const first = animations[0];
     if (!first) return;
-    slides.current = { delta, animations };
+    slides.current = { delta, edge, panel, animations };
     first.onfinish = () => {
-      if (slides.current?.animations === animations) slides.current = null;
+      if (slides.current?.animations !== animations) return;
+      slides.current = null;
     };
-  }, [width, centerFromRight, thread, docked]);
+  }, [width, centerFromRight, thread, docked, rightPanelOpen]);
   const htmlPreviewLane =
     layout.htmlPreview.width > layout.chat.width
       ? {

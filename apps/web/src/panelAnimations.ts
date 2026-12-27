@@ -28,6 +28,12 @@ export function usePanelNavigationSuppression(navigationKey: string): boolean {
   return suppressed;
 }
 
+/** The inline right panel and the chat lanes beside it cross half a window: give the default a
+ *  little longer to read as motion. A deliberately faster setting is kept. */
+export function panelSlideDuration(durationMs: number): number {
+  return durationMs >= 180 ? Math.max(durationMs, 220) : durationMs;
+}
+
 export function usePanelAnimationSettings(): {
   active: boolean;
   durationMs: PanelAnimationDurationMs;
@@ -43,7 +49,7 @@ export function usePanelPresence<T>(
   value: T | null,
   animated: boolean,
   scopeKey: string | null,
-  durationMs: PanelAnimationDurationMs,
+  durationMs: number,
 ): { present: boolean; value: T | null } {
   const [present, setPresent] = useState(open);
   const [retained, setRetained] = useState<{ scopeKey: string | null; value: T | null } | null>(

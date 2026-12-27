@@ -398,12 +398,6 @@ html:root[data-workbench="orca"]:is(
   object-fit: contain;
 }
 
-/* Only move the visual slot. Keep each tool at its full width throughout the handoff. */
-@property --desk-reveal {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
 @media (min-width: 48rem) {
   html:root[data-workbench="orca"]:not(.wco)
     [data-slot="sidebar-wrapper"][data-workdesk-header] {
@@ -447,27 +441,12 @@ html:root[data-workbench="orca"]:is(
         }
       }
     }
-    [data-desk-window] > [data-preview-panel-maximized="true"] {
-      --desk-reveal: 1;
-    }
+    /* The lite-glass panel keeps the same 8px edge gap as the other floating cards. */
     [data-desk-window]
-      > [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:has(
-        > [data-inline-panel-motion]
-      ) {
-      flex-basis: calc(var(--resizable-width) * var(--desk-reveal));
-      transition: --desk-reveal var(--desk-slide);
-      &:has(> [data-inline-panel-motion="open"]) {
-        --desk-reveal: 1;
-        @starting-style {
-          --desk-reveal: 0;
-        }
-      }
-      > [data-inline-panel-motion] {
-        right: auto;
-        left: 0;
-        translate: 0;
-        transition: none;
-      }
+      > [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]
+      > [data-inline-panel-motion]:where(:root[data-glass="lite"] *) {
+      --inline-panel-frame-gap: 8px;
+      right: 8px;
     }
     [data-desk-window] [data-thread-details-panel="inline"] {
       transition: translate var(--desk-slide);

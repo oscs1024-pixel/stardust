@@ -27,6 +27,8 @@ export function PreviewLocalServerCard({ threadRef, server, onOpen }: Props) {
 }
 
 function describeServer(server: PreviewableServer, resolve: MessageResolver): string {
-  if (server.processName) return server.processName;
+  if (server.processName) {
+    return server.processName.replace(/\bT3(?:\s+Code)?(?:\s*\(Beta\))?(?=\W|$)/gi, "星尘");
+  }
   return resolve(msg("Listening", { $context: "a local server is listening on a port" }));
 }

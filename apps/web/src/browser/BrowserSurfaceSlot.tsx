@@ -62,7 +62,11 @@ export function BrowserSurfaceSlot(props: {
     const observed: Element[] = [element];
     // Inline shells animate without resizing the slot, so observe the shell too.
     const panel = element.closest('[data-preview-panel-mode="inline"]');
+    const motion = element.closest("[data-inline-panel-motion]");
     if (panel) observed.push(panel);
+    // Publish the final coordinates for hit testing after the CSS anchor has moved.
+    motion?.addEventListener("transitionend", update);
+    motion?.addEventListener("transitioncancel", update);
     // Sidebar width changes move the slot without changing its size or column offset.
     observed.push(...document.querySelectorAll('[data-slot="sidebar-gap"]'));
     const stopObserving = observeResize(observed, update);
@@ -70,6 +74,8 @@ export function BrowserSurfaceSlot(props: {
     window.addEventListener("scroll", update, true);
     return () => {
       stopObserving();
+      motion?.removeEventListener("transitionend", update);
+      motion?.removeEventListener("transitioncancel", update);
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
       if (updateRef.current === update) updateRef.current = null;
@@ -89,5 +95,12 @@ export function BrowserSurfaceSlot(props: {
     zIndex,
   ]);
 
-  return <div ref={attachSurface} className={className} data-browser-surface-slot={tabId} />;
+  return (
+    <div
+      ref={attachSurface}
+      className={className}
+      data-browser-surface-slot={tabId}
+      style={visible ? { anchorName: `--guest-${CSS.escape(tabId)}` } : undefined}
+    />
+  );
 }

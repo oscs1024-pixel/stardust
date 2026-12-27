@@ -3322,3 +3322,29 @@ html[data-sidebar-font-size] [data-app-sidebar] .text-2xs {
     }
   }
 }
+
+/* Keep the conversation at its final width and trim only what reaches the moving edge. */
+[data-chat-column][data-panel-clipping] {
+  overflow: visible !important;
+}
+[data-inline-panel-motion="closed"] {
+  right: calc(-1 * var(--resizable-width)) !important;
+}
+@property --panel-sheet-offset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+[data-chat-canvas]::before {
+  --panel-sheet-offset: inherit;
+}
+
+/* Only the two painted edges need this measurement. Do not invalidate every message. */
+@property --workdesk-inline-card-clearance {
+  syntax: "*";
+  inherits: false;
+}
+[data-chat-canvas]::before,
+[data-chat-canvas]::after {
+  --workdesk-inline-card-clearance: inherit;
+}

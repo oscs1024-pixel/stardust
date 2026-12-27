@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render, type Screen } from "../../../test/render";
+import "../workdesk/workdeskColumns.css";
 import { PreviewPanelShell } from "./PreviewPanelShell";
 
 function Workspace(props: { open: boolean; present?: boolean; children?: ReactNode }) {
@@ -164,5 +165,57 @@ describe("PreviewPanelShell focus", () => {
     await screen.rerender(<Workspace open={false} />);
 
     await expect.element(screen.getByRole("button", { name: "Toggle right panel" })).toHaveFocus();
+  });
+});
+
+// The chat column sits beside the panel slot. Every intermediate width of that column is a
+// re-wrap of the whole transcript, so the slot has to take its final size in one step.
+function Row(props: { open: boolean }) {
+  return (
+    <div
+      data-panel-animations="true"
+      style={
+        {
+          "--panel-animation-duration": "180ms",
+          "--motion-ease-standard": "cubic-bezier(0.32, 0.72, 0, 1)",
+        } as CSSProperties
+      }
+    >
+      <div data-desk-window="" style={{ display: "flex", width: 1200, height: 400 }}>
+        <div data-testid="column" style={{ flex: 1, minWidth: 0 }} />
+        <PreviewPanelShell mode="inline" open={props.open}>
+          <div />
+        </PreviewPanelShell>
+      </div>
+    </div>
+  );
+}
+
+async function columnWidths() {
+  const widths = new Set<number>();
+  for (let frame = 0; frame < 20; frame++) {
+    widths.add(page.getByTestId("column").element().getBoundingClientRect().width);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  return [...widths];
+}
+
+describe.each([undefined, "orca"])("PreviewPanelShell chat column (workbench %s)", (workbench) => {
+  it("changes width once when the panel opens and once when it closes", async () => {
+    if (workbench) document.documentElement.dataset.workbench = workbench;
+    try {
+      await using screen = await render(<Row open={false} />);
+      expect(await columnWidths()).toEqual([1200]);
+
+      await screen.rerender(<Row open />);
+      const opened = await columnWidths();
+      expect(opened).toHaveLength(1);
+      expect(opened[0]).toBeLessThan(1200);
+
+      await screen.rerender(<Row open={false} />);
+      expect(await columnWidths()).toEqual([1200]);
+    } finally {
+      delete document.documentElement.dataset.workbench;
+    }
   });
 });

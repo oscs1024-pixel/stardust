@@ -130,7 +130,6 @@ export interface RightPanelTabsProps {
   inlineSize?: PreviewPanelInlineSize;
   tabBarAccessory?: ReactNode;
   layoutControls?: ReactNode;
-  onDockChange?: (docked: boolean) => void;
   surfaces: readonly RightPanelSurface[];
   environmentId: EnvironmentId | null;
   activeSurfaceId: string | null;
@@ -1471,7 +1470,6 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
           : gt("Workspace panel")
       }
       mode={props.mode}
-      {...(props.onDockChange ? { onDockChange: props.onDockChange } : {})}
       {...(props.maximized !== undefined ? { maximized: props.maximized } : {})}
       {...(props.open !== undefined ? { open: props.open } : {})}
       {...(props.widthStorageKey !== undefined ? { widthStorageKey: props.widthStorageKey } : {})}

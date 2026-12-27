@@ -1436,7 +1436,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         threadPanelVisibilityByThreadKey: Object.fromEntries(
           Object.entries(state.threadPanelVisibilityByThreadKey).flatMap(
             ([threadKey, visibility]) =>
-              visibility.inlineOpen ? [] : [[threadKey, { inlineOpen: false, popoverOpen: false }]],
+              // An empty child's automatic fold must not come back as a manual close.
+              visibility.auto || (visibility.inlineOpen && !visibility.chosen)
+                ? []
+                : [[threadKey, { ...visibility, popoverOpen: false }]],
           ),
         ),
       }),
