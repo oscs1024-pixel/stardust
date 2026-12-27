@@ -44,7 +44,7 @@ it("retains the last committed open panel without render loops for fresh values"
   expect(renders.mock.lastCall).toEqual([false, null]);
 });
 
-it("resizes the chat once per toggle and reverses the drawer's transform from where it is", async () => {
+it("resizes the chat once per toggle and reverses the drawer's right inset from where it is", async () => {
   function Drawer({ open }: { open: boolean }) {
     return (
       <div
@@ -76,7 +76,7 @@ it("resizes the chat once per toggle and reverses the drawer's transform from wh
       .getAnimations()
       .find(
         (animation): animation is CSSTransition =>
-          animation instanceof CSSTransition && animation.transitionProperty === "translate",
+          animation instanceof CSSTransition && animation.transitionProperty === "right",
       );
 
   await screen.rerender(<Drawer open />);
