@@ -35,7 +35,7 @@ export function StorageTidySettingsSection({
       <SettingsRow
         id="storage-tidy-rescue"
         title={t("Rescue first, then clean")}
-        description={t("Before worktrees and backup folders are removed, copy their screenshots, previews, components and uncommitted changes to {path}.", { path: rescueRoot })}
+        description={t("Before worktrees and backup folders are removed, copy their screenshots, previews, components and uncommitted changes to {path}.", { path: rescueRoot.includes("T3 Stardust") ? t("the rescue folder") : rescueRoot })}
         control={
           <Switch
             checked={settings.rescueFirst}

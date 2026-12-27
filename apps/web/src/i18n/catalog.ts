@@ -10595,6 +10595,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Other used space": "其他已用",
   "Sizes below were measured by the scan just now. Nothing has been changed yet.":
     "下面的大小是刚刚扫描量出来的，还没有改动任何东西。",
+  "the rescue folder": "抢救文件夹",
   "Before worktrees and backup folders are removed, copy their screenshots, previews, components and uncommitted changes to {path}.":
     "删除 worktree 与备份目录前，先把截图、预览、组件和未提交的改动复制到 {path}。",
   "disk space free scan clean up cleanup caches mole worktrees session transcripts tmp rollback backups builds trash safe review":

@@ -7,7 +7,7 @@ import {
 import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useLocale, useMessages } from "gt-react";
 
 import { useClientSettings } from "../../hooks/useSettings";
 import {
@@ -52,6 +52,7 @@ function isWorktreeSubmodules(value: string | null): value is WorktreeSubmodules
 export function ProjectDefaultsSettings({ category }: { category: ProjectSettingsCategory }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
+  const locale = useLocale();
   const m = useMessages();
   const { scope, target, targets, connectedEnvironments } = useSettingsScope();
   const settings = useScopedSettings();
@@ -231,7 +232,11 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
       description={
         isProjectScope
           ? gt("Where new threads in this project start.")
-          : gt("Where new threads start. Projects and their t3.json can override it.")
+          : locale.startsWith("zh")
+            ? "新会话的起始工作区，可由项目配置覆盖。"
+            : locale.startsWith("en")
+              ? "Where new threads start. Project settings can override this."
+              : gt("Where new threads start. Projects and their t3.json can override it.")
       }
       resetAction={
         !isProjectScope && settings.defaultThreadEnvMode !== null ? (
@@ -568,6 +573,7 @@ export function WorktreeSubmodulesRow() {
   const searchableSetting = useSearchableSetting();
   const { scope, target, connectedEnvironments } = useSettingsScope();
   const gt = useGT();
+  const locale = useLocale();
   const m = useMessages();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
@@ -587,7 +593,11 @@ export function WorktreeSubmodulesRow() {
       description={
         isProjectScope
           ? gt("How new worktrees in this project populate git submodules.")
-          : gt(
+          : locale.startsWith("zh")
+            ? "新工作树初始化 Git 子模块的方式，可由项目配置覆盖。"
+            : locale.startsWith("en")
+              ? "How new worktrees populate git submodules. Project settings can override this."
+              : gt(
               "How new worktrees populate git submodules. Projects and their t3.json can override it.",
             )
       }
