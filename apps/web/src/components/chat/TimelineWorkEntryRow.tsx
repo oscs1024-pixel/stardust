@@ -1,3 +1,4 @@
+import { providerStartupMessage } from "./providerStartupMessage";
 import { McpStartupRow } from "./McpStartupRow";
 import { mentionsInternalBrand } from "~/lib/mentionsInternalBrand";
 import { stardustDisplayText } from "@t3tools/shared/stardustDisplayText";
@@ -373,7 +374,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         : gt(
             "Automatic recovery couldn’t complete this request. Your conversation is still here. Select another provider in the composer and send the request again.",
           )
-      : uiText(failureItem.failure.message);
+      : (providerStartupMessage(failureItem.failure.message) ?? uiText(failureItem.failure.message));
     const warning = failureItem.failure.class === "usage_limit";
     const resetAt = failureItem.failure.resetAt;
     const verificationUrl = failureItem.failure.verificationUrl;

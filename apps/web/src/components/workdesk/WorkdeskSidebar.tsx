@@ -1,3 +1,4 @@
+import { assistantDisplayName } from "./assistantDisplayName";
 import { openMobileConnect, hasMobileConnect } from "./MobileConnectDialog";
 import {
   Smartphone,
@@ -476,7 +477,7 @@ function AssistantMessage({
         {message ? relativeTimeZh(DateTime.toEpochMillis(message.updatedAt), nowMs) : null}
       </span>
       <span data-workdesk-assistant-preview="" className="col-span-2 truncate">
-        {preview || (chief ? uiText("Tell it your goal") : "暂无消息")}
+        {preview || (chief ? uiText("Tell it your goal") : uiText("No messages yet"))}
       </span>
     </>
   );
@@ -941,11 +942,11 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
             }
           />
           <SharedTooltipTrigger
-            label="新建项目"
+            label={uiText("New project")}
             render={
               <button
                 type="button"
-                aria-label="新建项目"
+                aria-label={uiText("New project")}
                 className="workdesk-heading-action"
                 onClick={() => openCommandPalette({ open: "add-project" })}
               >
@@ -1068,7 +1069,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         </span>
         <span className="min-w-0 flex-1 truncate">
           <span data-workdesk-assistant-name="" className="truncate">
-            {bot.name}
+            {assistantDisplayName(bot)}
           </span>
           <span className="sr-only">
             <AssistantMessage
@@ -1252,7 +1253,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
             <button
               type="button"
               data-workdesk-search-toggle=""
-              aria-label="搜索会话、项目、Bot"
+              aria-label={uiText("Search chats, projects and assistants")}
               // Straight to the full search (⌘K), the way a toolbar search button opens Spotlight:
               // no second field in the sidebar to type into first.
               onClick={() => openCommandPalette({ query: "" })}
@@ -1263,7 +1264,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
               <SearchIcon className="size-[17px]" weight="nav" />
             </button>
           }
-          label="搜索会话、项目、Bot"
+          label={uiText("Search chats, projects and assistants")}
           side="bottom"
         />
       </div>
@@ -1276,7 +1277,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
             className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-[11px] bg-card px-2.5 text-left transition-[background-color,box-shadow] active:shadow-none"
           >
             <SquarePenIcon className="size-4 shrink-0 text-sidebar-foreground" weight="nav" />
-            <span className="flex-1 text-[13px] font-semibold text-sidebar-foreground">新会话</span>
+            <span className="flex-1 text-[13px] font-semibold text-sidebar-foreground">{uiText("New conversation")}</span>
             <span className="text-[11px] font-medium tabular-nums text-sidebar-muted-foreground">
               ⌘N
             </span>
@@ -1308,11 +1309,11 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
                     }
                   />
                   <SharedTooltipTrigger
-                    label="新建助手"
+                    label={uiText("New assistant")}
                     render={
                       <button
                         type="button"
-                        aria-label="新建助手"
+                        aria-label={uiText("New assistant")}
                         className="workdesk-heading-action"
                         onClick={() => openPanel({ kind: "team", create: true })}
                       >
@@ -1323,7 +1324,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
                 </>
               }
             >
-              助手
+              {uiText("Assistants")}
             </SectionTitle>
             {chief ? assistantRow(chief) : null}
             {others.map(assistantRow)}

@@ -8,7 +8,7 @@ import { useOrgThreadContext } from "../organization/OrgThread";
 import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { type AppModelOption } from "../../modelSelection";
-import { useGT } from "gt-react";
+import { uiText as text } from "~/i18n";
 import { CircleAlertIcon } from "~/components/stardust-icons";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
@@ -155,7 +155,6 @@ export function ComposerControlsBar(props: {
     measuredHiddenBlockCount,
   });
   const controlSize = composerControlsCollapsed ? "xs" : "sm";
-  const gt = useGT();
   const orgThread = useOrgThreadContext(routeKind === "server" ? routeThreadRef.threadId : null);
   const orgBot = orgThread.context?.bot ?? null;
   const applyThreadModelPick = useApplyThreadModelPick();
@@ -290,17 +289,12 @@ export function ComposerControlsBar(props: {
   return showProviderUnavailable ? (
     <ComposerControl
       type="button"
-      disabled={!providerSetupInstanceId}
-      onClick={() => {
-        if (providerSetupInstanceId) {
-          onOpenProviderSetup(providerSetupInstanceId);
-        }
-      }}
+      onClick={() => onOpenProviderSetup(providerSetupInstanceId)}
       data-chat-provider-unavailable="true"
       className="shrink-0"
     >
       <CircleAlertIcon className="size-4" />
-      {providerSetupInstanceId ? gt("Open provider settings") : gt("No provider available")}
+      {text("Connect an account")}
     </ComposerControl>
   ) : (
     <>

@@ -1,3 +1,4 @@
+import { assistantDisplayName } from "./assistantDisplayName";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useWorkdeskStore } from "./workdeskStore";
@@ -44,7 +45,7 @@ export function WorkdeskBotHeader({
       className="flex min-w-0 flex-1 items-center gap-2 [-webkit-app-region:no-drag]"
     >
       <LiveAssistantAvatar bot={bot} size={24} />
-      <span className="min-w-0 max-w-[55%] shrink-0 truncate text-sm font-semibold text-foreground">{bot.name}</span>
+      <span className="min-w-0 max-w-[55%] shrink-0 truncate text-sm font-semibold text-foreground">{assistantDisplayName(bot)}</span>
       <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
         {!desk ? (
           <button

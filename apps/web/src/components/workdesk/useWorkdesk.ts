@@ -44,6 +44,9 @@ import {
 import { newThreadId, newMessageId } from "../../lib/utils";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
+import { useScratchProject } from "../../hooks/useScratchProject";
+import { toastManager } from "../ui/toast";
+import { uiText as text } from "../../i18n";
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { useSnoozeWakeClock } from "../Sidebar.logic";
 import type { OrcaBot } from "../orcaSidebar/orcaBotLogic";
@@ -212,8 +215,13 @@ function botModelSelection(
   if (bot.modelSelection) return bot.modelSelection;
   const withModels = providers.filter((provider) => provider.models.length > 0);
   const usable = withModels.filter((provider) => provider.enabled);
-  if (projectDefault) return projectDefault;
-  const first = usable[0] ?? withModels[0];
+  const ready = usable.filter(
+    (provider) => provider.status === "ready" && provider.auth?.status !== "unauthenticated",
+  );
+  if (projectDefault && (!ready.length || ready.some((p) => p.instanceId === projectDefault.instanceId))) {
+    return projectDefault;
+  }
+  const first = ready[0] ?? usable[0] ?? withModels[0];
   if (first) return { instanceId: first.instanceId, model: first.models[0]!.slug } as never;
   return recent[0]?.modelSelection ?? null;
 }
@@ -232,6 +240,7 @@ export function useOpenBotThread(
   const projects = useProjects();
   const providers = useAtomValue(primaryServerProvidersAtom);
   const { handleNewThread, defaultProjectRef } = useHandleNewThread();
+  const { scratchEnvironmentId, openScratchProject } = useScratchProject();
   const localBots = useOrcaBotStore((state) => state.bots);
   const { snapshot } = useOrgSnapshot();
   const createThread = useAtomCommand(threadEnvironment.create, { reportFailure: false });
@@ -347,7 +356,7 @@ export function useOpenBotThread(
       return;
     }
     const live = projects.filter((project) => project.archivedAt == null);
-    const project =
+    let project =
       live.find((candidate) => bot.projectIds.includes(candidate.id)) ??
       live.find(
         (candidate) =>
@@ -357,8 +366,22 @@ export function useOpenBotThread(
       ) ??
       live[0] ??
       null;
-    if (!project && request) throw new Error("没有可用项目");
-    if (!project) return;
+    if (!project) {
+      // Open only the workspace. The normal bot flow below owns the conversation.
+      const environmentId = scratchEnvironmentId(null);
+      const failure = text("Reconnect to this device to start a conversation.");
+      if (!environmentId) {
+        if (request) throw new Error(failure);
+        toastManager.add({ type: "error", title: failure });
+        return;
+      }
+      project = await openScratchProject(environmentId, failure);
+      if (!project) {
+        if (request) throw new Error(failure);
+        return;
+      }
+      if (!request && useWorkdeskStore.getState().teamBotId !== bot.id) return;
+    }
     const recent = threads
       .filter((thread) => !thread.deletedAt && thread.modelSelection)
       .toSorted(

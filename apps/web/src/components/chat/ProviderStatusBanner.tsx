@@ -1,3 +1,4 @@
+import { providerStartupMessage } from "./providerStartupMessage";
 import {
   type EnvironmentId,
   type ProviderInstanceId,
@@ -112,7 +113,9 @@ export function getProviderStatusMessage(
   ) {
     return status.compatibilityAdvisory.message;
   }
-  if (status.message) return status.message;
+  if (status.message && !(status.auth.status === "unauthenticated" && hasProviderSetup(status))) {
+    return providerStartupMessage(status.message) ?? status.message;
+  }
   const providerName = status.displayName?.trim() || formatProviderDriverKindLabel(status.driver);
   if (!status.installed && hasProviderSetup(status)) {
     return resolve(

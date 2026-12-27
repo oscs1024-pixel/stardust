@@ -1,6 +1,7 @@
 import { usePhoneShell } from "../workdesk/phoneContext";
 import { m } from "~/i18n/messages";
 import { recordSkillUse } from "../workdesk/workdeskSkillsLogic";
+import { uiText as accountText } from "~/i18n";
 import { useUiText } from "~/i18n/useUiText";
 import { DraftPersistenceNotice } from "./DraftPersistenceNotice";
 import { ThreadArtifactAttention } from "./ThreadArtifactAttention";
@@ -534,7 +535,7 @@ export interface ChatComposerProps {
     model: string,
     options?: { focusComposer?: boolean; routed?: boolean },
   ) => void;
-  onOpenProviderSetup: (instanceId: ProviderInstanceId) => void;
+  onOpenProviderSetup: (instanceId?: ProviderInstanceId) => void;
   getModelDisabledReason: (instanceId: ProviderInstanceId, model: string) => string | null;
   handleRuntimeModeChange: (mode: RuntimeMode) => void;
 
@@ -1025,8 +1026,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const noProviderAvailable =
     selectedProviderEntry === undefined && multipleModelSelections === null;
   const providerCatalogPending = noProviderAvailable && !providerCatalogKnown;
-  const showProviderUnavailable = noProviderAvailable && !providerCatalogPending;
-  const providerSetupInstanceId = noProviderAvailable
+  const needsSignIn =
+    multipleModelSelections === null &&
+    selectedProviderEntry?.snapshot?.auth?.status === "unauthenticated";
+  const showProviderUnavailable = (noProviderAvailable && !providerCatalogPending) || needsSignIn;
+  const providerSetupInstanceId = needsSignIn ? selectedProviderEntry?.instanceId : noProviderAvailable
     ? (unavailableProviderInstanceId ??
       (lockedProvider === null
         ? providerInstanceEntries.find((entry) => hasProviderSetup(entry.snapshot))?.instanceId
@@ -2153,8 +2157,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           // With no provider running there is no picker to open: /model goes to the provider's
           // settings (as the composer's own button does) instead of doing nothing.
           if (showProviderUnavailable) {
-            if (providerSetupInstanceId) onOpenProviderSetup(providerSetupInstanceId);
-            else toastManager.add({ type: "info", title: gt("No provider available") });
+            onOpenProviderSetup(providerSetupInstanceId);
           } else {
             modelPicker.setState(true);
           }
@@ -3886,7 +3889,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       theme={resolvedTheme}
                     />
                   ) : showProviderUnavailable ? (
-                    gt("Enable a provider in Settings")
+                    accountText("Connect an account to send messages.")
                   ) : (
                     gt("Tell Stardust your idea...")
                   )}
@@ -4091,7 +4094,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             : projectSelectionRequired
                               ? gt("Choose a project above to start a thread")
                               : showProviderUnavailable
-                                ? uiText("Enable a provider in Settings to send a message")
+                                ? accountText("Connect an account to send messages.")
                                 : phone
                                   ? environmentUnavailable
                                     ? "连不上电脑…"

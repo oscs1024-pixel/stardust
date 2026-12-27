@@ -1,3 +1,4 @@
+import { providerStartupMessage } from "./providerStartupMessage";
 import { useUiText } from "~/i18n/useUiText";
 import { mentionsInternalBrand } from "~/lib/mentionsInternalBrand";
 import { conversationLabel } from "~/i18n/conversationLabel";
@@ -101,7 +102,7 @@ export const ThreadErrorBanner = memo(function ThreadErrorBanner({
   const message = getThreadErrorBannerMessage(error);
   const localized = mentionsInternalBrand(message)
     ? uiText("Provider error")
-    : conversationLabel(message, uiText);
+    : (providerStartupMessage(message) ?? conversationLabel(message, uiText));
   const workspaceLimit = errorCode === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE;
   const chatGptLimit = workspaceLimit || errorCode === CHATGPT_USAGE_LIMIT_CODE;
   const variant = errorClass === "usage_limit" || chatGptLimit ? "warning" : "error";
