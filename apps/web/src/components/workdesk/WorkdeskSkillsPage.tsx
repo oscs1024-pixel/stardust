@@ -1,3 +1,5 @@
+import { deskText } from "./deskText";
+import { readCustomLocale } from "../../i18n/customLocale";
 import { Star } from "lucide-react";
 import { uiText } from "../../i18n";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -205,8 +207,8 @@ export function WorkdeskSkillsPage({
 
   const scopeLabel = (scope: string) =>
     scope === SKILL_SCOPE_ALL
-      ? "所有项目"
-      : (projects.find((project) => project.key === scope)?.title ?? "所有项目");
+      ? deskText("所有项目", "All projects")
+      : (projects.find((project) => project.key === scope)?.title ?? deskText("所有项目", "All projects"));
   const rules = useMemo(
     () => new Map(entries.map((entry) => [entry.name, readSkillRule(entry.name)])),
     [entries],
@@ -269,10 +271,10 @@ export function WorkdeskSkillsPage({
       recordSkillUse(entry.name);
       toastManager.add({
         type: "success",
-        title: `已复制 ${skillInvocation(entry.name)}，粘贴到输入框就能用`,
+        title: (readCustomLocale() === "en" ? `Copied ${skillInvocation(entry.name)}. Paste it into the composer to use it.` : `已复制 ${skillInvocation(entry.name)}，粘贴到输入框就能用`),
       });
     } catch {
-      toastManager.add({ type: "error", title: "复制失败，请手动输入 $ 加技能名" });
+      toastManager.add({ type: "error", title: deskText("复制失败，请手动输入 $ 加技能名", "Copy failed. Type $ followed by the skill name.") });
     }
   };
   const reveal = async (entry: Entry) => {
@@ -282,7 +284,7 @@ export function WorkdeskSkillsPage({
       input: { cwd: entry.path, editor: "file-manager", reveal: true },
     });
     if (result._tag === "Failure")
-      toastManager.add({ type: "error", title: "没能在 Finder 里打开" });
+      toastManager.add({ type: "error", title: deskText("没能在 Finder 里打开", "Could not open Finder") });
   };
 
   const renderRow = (entry: Entry) => {
@@ -367,28 +369,28 @@ export function WorkdeskSkillsPage({
             role="switch"
             aria-checked={rule.enabled}
             aria-readonly="true"
-            aria-label={`${entry.title} ${rule.enabled ? "已开启" : "已关闭"}`}
+            aria-label={`${entry.title} ${rule.enabled ? deskText("已开启", "On") : deskText("已关闭", "Off")}`}
             data-workdesk-skills-switch=""
           />
         </div>
         <WorkbenchDisclosure open={open}>
           <dl data-workdesk-skill-detail={entry.name}>
-            <dt>什么时候用</dt>
+            <dt>{deskText("什么时候用", "When to use")}</dt>
             <dd>
               <span data-workdesk-skills-pill="" data-workdesk-skills-readonly="">
-                {rule.trigger === "auto" ? "自动" : "手动"}
+                {rule.trigger === "auto" ? deskText("自动", "Automatic") : deskText("手动", "Manual")}
               </span>
               <span data-workdesk-skills-hint="">
-                {rule.trigger === "auto" ? "提到相关内容时自动用" : "只在你输入调用名时用"}
+                {rule.trigger === "auto" ? deskText("提到相关内容时自动用", "Use when relevant") : deskText("只在你输入调用名时用", "Only use when named")}
               </span>
             </dd>
-            <dt>对哪些项目</dt>
+            <dt>{deskText("对哪些项目", "Projects")}</dt>
             <dd>
               <span data-workdesk-skills-pill="" data-workdesk-skills-readonly="">
                 {scopeLabel(rule.scope)}
               </span>
             </dd>
-            <dt>谁能用</dt>
+            <dt>{deskText("谁能用", "Who can use it")}</dt>
             <dd>
               {entry.agents.map((agent) => (
                 <span key={agent} data-workdesk-skills-pill="" data-small="">
@@ -396,7 +398,7 @@ export function WorkdeskSkillsPage({
                 </span>
               ))}
             </dd>
-            <dt>调用名</dt>
+            <dt>{deskText("调用名", "Command")}</dt>
             <dd>
               <code data-workdesk-skills-code="">{skillInvocation(entry.name)}</code>
               <button
@@ -407,7 +409,7 @@ export function WorkdeskSkillsPage({
                 onClick={() => void copy(entry)}
               >
                 <CopyIcon aria-hidden strokeWidth={2} />
-                复制
+                {deskText("复制", "Copy")}
               </button>
               <button
                 type="button"
@@ -416,11 +418,11 @@ export function WorkdeskSkillsPage({
                 disabled={!environmentId}
                 onClick={() => void reveal(entry)}
               >
-                <FolderOpenIcon aria-hidden strokeWidth={2} />在 Finder 中显示
+                <FolderOpenIcon aria-hidden strokeWidth={2} />{deskText("在 Finder 中显示", "Show in Finder")}
               </button>
             </dd>
           </dl>
-          <p data-workdesk-skills-readonly-note="">开关和范围即将可以调整</p>
+          <p data-workdesk-skills-readonly-note="">{deskText("开关和范围即将可以调整", "Availability and scope controls are coming soon.")}</p>
         </WorkbenchDisclosure>
       </li>
     );
@@ -432,8 +434,8 @@ export function WorkdeskSkillsPage({
         <div role="tablist" data-workdesk-skills-tablist="">
           {(
             [
-              ["skills", "技能", String(entries.length)],
-              ["tools", "工具连接", ""],
+              ["skills", deskText("技能", "Skills"), String(entries.length)],
+              ["tools", deskText("工具连接", "Tool connections"), ""],
             ] as const
           ).map(([id, label, count]) => (
             <button
@@ -464,8 +466,8 @@ export function WorkdeskSkillsPage({
                 setActiveName(null);
               }}
               onKeyDown={onSearchKeyDown}
-              placeholder="搜索技能"
-              aria-label="搜索技能"
+              placeholder={deskText("搜索技能", "Search skills")}
+              aria-label={deskText("搜索技能", "Search skills")}
               autoComplete="off"
               spellCheck={false}
             />
@@ -474,7 +476,7 @@ export function WorkdeskSkillsPage({
               <button
                 type="button"
                 data-workdesk-skills-clear=""
-                aria-label="清除搜索"
+                aria-label={deskText("清除搜索", "Clear search")}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={clearQuery}
               >
@@ -507,33 +509,33 @@ export function WorkdeskSkillsPage({
             {searching ? (
               <>
                 <span>
-                  「{query.trim()}」· <b>{results.length}</b> 项
+                  {deskText("「","“")}{query.trim()}{deskText("」","”")} · <b>{results.length}</b> {deskText("项", " matches")}
                 </span>
                 {results.length > 0 ? (
                   <>
-                    <span>匹配名称、调用名、分类、描述</span>
+                    <span>{deskText("匹配名称、调用名、分类、描述", "Search names, commands, categories and descriptions")}</span>
                     <span data-workdesk-skills-hints="">
-                      <span data-workdesk-skills-kbd="">↑↓</span>选择
-                      <span data-workdesk-skills-kbd="">⏎</span>打开
-                      <span data-workdesk-skills-kbd="">esc</span>清除
+                      <span data-workdesk-skills-kbd="">↑↓</span>{deskText("选择", "Select")}
+                      <span data-workdesk-skills-kbd="">⏎</span>{deskText("打开", "Open")}
+                      <span data-workdesk-skills-kbd="">esc</span>{deskText("清除", "Clear")}
                     </span>
                   </>
                 ) : (
                   <span data-workdesk-skills-hints="">
-                    <span data-workdesk-skills-kbd="">esc</span>清除
+                    <span data-workdesk-skills-kbd="">esc</span>{deskText("清除", "Clear")}
                   </span>
                 )}
               </>
             ) : (
               <span>
-                {entries.length} 个技能 · {enabledCount} 个已开启
+                {entries.length} {deskText("个技能 ·", " skills · ")} {enabledCount} {deskText("个已开启", " enabled")}
               </span>
             )}
           </div>
 
           {searching && results.length === 0 ? (
             <p data-workdesk-skills-empty="">
-              没有匹配「{query.trim()}」的技能。
+              {deskText("没有匹配「", "No skills match “")}{query.trim()}{deskText("」的技能。", "”.")}
               {suggestion ? (
                 <button
                   type="button"
@@ -541,7 +543,7 @@ export function WorkdeskSkillsPage({
                   data-workdesk-skills-suggest=""
                   onClick={() => setQuery(suggestion.query)}
                 >
-                  改搜「{suggestion.query}」· {suggestion.count} 项
+                  {deskText("改搜「", "Search for “")}{suggestion.query}{deskText("」· ", "” · ")}{suggestion.count} {deskText("项", " matches")}
                   <span data-workdesk-skills-kbd="">⏎</span>
                 </button>
               ) : (
@@ -551,7 +553,7 @@ export function WorkdeskSkillsPage({
                   data-workdesk-skills-suggest=""
                   onClick={clearQuery}
                 >
-                  清除搜索 · 看全部 {entries.length} 项
+                  {deskText("清除搜索 · 看全部", "Clear search · Show all ")} {entries.length} {deskText("项", " entries")}
                 </button>
               )}
             </p>
@@ -582,7 +584,7 @@ export function WorkdeskSkillsPage({
 }
 
 const AGENT_LABEL: Record<McpServerSummary["agent"], string> = {
-  stardust: "星尘自带",
+  get stardust() { return deskText("星尘自带", "Built into Stardust"); },
   claude: "Claude",
   codex: "Codex",
 };
@@ -606,14 +608,14 @@ function ToolConnections({ environmentId }: { readonly environmentId: Environmen
     return (
       <div data-workdesk-skills-scroll="">
         <p data-workdesk-skills-empty="">
-          {state.kind === "error" ? "读不到工具连接，稍后再试" : "正在读取工具连接…"}
+          {state.kind === "error" ? deskText("读不到工具连接，稍后再试", "Could not load tool connections. Try again later.") : deskText("正在读取工具连接…", "Loading tool connections…")}
         </p>
       </div>
     );
   return (
     <div data-workdesk-skills-scroll="" data-workdesk-tools="">
       <div data-workdesk-skills-meta="">
-        <span>各个模型配置好的工具连接（MCP）。要增删，改对应模型的配置文件。</span>
+        <span>{deskText("各个模型配置好的工具连接（MCP）。要增删，改对应模型的配置文件。", "Tool connections (MCP) for each model. Edit the model’s configuration file to add or remove connections.")}</span>
       </div>
       <ul data-workdesk-skills-list="">
         {state.servers.map((server) => (
@@ -629,15 +631,15 @@ function ToolConnections({ environmentId }: { readonly environmentId: Environmen
                 </span>
                 <span data-workdesk-skills-text="">
                   <span data-workdesk-skills-name="">
-                    <span>{server.agent === "stardust" ? "星尘" : server.name}</span>
+                    <span>{server.agent === "stardust" ? deskText("星尘", "Stardust") : server.name}</span>
                   </span>
                   <span data-workdesk-skills-desc="">
-                    {server.transport === "http" ? "在线服务" : "本机程序"}
+                    {server.transport === "http" ? deskText("在线服务", "Online service") : deskText("本机程序", "Local program")}
                     {server.target ? ` · ${server.target}` : ""}
                   </span>
                 </span>
                 <span data-workdesk-skills-summary="">
-                  {server.enabled ? "已启用" : "已停用"} · {AGENT_LABEL[server.agent]}
+                  {server.enabled ? deskText("已启用", "Enabled") : deskText("已停用", "Disabled")} · {AGENT_LABEL[server.agent]}
                 </span>
               </div>
             </div>

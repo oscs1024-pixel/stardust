@@ -1,3 +1,4 @@
+import { judgmentLabel } from "./workdeskLogic";
 import { usePhoneShell } from "./phoneContext";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useEffect, useRef, useState } from "react";
@@ -204,7 +205,7 @@ export function WorkdeskChiefJudgments({
                 <DecisionSheet
                   decision={entry.signal.decision}
                   snapshot={snapshot}
-                  meta={entry.tag}
+                  meta={judgmentLabel(entry.tag)}
                   pager={pager}
                   swapped={swapped}
                   onOpenWork={open}
@@ -214,7 +215,7 @@ export function WorkdeskChiefJudgments({
               ) : (
                 <JudgmentCard
                   data-swap={swapped ? "" : undefined}
-                  tag={entry.tag}
+                  tag={judgmentLabel(entry.tag)}
                   title={entry.title}
                   pager={pager}
                   snooze={{ onClick: skip }}

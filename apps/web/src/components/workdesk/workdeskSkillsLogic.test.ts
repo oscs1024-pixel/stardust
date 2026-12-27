@@ -1,3 +1,10 @@
+import { beforeEach as beforeLocaleCase } from "vite-plus/test";
+import { testUiLocale } from "../../../test/uiLocale";
+
+beforeLocaleCase(() => {
+  const locale = testUiLocale("zh-CN");
+  return () => locale[Symbol.dispose]();
+});
 import { expect, it } from "vite-plus/test";
 import {
   DEFAULT_SKILL_RULE,

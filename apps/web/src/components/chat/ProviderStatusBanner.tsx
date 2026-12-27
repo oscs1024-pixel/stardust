@@ -1,3 +1,4 @@
+import { deskText } from "../workdesk/deskText";
 import { providerStartupMessage } from "./providerStartupMessage";
 import {
   type EnvironmentId,
@@ -114,6 +115,11 @@ export function getProviderStatusMessage(
     return status.compatibilityAdvisory.message;
   }
   if (status.message && !(status.auth.status === "unauthenticated" && hasProviderSetup(status))) {
+    if (/\bCLI\b|app-server provider probe failed/i.test(status.message)) {
+      if (!status.installed) return deskText("还没安装，请打开账号设置完成安装。", "Open account settings to install this tool.");
+      if (status.auth.status === "unauthenticated") return deskText("请打开账号设置登录。", "Open account settings to sign in.");
+      return deskText("暂时无法检查账号，请检查网络后刷新。", "Could not check the account. Check your connection and refresh.");
+    }
     return providerStartupMessage(status.message) ?? status.message;
   }
   const providerName = status.displayName?.trim() || formatProviderDriverKindLabel(status.driver);
@@ -130,7 +136,7 @@ export function getProviderStatusMessage(
         ? resolve(msg("Open provider setup to sign in with Google."))
         : resolve(msg("Open provider setup to sign in."));
     }
-    return resolve(msg("Sign in via the CLI to authenticate again."));
+    return deskText("请重新登录这个账号。", "Sign in to this account again.");
   }
   return status.status === "ready"
     ? resolve(msg("No models are available for this provider."))

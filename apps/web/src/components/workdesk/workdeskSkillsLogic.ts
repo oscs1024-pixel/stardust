@@ -1,3 +1,4 @@
+import { deskText } from "./deskText";
 /**
  * The 技能 page's plain logic: which shelf a skill sits on, its readable title, and the local
  * usage tally that picks the 常用 cards. No React here, so it is tested on its own.
@@ -17,13 +18,13 @@ export const SKILL_CATEGORIES: ReadonlyArray<{
   readonly label: string;
   readonly glyph: string;
 }> = [
-  { id: "design", label: "设计与视觉", glyph: "✦" },
-  { id: "content", label: "内容与发布", glyph: "✎" },
-  { id: "trading", label: "交易与投资", glyph: "↗" },
-  { id: "computer", label: "浏览器与电脑", glyph: "◎" },
-  { id: "research", label: "知识与调研", glyph: "◧" },
-  { id: "engineering", label: "工程与运维", glyph: "⚙" },
-  { id: "other", label: "其他", glyph: "∗" },
+  { id: "design", get label() { return deskText("设计与视觉", "Design and visuals"); }, glyph: "✦" },
+  { id: "content", get label() { return deskText("内容与发布", "Content and publishing"); }, glyph: "✎" },
+  { id: "trading", get label() { return deskText("交易与投资", "Trading and investing"); }, glyph: "↗" },
+  { id: "computer", get label() { return deskText("浏览器与电脑", "Browser and desktop"); }, glyph: "◎" },
+  { id: "research", get label() { return deskText("知识与调研", "Knowledge and research"); }, glyph: "◧" },
+  { id: "engineering", get label() { return deskText("工程与运维", "Engineering and operations"); }, glyph: "⚙" },
+  { id: "other", get label() { return deskText("其他", "Other"); }, glyph: "∗" },
 ];
 
 // First match wins. The name is tried before the description: a description mentions many
@@ -172,16 +173,16 @@ export function skillSourceLabel(
 ): string {
   switch (kind) {
     case "personal":
-      return "我的";
+      return deskText("我的", "Personal");
     case "app":
-      return "插件";
+      return deskText("插件", "Plugin");
     case "system":
-      return "内置";
+      return deskText("内置", "Built-in");
     case "repo":
     case "project":
-      return "项目";
+      return deskText("项目", "Project");
     default:
-      return "其他";
+      return deskText("其他", "Other");
   }
 }
 
@@ -346,8 +347,8 @@ export function writeSkillRule(
 
 /** 「自动 · 所有项目」, or 「已关闭」 when the skill is off. */
 export function skillRuleSummary(rule: SkillRule, scopeLabel: string): string {
-  if (!rule.enabled) return "已关闭";
-  return `${rule.trigger === "auto" ? "自动" : "手动"} · ${scopeLabel}`;
+  if (!rule.enabled) return deskText("已关闭", "Off");
+  return `${rule.trigger === "auto" ? deskText("自动", "Automatic") : deskText("手动", "Manual")} · ${scopeLabel}`;
 }
 
 // ── Icons ───────────────────────────────────────────────────────────────────────────────────────

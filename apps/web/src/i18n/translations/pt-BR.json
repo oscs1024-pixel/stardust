@@ -6218,7 +6218,7 @@
   "598d1d38b945c279": "Adicionar mais agentes",
   "615a8310fb4afa0b": "Configurar um agente",
   "878c6bcda7eb5adc": "Não foi possível verificar os projetos. {error}",
-  "e6bcf138d25188d7": "{count, plural, one {Importar {count} projeto e suas threads} other {Importar {count} projetos e suas threads}}",
+  "60b41de7d982b347": "{count, plural, one {Importar {count} projeto e suas threads} other {Importar {count} projetos e suas threads}}",
   "d72f296745294c3a": "Importar projetos e suas threads",
   "18d144bcd97f0371": "Ocultar",
   "54fc1526df1c0cce": "{count, plural, one {Revisar {count}} other {Revisar todos os {count}}}",

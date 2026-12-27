@@ -6219,7 +6219,7 @@
   "598d1d38b945c279": "Lägg till fler agenter",
   "615a8310fb4afa0b": "Konfigurera en agent",
   "878c6bcda7eb5adc": "Kunde inte kontrollera projekt. {error}",
-  "e6bcf138d25188d7": "{count, plural, one {Importera {count} projekt och dess trådar} other {Importera {count} projekt och deras trådar}}",
+  "60b41de7d982b347": "{count, plural, one {Importera {count} projekt och dess trådar} other {Importera {count} projekt och deras trådar}}",
   "d72f296745294c3a": "Importera projekt och deras trådar",
   "18d144bcd97f0371": "Dölj",
   "54fc1526df1c0cce": "{count, plural, one {Granska alla {count}} other {Granska alla {count}}}",

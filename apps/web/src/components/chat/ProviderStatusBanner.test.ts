@@ -146,3 +146,10 @@ describe("banner dismissal", () => {
     ).toBe(false);
   });
 });
+
+it("gives a next step before sending when the account check fails", () => {
+  expect(getProviderStatusMessage({
+    ...provider, compatibilityAdvisory: undefined, installed: true,
+    auth: {status:"unknown"}, status:"warning", message:"Claude Agent CLI failed while checking account status.",
+  })).toBe("Could not check the account. Check your connection and refresh.");
+});

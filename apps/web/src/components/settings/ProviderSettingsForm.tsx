@@ -1,3 +1,4 @@
+import { deskText } from "../workdesk/deskText";
 import { useState, type ReactNode } from "react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -257,6 +258,12 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string> = new Map([
 ]);
 
 function packageFieldText(text: string, resolve: MessageResolver): string {
+  if (text === "自动保护订阅额度") return deskText(text, "Protect subscription limits automatically");
+  if (text === "独立任务按账号排队；80% 提醒保存进度，90% 请求收尾并暂停新任务。额度未知时等待核对。")
+    return deskText(text, "Tasks queue by account. At 80% usage, save your progress. At 90%, active tasks are asked to wrap up and new ones pause. If usage is unknown, tasks wait for a check.");
+  if (text === "Interactive Claude Code (TUI)") return deskText("Claude 交互模式", "Interactive Claude mode");
+  if (text.startsWith("Experimental: off uses SDK / -p;"))
+    return deskText("实验功能。开启后改用交互式终端，需单独的账号目录。暂不支持默认账号、对话分支、回退、插件或自定义自动操作。启动失败不会自动切回。请在没有任务运行时切换。", "Experimental. Uses an interactive terminal with a separate account folder. Default accounts, branching, rollback, plugins and custom hooks are unavailable. It won't switch back automatically if it fails. Switch only when no tasks are running.");
   const entry = PACKAGE_FIELD_TEXT.get(text);
   return entry === undefined ? text : resolve(entry);
 }

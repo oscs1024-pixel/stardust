@@ -1,3 +1,4 @@
+import { deskText } from "./deskText";
 import {
   scopedProjectKey,
   scopedThreadKey,
@@ -274,7 +275,7 @@ export function useOpenBotThread(
           (t) => t.id === ref.threadId && t.environmentId === ref.environmentId,
         );
         const modelSelection = shell?.modelSelection ?? newModel;
-        if (!modelSelection) throw new Error("没有可用模型");
+        if (!modelSelection) throw new Error(deskText("没有可用模型", "No model available"));
         const result = await startTurn({
           environmentId: target.environmentId,
           input: {
@@ -295,7 +296,7 @@ export function useOpenBotThread(
             createdAt: new Date().toISOString(),
           },
         });
-        if (result._tag !== "Success") throw new Error("提交失败");
+        if (result._tag !== "Success") throw new Error(deskText("提交失败", "Could not submit"));
       }
       prefillDraft(target);
       return navigate({
@@ -425,7 +426,7 @@ export function useOpenBotThread(
         return;
       }
     }
-    if (request) throw new Error("无法打开总管家");
+    if (request) throw new Error(deskText("无法打开总管家", "Could not open the chief"));
     // No model can start a conversation here (every provider is off): an empty draft, still
     // remembered as the Bot's, still with nothing in the composer.
     const created = await handleNewThread(scopeProjectRef(project.environmentId, project.id), {

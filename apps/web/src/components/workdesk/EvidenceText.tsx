@@ -1,3 +1,4 @@
+import { deskText } from "./deskText";
 import { readLocalApi } from "../../localApi";
 
 export const URL_PATTERN = /https?:\/\/[^\s)）」，。]+/g;
@@ -29,7 +30,7 @@ export function EvidenceText({ text }: { readonly text: string }) {
             }
             className="cursor-pointer font-medium text-muted-foreground hover:text-foreground hover:underline"
           >
-            打开 ›
+            {deskText("打开 ›", "Open ›")}
           </button>
         ) : (
           // oxlint-disable-next-line react/no-array-index-key -- parts of one fixed string

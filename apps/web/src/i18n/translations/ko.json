@@ -6197,7 +6197,7 @@
   "598d1d38b945c279": "에이전트 더 추가",
   "615a8310fb4afa0b": "에이전트 설정",
   "878c6bcda7eb5adc": "프로젝트를 확인할 수 없습니다. {error}",
-  "e6bcf138d25188d7": "{count, plural, other {프로젝트 {count}개와 해당 스레드 가져오기}}",
+  "60b41de7d982b347": "{count, plural, other {프로젝트 {count}개와 해당 스레드 가져오기}}",
   "d72f296745294c3a": "프로젝트와 해당 스레드 가져오기",
   "18d144bcd97f0371": "숨기기",
   "54fc1526df1c0cce": "{count, plural, other {{count}개 모두 검토}}",

@@ -1,3 +1,10 @@
+import { beforeEach as beforeLocaleCase } from "vite-plus/test";
+import { testUiLocale } from "../../../test/uiLocale";
+
+beforeLocaleCase(() => {
+  const locale = testUiLocale("zh-CN");
+  return () => locale[Symbol.dispose]();
+});
 import { projectInbox } from "./workdeskInbox";
 import type { BoardTask } from "../../taskBoard.logic";
 import type { ScheduledTask } from "@t3tools/contracts";

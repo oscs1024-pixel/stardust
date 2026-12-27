@@ -1,3 +1,4 @@
+import { deskText } from "./deskText";
 import { randomUUID } from "~/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
@@ -47,7 +48,7 @@ export function MobileConnectDialog() {
       }}
     >
       <DialogPopup className="mobile-connect" bottomStickOnMobile={false}>
-        <DialogTitle className="text-[15px]">连手机</DialogTitle>
+        <DialogTitle className="text-[15px]">{deskText("连手机", "Connect phone")}</DialogTitle>
         <PairingPanel />
       </DialogPopup>
     </Dialog>
@@ -127,14 +128,14 @@ function PairingPanel() {
         const discarded = await discard();
         if (id !== generation.current) return;
         if (!discarded) {
-          setIssue("旧链接未能撤销，请重试");
+          setIssue(deskText("旧链接未能撤销，请重试", "Could not revoke the old link. Try again."));
           return;
         }
         setGrant(null);
       }
       if (action === "enable") {
         if (!maintain || !canPair || !window.desktopBridge) {
-          setIssue("未能开启局域网访问，请检查连接设置");
+          setIssue(deskText("未能开启局域网访问，请检查连接设置", "Could not enable local network access. Check connection settings."));
           return;
         }
         await window.desktopBridge.setServerExposureMode("network-accessible");
@@ -148,8 +149,8 @@ function PairingPanel() {
         if (id === generation.current)
           setIssue(
             action === "enable"
-              ? "未能开启局域网访问，请检查连接设置"
-              : "暂时无法读取网络设置，请重试",
+              ? deskText("未能开启局域网访问，请检查连接设置", "Could not enable local network access. Check connection settings.")
+              : deskText("暂时无法读取网络设置，请重试", "Could not read network settings. Try again."),
           );
       })
       .finally(() => {
@@ -166,7 +167,7 @@ function PairingPanel() {
   const issueGrant = useStableCallback(async () => {
     if (!environmentId) return;
     const id = ++generation.current;
-    const label = "星尘手机 · " + randomUUID().slice(0, 8);
+    const label = deskText("星尘手机 · ", "Stardust phone · ") + randomUUID().slice(0, 8);
     setBusy(true);
     const requestGrant = async () => {
       const result = await createGrant({
@@ -174,7 +175,7 @@ function PairingPanel() {
         input: { label, scopes: ["orchestration:read", "orchestration:operate"] },
       });
       if (result._tag !== "Success") {
-        if (id === generation.current) setIssue("暂时无法生成配对码，请重试");
+        if (id === generation.current) setIssue(deskText("暂时无法生成配对码，请重试", "Could not create a pairing code. Try again."));
         return;
       }
       const { credential, id: linkId, expiresAt } = result.value;
@@ -195,7 +196,7 @@ function PairingPanel() {
     };
     await requestGrant()
       .catch(() => {
-        if (id === generation.current) setIssue("暂时无法生成配对码，请重试");
+        if (id === generation.current) setIssue(deskText("暂时无法生成配对码，请重试", "Could not create a pairing code. Try again."));
       })
       .finally(() => {
         if (id === generation.current) setBusy(false);
@@ -221,31 +222,31 @@ function PairingPanel() {
     (!issue && !!origin && !grant && !connected && environment?.connection.phase !== "error");
   const error =
     issue ||
-    (environment?.connection.phase === "error" ? "暂时连不上本机服务，请重试" : "") ||
-    (!waiting && connected && (!maintain || !canPair) ? "当前账号无权管理本机连接" : "");
+    (environment?.connection.phase === "error" ? deskText("暂时连不上本机服务，请重试", "Cannot reach the local service. Try again.") : "") ||
+    (!waiting && connected && (!maintain || !canPair) ? deskText("当前账号无权管理本机连接", "This account cannot manage local connections.") : "");
   const missing = remote && !origin && !local && !error && !waiting;
   const device =
     client &&
-    (/iPhone/i.test(client.userAgent ?? "") ? "iPhone" : client.os || client.browser || "手机");
+    (/iPhone/i.test(client.userAgent ?? "") ? "iPhone" : client.os || client.browser || deskText("手机", "Phone"));
   const emptyText = local
-    ? "目前仅限本机访问"
+    ? deskText("目前仅限本机访问", "Only this computer can connect")
     : missing
-      ? "还没检测到 Tailscale"
+      ? deskText("还没检测到 Tailscale", "Tailscale not detected")
       : !origin
-        ? "没找到局域网地址"
-        : "已失效";
+        ? deskText("没找到局域网地址", "No local network address found")
+        : deskText("已失效", "Expired");
   const hint =
     waiting || error
       ? null
       : local
-        ? "开启后会重启后端，监听所有网卡。请只在可信网络使用，可在设置中关闭。"
+        ? deskText("开启后会重启后端，监听所有网卡。请只在可信网络使用，可在设置中关闭。", "This restarts the service and listens on all network interfaces. Only use it on trusted networks. You can turn it off in Settings.")
         : missing
-          ? "在这台电脑和手机上都装好 Tailscale，并登录同一个账号，在外面也能连回来。"
+          ? deskText("在这台电脑和手机上都装好 Tailscale，并登录同一个账号，在外面也能连回来。", "Install Tailscale on both devices and sign in with the same account to connect remotely.")
           : !origin
-            ? "请连上 Wi-Fi 后点重试"
+            ? deskText("请连上 Wi-Fi 后点重试", "Connect to Wi-Fi and try again.")
             : remote
-              ? "在外面也能连回来 · 手机也要登录同一 Tailscale 账号"
-              : "手机和这台电脑连同一个 Wi-Fi，扫码即用";
+              ? deskText("在外面也能连回来 · 手机也要登录同一 Tailscale 账号", "Connect remotely using the same Tailscale account on your phone.")
+              : deskText("手机和这台电脑连同一个 Wi-Fi，扫码即用", "Connect both devices to the same Wi-Fi, then scan the code.");
   // Keep the last link on screen while its row folds away, so the text does not vanish before the height does.
   const [keptOrigin, setKeptOrigin] = useState("");
   if (url && origin && keptOrigin !== origin) setKeptOrigin(origin);
@@ -277,7 +278,7 @@ function PairingPanel() {
               void load("scan");
             }}
           >
-            {key === "wifi" ? "同 Wi-Fi 秒连" : "外出远程"}
+            {key === "wifi" ? deskText("同 Wi-Fi 秒连", "Same Wi-Fi") : deskText("外出远程", "Remote access")}
           </button>
         ))}
       </div>
@@ -286,14 +287,14 @@ function PairingPanel() {
           {client ? (
             <>
               <CircleCheck size={36} />
-              已连接 · {device}
+              {deskText("已连接 ·", "Connected · ")} {device}
             </>
           ) : waiting ? (
-            <span className="animate-skeleton">正在准备…</span>
+            <span className="animate-skeleton">{deskText("正在准备…", "Getting ready…")}</span>
           ) : error ? (
             <>{error}</>
           ) : url ? (
-            <QRCodeSvg value={url} size={210} level="M" marginSize={4} title="手机配对二维码" />
+            <QRCodeSvg value={url} size={210} level="M" marginSize={4} title={deskText("手机配对二维码", "Phone pairing code")} />
           ) : (
             <>
               <Smartphone size={34} strokeWidth={1.5} />
@@ -304,7 +305,7 @@ function PairingPanel() {
       </div>
       {client ? (
         <button className="mobile-done" type="button" onClick={close}>
-          完成
+          {deskText("完成", "Done")}
         </button>
       ) : (
         <>
@@ -317,8 +318,7 @@ function PairingPanel() {
               )}
               {url && (
                 <span className="mobile-swap">
-                  {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} 后失效 ·
-                  扫过一次就失效
+                  {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} {deskText("后失效 ·\n                  扫过一次就失效", " remaining · Single use only")}
                 </span>
               )}
             </div>
@@ -329,8 +329,7 @@ function PairingPanel() {
                 <>
                   <code>{shownOrigin}/pair#token=••••••</code>
                   <small>
-                    {shownOrigin.startsWith("http:") ? "HTTP · 仅限可信网络" : "HTTPS"} ·
-                    扫码可查看对话、发起和批准任务
+                    {shownOrigin.startsWith("http:") ? deskText("HTTP · 仅限可信网络", "HTTP · Trusted networks only") : "HTTPS"} {deskText("·\n                    扫码可查看对话、发起和批准任务", " · Scan to view chats, start tasks and approve requests")}
                   </small>
                 </>
               )}
@@ -343,7 +342,7 @@ function PairingPanel() {
                 disabled={!maintain || !canPair || busy}
                 onClick={() => void load("enable")}
               >
-                开启局域网访问
+                {deskText("开启局域网访问", "Enable local network access")}
               </button>
             ) : (
               <button
@@ -352,12 +351,12 @@ function PairingPanel() {
                 onClick={() => void load(grant && !missing ? "refresh" : "scan")}
               >
                 <RefreshCw size={14} />
-                {missing ? "重新检测" : error || !origin ? "重试" : "刷新"}
+                {missing ? deskText("重新检测", "Check again") : error || !origin ? deskText("重试", "Retry") : deskText("刷新", "Refresh")}
               </button>
             )}
             {missing ? (
               <a href="https://tailscale.com/" target="_blank" rel="noreferrer">
-                了解 Tailscale
+                {deskText("了解 Tailscale", "About Tailscale")}
               </a>
             ) : url ? (
               <button
@@ -365,21 +364,21 @@ function PairingPanel() {
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(url);
-                    setCopy("已复制");
+                    setCopy(deskText("已复制", "Copied"));
                   } catch {
-                    setCopy("复制失败");
+                    setCopy(deskText("复制失败", "Copy failed"));
                   }
                 }}
               >
                 <Copy size={14} />
-                {copy || "复制链接"}
+                {copy || deskText("复制链接", "Copy link")}
               </button>
             ) : null}
           </div>
           <ol style={{ opacity: url ? 1 : 0.55 }}>
-            <li>用手机相机扫码，打开星尘</li>
+            <li>{deskText("用手机相机扫码，打开星尘", "Scan with your phone camera to open Stardust")}</li>
             <li>
-              点分享，选「添加到主屏幕」 <small>安卓在 Chrome 菜单里</small>
+              {deskText("点分享，选「添加到主屏幕」", "Tap Share, then Add to Home Screen.")} <small>{deskText("安卓在 Chrome 菜单里", "On Android, use the Chrome menu.")}</small>
             </li>
           </ol>
         </>

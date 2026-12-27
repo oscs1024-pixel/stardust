@@ -1,3 +1,5 @@
+import { deskText } from "./deskText";
+import { readCustomLocale } from "../../i18n/customLocale";
 import type {
   OrgBot,
   OrgDecision,
@@ -59,7 +61,7 @@ export interface CardModel {
 
 function itemState(item: OrgWorkItem): string {
   if (item.progress) return `${item.progress.done}/${item.progress.total}`;
-  return item.workerLabel ?? "在做";
+  return item.workerLabel ?? deskText("在做", "Working");
 }
 
 function decisionRow(decision: OrgDecision, snapshot: OrgSnapshot): CardRow {
@@ -69,7 +71,7 @@ function decisionRow(decision: OrgDecision, snapshot: OrgSnapshot): CardRow {
   return {
     id: `decision:${decision.id}`,
     title: item?.title ?? decision.question,
-    state: decision.kind === "help" ? "动手" : "拍板",
+    state: decision.kind === "help" ? deskText("动手", "Action needed") : deskText("拍板", "Decision needed"),
     threadId: decision.threadId ?? item?.threadId ?? null,
     decisionId: decision.id,
   };
@@ -117,7 +119,7 @@ export function buildCardModel(input: {
       .map((item) => ({
         id: `item:${item.id}`,
         title: item.title,
-        state: item.status === "blocked" ? "卡住" : "等你",
+        state: item.status === "blocked" ? deskText("卡住", "Blocked") : deskText("等你", "Waiting for you"),
         threadId: item.threadId,
         decisionId: null,
       })),
@@ -136,11 +138,11 @@ export function buildCardModel(input: {
   const planned = items
     .filter((item) => item.status === "queued")
     .toSorted(byRecent)
-    .map((item) => rowOf(item, "排队"));
+    .map((item) => rowOf(item, deskText("排队", "Queued")));
   const ended = items
     .filter((item) => item.status === "done" || item.status === "cancelled")
     .toSorted(byRecent)
-    .map((item) => rowOf(item, item.status === "done" ? "已交" : "已取消"));
+    .map((item) => rowOf(item, item.status === "done" ? deskText("已交", "Delivered") : deskText("已取消", "Canceled")));
   const automations: AutomationRow[] = [
     ...duties.map((duty) => ({
       kind: "duty" as const,
@@ -173,6 +175,6 @@ const BRAND_NUMBERED =
  */
 export function shortQuotaName(title: string): string {
   const match = BRAND_NUMBERED.exec(title.trim());
-  if (match) return `${match[1]} 号`;
+  if (match) return (readCustomLocale() === "en" ? `#${match[1]}` : `${match[1]} 号`);
   return /^ChatGPT\s*[-·]\s*(.+)$/iu.exec(title.trim())?.[1] ?? title;
 }

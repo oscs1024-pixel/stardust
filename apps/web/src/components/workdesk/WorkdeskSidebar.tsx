@@ -1,3 +1,4 @@
+import { deskText } from "./deskText";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { useScratchProject } from "../../hooks/useScratchProject";
 import { readUiLocale } from "../../i18n";
@@ -194,7 +195,7 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
         <input
           type="text"
           data-workdesk-rename={rowKey}
-          aria-label="会话名称"
+          aria-label={deskText("会话名称", "Conversation name")}
           autoFocus
           defaultValue={renaming.title}
           onFocus={(event) => event.currentTarget.select()}
@@ -347,7 +348,7 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
                     className="workdesk-child-stale"
                   />
                 ) : null}
-                <span className="min-w-0 flex-1 truncate">{child.title?.trim() || "子任务"}</span>
+                <span className="min-w-0 flex-1 truncate">{child.title?.trim() || deskText("子任务", "Subtask")}</span>
                 <span data-workdesk-project-meta="" className="shrink-0">
                   {sidebarActivityTime(activity, nowMs)}
                 </span>
@@ -424,7 +425,7 @@ function RailButton({
 }) {
   const hint =
     id === "mobile"
-      ? "连手机 · 扫码在手机上用星尘"
+      ? deskText("连手机 · 扫码在手机上用星尘", "Connect a phone · Scan to use Stardust on your phone")
       : id === "skills"
         ? uiText("Skills · Find and insert a skill")
         : id === "automations"
@@ -836,7 +837,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
       environmentId: thread.environmentId,
       input: { threadId: thread.id, title: trimmed },
     });
-    if (result._tag === "Failure") toastManager.add({ type: "error", title: "没能改名" });
+    if (result._tag === "Failure") toastManager.add({ type: "error", title: deskText("没能改名", "Could not rename the conversation") });
   };
   /** Right-click on a session: 重命名, 置顶, 归档, 删除 (as the classic sidebar offers them). */
   const openRowMenu = async (
@@ -852,10 +853,10 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
       action ??
       (await api.contextMenu.show(
         [
-          { id: "rename", label: "重命名" },
-          { id: "pin", label: pinned ? "取消置顶" : "置顶" },
-          { id: "archive", label: "归档" },
-          { id: "delete", label: "删除", destructive: true, icon: "trash" },
+          { id: "rename", label: deskText("重命名", "Rename") },
+          { id: "pin", label: pinned ? deskText("取消置顶", "Unpin") : deskText("置顶", "Pin") },
+          { id: "archive", label: deskText("归档", "Archive") },
+          { id: "delete", label: deskText("删除", "Delete"), destructive: true, icon: "trash" },
         ] as const,
         position,
       ));
@@ -1118,7 +1119,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
       await openJudgmentThread(chief, undefined, brief);
       setSentBrief(brief);
     } catch {
-      toastManager.add({ type: "error", title: "没能交给总管家，请再试一次" });
+      toastManager.add({ type: "error", title: deskText("没能交给总管家，请再试一次", "Could not send this to the chief. Try again.") });
     }
     sendingFailures.current = false;
   };
@@ -1293,7 +1294,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
           </button>
         </div>
         <nav
-          aria-label="我的事"
+          aria-label={deskText("我的事", "My tasks")}
           data-workdesk-list="work"
           data-workdesk-panel="work"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3"
@@ -1378,7 +1379,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
           )}
           {fold(
             "later",
-            "放着的",
+            deskText("放着的", "On hold"),
             inbox.later.length,
             inbox.later.map((entry) => inboxButton(entry, true)),
           )}
@@ -1456,7 +1457,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         </nav>
       </div>
       <nav
-        aria-label="工作台入口"
+        aria-label={deskText("工作台入口", "Workbench tools")}
         data-workdesk-tools=""
         data-workdesk-rail=""
         className="mx-3 flex shrink-0 items-center gap-1 border-t border-sidebar-border py-2"
@@ -1483,7 +1484,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
           <RailButton
             id="mobile"
             icon={Smartphone}
-            label="连手机"
+            label={deskText("连手机", "Connect phone")}
             active={false}
             onClick={openMobileConnect}
           />
@@ -1537,14 +1538,14 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
                 icon={<LayoutDashboardIcon {...MENU_ICON} />}
                 onClick={() => openPanel({ kind: "overview" })}
               >
-                今日简报
+                {deskText("今日简报", "Daily briefing")}
               </MenuRow>
               {pullRequestsSupported ? (
                 <MenuRow
                   icon={<PullRequestGlyph.pullRequest className="size-4" />}
                   onClick={() => go("/pull-requests", readPullRequestListPreferences())}
                 >
-                  拉取请求
+                  {deskText("拉取请求", "Pull requests")}
                 </MenuRow>
               ) : null}
               {issuesSupported ? (
@@ -1552,17 +1553,17 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
                   icon={<IssueGlyph.issue className="size-4" />}
                   onClick={() => go("/issues", readIssueListPreferences())}
                 >
-                  议题
+                  {deskText("议题", "Issues")}
                 </MenuRow>
               ) : null}
               <MenuRow
                 icon={<ArchiveIcon {...MENU_ICON} />}
                 onClick={() => go("/settings/archived")}
               >
-                历史与归档
+                {deskText("历史与归档", "History and archive")}
               </MenuRow>
               <MenuRow icon={<ChartNoAxesColumnIcon {...MENU_ICON} />} onClick={() => go("/usage")}>
-                用量
+                {deskText("用量", "Usage")}
               </MenuRow>
               <SidebarUsage
                 nowMs={nowMs}

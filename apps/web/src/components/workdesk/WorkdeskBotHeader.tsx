@@ -1,3 +1,4 @@
+import { deskText } from "./deskText";
 import { assistantDisplayName } from "./assistantDisplayName";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
@@ -107,7 +108,7 @@ export function WorkdeskBotHeader({
                     ),
                   ];
                   if (refs.some((r) => r && r.environmentId !== environmentId)) {
-                    toastManager.add({ type: "error", title: "请先核实其他环境中的助手会话。" });
+                    toastManager.add({ type: "error", title: deskText("请先核实其他环境中的助手会话。", "Check this assistant’s conversations in other environments first.") });
                     return;
                   }
                   if (
@@ -120,8 +121,8 @@ export function WorkdeskBotHeader({
                   ) {
                     toastManager.add({
                       type: "error",
-                      title: "助手还有正在运行的会话",
-                      description: "请等它结束或先停止，再删除助手。",
+                      title: deskText("助手还有正在运行的会话", "This assistant is still working"),
+                      description: deskText("请等它结束或先停止，再删除助手。", "Wait for the conversation to finish or stop it before deleting the assistant."),
                     });
                     return;
                   }
@@ -132,8 +133,8 @@ export function WorkdeskBotHeader({
                   if (!result.ok) {
                     toastManager.add({
                       type: "error",
-                      title: "暂不能删除助手",
-                      description: "请先检查是否还有运行中或待回答的任务，再确认服务连接。",
+                      title: deskText("暂不能删除助手", "Cannot delete this assistant yet"),
+                      description: deskText("请先检查是否还有运行中或待回答的任务，再确认服务连接。", "Check for running tasks or unanswered questions, then check your connection."),
                     });
                     return;
                   }

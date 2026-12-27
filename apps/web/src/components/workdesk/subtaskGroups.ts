@@ -1,3 +1,5 @@
+import { deskText } from "./deskText";
+import { readCustomLocale } from "../../i18n/customLocale";
 import type { OrchestrationV2Subagent } from "@t3tools/contracts";
 
 /**
@@ -71,19 +73,19 @@ export function elapsedZh(ms: number): string {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
-  if (hours > 0) return minutes > 0 ? `${hours} 小时 ${minutes} 分` : `${hours} 小时`;
-  if (minutes > 0) return `${minutes} 分 ${seconds} 秒`;
-  return `${seconds} 秒`;
+  if (hours > 0) return minutes > 0 ? (readCustomLocale() === "en" ? `${hours}h ${minutes}m` : `${hours} 小时 ${minutes} 分`) : (readCustomLocale() === "en" ? `${hours}h` : `${hours} 小时`);
+  if (minutes > 0) return (readCustomLocale() === "en" ? `${minutes}m ${seconds}s` : `${minutes} 分 ${seconds} 秒`);
+  return (readCustomLocale() === "en" ? `${seconds}s` : `${seconds} 秒`);
 }
 
 /** 刚刚 · 14 分钟 · 1 小时 · 3 天: how long ago, in the short form of a list's time column. */
 export function shortAgoZh(atMs: number, nowMs: number): string {
   if (!Number.isFinite(atMs) || atMs <= 0) return "";
   const elapsed = Math.max(0, nowMs - atMs);
-  if (elapsed < 60_000) return "刚刚";
-  if (elapsed < 3_600_000) return `${Math.floor(elapsed / 60_000)} 分钟`;
-  if (elapsed < 86_400_000) return `${Math.floor(elapsed / 3_600_000)} 小时`;
-  return `${Math.floor(elapsed / 86_400_000)} 天`;
+  if (elapsed < 60_000) return deskText("刚刚", "Just now");
+  if (elapsed < 3_600_000) return (readCustomLocale() === "en" ? `${Math.floor(elapsed / 60_000)}m` : `${Math.floor(elapsed / 60_000)} 分钟`);
+  if (elapsed < 86_400_000) return (readCustomLocale() === "en" ? `${Math.floor(elapsed / 3_600_000)}h` : `${Math.floor(elapsed / 3_600_000)} 小时`);
+  return (readCustomLocale() === "en" ? `${Math.floor(elapsed / 86_400_000)}d` : `${Math.floor(elapsed / 86_400_000)} 天`);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { deskText } from "./deskText";
 import type { OrgBot, OrgDecision } from "@t3tools/contracts";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -136,7 +137,7 @@ export function ChiefDecision({
   if (resultItem && acceptActions)
     return (
       <button className={styles["cd-btn"]} data-tone="primary" onClick={showResult}>
-        看结果
+        {deskText("看结果", "View result")}
       </button>
     );
   if (resultItem)
@@ -151,7 +152,7 @@ export function ChiefDecision({
         >
           <div className="jc-acts">
             <button type="button" className="jc-btn" data-primary="" onClick={showResult}>
-              看结果
+              {deskText("看结果", "View result")}
             </button>
           </div>
         </JudgmentCard>

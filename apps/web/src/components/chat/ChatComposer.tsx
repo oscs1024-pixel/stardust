@@ -323,7 +323,7 @@ import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
 import { useWorkbenchMode } from "../../workbenchMode";
 import {
-  GOAL_PLACEHOLDER,
+  goalPlaceholder,
   GOAL_SURFACE_CLASS,
   GoalReceiptCard,
   GoalTargetLine,
@@ -4078,7 +4078,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onPaste={onComposerPasteStable}
                     placeholder={
                       goal.goalMode
-                        ? GOAL_PLACEHOLDER
+                        ? goalPlaceholder()
                         : isComposerApprovalState
                           ? activePendingApproval?.supportsFeedback
                             ? gt("Send feedback to decline this request")

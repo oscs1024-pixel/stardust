@@ -1,3 +1,5 @@
+import { deskText } from "./deskText";
+import { readCustomLocale } from "../../i18n/customLocale";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { CheckIcon, ChevronDownIcon, SparkleIcon } from "~/components/stardust-icons";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +15,7 @@ import { useOpenWorkThread } from "./useWorkdesk";
 import { WORKDESK_ICON } from "./WorkdeskPanelChrome";
 import { useWorkdeskStore } from "./workdeskStore";
 
-export const GOAL_PLACEHOLDER = "说一个新目的，总管家会新建一件事去办，不会混进这段对话……";
+export const goalPlaceholder = () => deskText("说一个新目的，总管家会新建一件事去办，不会混进这段对话……", "Describe a new goal. The chief will start a separate task and keep this chat as it is…");
 
 /** Classes for the shared composer surface while it holds a new goal: a purple border. */
 export const GOAL_SURFACE_CLASS =
@@ -69,7 +71,7 @@ export function useGoalComposer(input: {
     if (!text || sending) return false;
     const { chief } = sortBots(snapshot.bots);
     if (!chief) {
-      toastManager.add({ type: "error", title: "还没有总管家", description: "组织服务还没连上" });
+      toastManager.add({ type: "error", title: deskText("还没有总管家", "No chief yet"), description: deskText("组织服务还没连上", "The team service is not connected") });
       return false;
     }
     const store = useWorkdeskStore.getState();
@@ -80,7 +82,7 @@ export function useGoalComposer(input: {
       projects,
     );
     if (!target) {
-      toastManager.add({ type: "error", title: "先选一个项目" });
+      toastManager.add({ type: "error", title: deskText("先选一个项目", "Choose a project first") });
       return false;
     }
     setSending(true);
@@ -97,7 +99,7 @@ export function useGoalComposer(input: {
         if (!result.ok) {
           toastManager.add({
             type: "error",
-            title: "没接上单，草稿还在",
+            title: deskText("没接上单，草稿还在", "Could not start the task. Your draft is safe."),
             description: result.message,
           });
           return;
@@ -160,13 +162,13 @@ export function GoalTargetLine({
   const target = resolveGoalProject(chosenKey, environmentId, projectId, projects);
   return (
     <div data-workdesk-goal-line="" className="mb-1.5 flex items-center gap-2 text-[13.5px]">
-      <span className="text-muted-foreground">新目的 →</span>
+      <span className="text-muted-foreground">{deskText("新目的 →", "New goal →")}</span>
       <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--stardust-accent,#6d5ce8)_10%,transparent)] px-2.5 font-semibold text-[var(--stardust-accent,#6d5ce8)]">
         <SparkleIcon {...WORKDESK_ICON} className="size-4 fill-current" />
-        {chief ? botShortName(chief) : "总管家"}
+        {chief ? botShortName(chief) : deskText("总管家", "Chief")}
       </span>
       <span className="text-muted-foreground">·</span>
-      <span className="text-muted-foreground">项目</span>
+      <span className="text-muted-foreground">{deskText("项目", "Project")}</span>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
@@ -175,7 +177,7 @@ export function GoalTargetLine({
               data-workdesk-goal-project=""
               className="inline-flex h-7 max-w-[14rem] cursor-pointer items-center gap-1 rounded-full bg-muted px-2.5 font-semibold text-foreground hover:bg-accent"
             >
-              <span className="truncate">{target?.title ?? "选项目"}</span>
+              <span className="truncate">{target?.title ?? deskText("选项目", "Choose project")}</span>
               <ChevronDownIcon {...WORKDESK_ICON} className="size-4" />
             </button>
           }
@@ -183,7 +185,7 @@ export function GoalTargetLine({
         <PopoverPopup side="top" align="start" width="sm" padding="compact">
           <div
             role="menu"
-            aria-label="放到哪个项目"
+            aria-label={deskText("放到哪个项目", "Choose a project for this task")}
             className="flex max-h-72 flex-col overflow-y-auto"
           >
             {projects.map((project) => {
@@ -214,7 +216,7 @@ export function GoalTargetLine({
         </PopoverPopup>
       </Popover>
       <span className="flex-1" />
-      <span className="text-[12.5px] text-muted-foreground">Esc 回到原来那件事</span>
+      <span className="text-[12.5px] text-muted-foreground">{deskText("Esc 回到原来那件事", "Esc to return to the original task")}</span>
     </div>
   );
 }
@@ -247,16 +249,16 @@ export function GoalReceiptCard() {
     >
       <div>
         <b className={cn("font-semibold", withdrawn ? "" : "text-success")}>
-          {withdrawn ? "已撤回" : "✓ 已接单"}
+          {withdrawn ? deskText("已撤回", "Withdrawn") : deskText("✓ 已接单", "✓ Accepted")}
         </b>
-        {" · "}新建了一件事「{result.workItem.title}」，在{" "}
-        <b className="font-semibold">{receipt.projectTitle}</b> 下
+        {" · "}{deskText("新建了一件事「", "Created “")}{result.workItem.title}{deskText("」，在", "” in ")}{" "}
+        <b className="font-semibold">{receipt.projectTitle}</b> {deskText("下", " ")}
       </div>
       {withdrawn ? null : (
         <div className="text-[13px] text-muted-foreground">
-          {duty ? "当成长期职责，按时醒来；" : "做完交「本轮状态」；"}
-          {result.workItem.workerLabel ?? `由 ${result.modelLabel} 来做`}
-          ，要你拍板时会出现在顶部「需要你」
+          {duty ? deskText("当成长期职责，按时醒来；", "Recurring duty. Runs on schedule. ") : deskText("做完交「本轮状态」；", "A status report is due on completion. ")}
+          {result.workItem.workerLabel ?? (readCustomLocale() === "en" ? `Assigned to ${result.modelLabel}` : `由 ${result.modelLabel} 来做`)}
+          {deskText("，要你拍板时会出现在顶部「需要你」", ". Decisions appear under Needs you.")}
         </div>
       )}
       <div className="mt-1 flex items-center gap-4 text-[13.5px] font-semibold">
@@ -271,7 +273,7 @@ export function GoalReceiptCard() {
               }}
               className="cursor-pointer text-[var(--stardust-accent,#6d5ce8)] hover:underline"
             >
-              打开 ›
+              {deskText("打开 ›", "Open ›")}
             </button>
             <button
               type="button"
@@ -286,14 +288,14 @@ export function GoalReceiptCard() {
                   else
                     toastManager.add({
                       type: "error",
-                      title: "没撤回成功",
+                      title: deskText("没撤回成功", "Could not withdraw the task"),
                       description: outcome.message,
                     });
                 })
               }
               className="cursor-pointer text-muted-foreground hover:text-foreground"
             >
-              撤回
+              {deskText("撤回", "Withdraw")}
             </button>
           </>
         )}
@@ -303,7 +305,7 @@ export function GoalReceiptCard() {
           onClick={dismiss}
           className="cursor-pointer text-[12.5px] font-normal text-muted-foreground hover:text-foreground"
         >
-          知道了
+          {deskText("知道了", "Got it")}
         </button>
       </div>
     </div>

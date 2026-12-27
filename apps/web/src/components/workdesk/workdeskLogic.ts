@@ -1,3 +1,5 @@
+import { deskText } from "./deskText";
+import { readCustomLocale } from "../../i18n/customLocale";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
@@ -428,15 +430,15 @@ export function sidebarActivityTime(atMs: number, nowMs: number): string {
 export function badgeLabel(badge: WorkBadge): string | null {
   switch (badge.kind) {
     case "decide":
-      return "拍板";
+      return deskText("拍板", "Decide");
     case "act":
-      return "动手";
+      return deskText("动手", "Act");
     case "failed":
-      return "失败";
+      return deskText("失败", "Failed");
     case "running":
-      return badge.done !== null && badge.total !== null ? `${badge.done}/${badge.total}` : "在跑";
+      return badge.done !== null && badge.total !== null ? `${badge.done}/${badge.total}` : deskText("在跑", "Running");
     case "delivered":
-      return "已交";
+      return deskText("已交", "Delivered");
     case "idle":
       return null;
   }
@@ -534,7 +536,7 @@ export function buildSignals<T extends WorkThread>(
       signals.push({
         id: `failed:${row.key}`,
         kind: "act",
-        title: `${row.thread.title || "未命名"} · 运行失败`,
+        title: (readCustomLocale() === "en" ? `${row.thread.title || "Untitled"} · Run failed` : `${row.thread.title || "未命名"} · 运行失败`),
         row,
         threadId: row.thread.id,
         decision: null,
@@ -549,7 +551,7 @@ export function buildSignals<T extends WorkThread>(
       signals.push({
         id: `result:${row.key}`,
         kind: "result",
-        title: row.item?.resultSummary || row.thread.title || "未命名",
+        title: row.item?.resultSummary || row.thread.title || deskText("未命名", "Untitled"),
         row,
         threadId: row.thread.id,
         decision: null,
@@ -561,9 +563,9 @@ export function buildSignals<T extends WorkThread>(
 }
 
 export const SIGNAL_LABEL: Record<SignalKind, string> = {
-  decide: "拍板",
-  act: "动手",
-  result: "成果",
+  get decide() { return deskText("拍板", "Decide"); },
+  get act() { return deskText("动手", "Act"); },
+  get result() { return deskText("成果", "Result"); },
 };
 
 // ── The header's one-line state ─────────────────────────────────────────────────────────────
@@ -572,15 +574,15 @@ export const SIGNAL_LABEL: Record<SignalKind, string> = {
 export function relativeTimeZh(atMs: number, nowMs: number): string {
   if (!Number.isFinite(atMs) || atMs <= 0) return "";
   const elapsed = Math.max(0, nowMs - atMs);
-  if (elapsed < 60_000) return "刚刚";
-  if (elapsed < 3_600_000) return `${Math.floor(elapsed / 60_000)} 分钟前`;
+  if (elapsed < 60_000) return deskText("刚刚", "Just now");
+  if (elapsed < 3_600_000) return (readCustomLocale() === "en" ? `${Math.floor(elapsed / 60_000)} min ago` : `${Math.floor(elapsed / 60_000)} 分钟前`);
   const date = new Date(atMs);
   const now = new Date(nowMs);
   if (date.toDateString() === now.toDateString())
-    return `${Math.floor(elapsed / 3_600_000)} 小时前`;
+    return (readCustomLocale() === "en" ? `${Math.floor(elapsed / 3_600_000)} hr ago` : `${Math.floor(elapsed / 3_600_000)} 小时前`);
   const yesterday = new Date(nowMs);
   yesterday.setDate(yesterday.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return "昨天";
+  if (date.toDateString() === yesterday.toDateString()) return deskText("昨天", "Yesterday");
   return `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
 }
 
@@ -604,39 +606,39 @@ export function workStateLine(row: WorkRow, nowMs: number): WorkStateLine {
     case "decide":
       return {
         tone: "warn",
-        short: "等你",
-        text: decision ? `等你拍板：${decision.question}` : "等你拍板",
+        short: deskText("等你", "Waiting"),
+        text: decision ? (readCustomLocale() === "en" ? `Decision needed: ${decision.question}` : `等你拍板：${decision.question}`) : deskText("等你拍板", "Decision needed"),
         time,
       };
     case "act":
       return {
         tone: "warn",
-        short: "等你",
-        text: decision ? `等你动手：${decision.question}` : "等你动手",
+        short: deskText("等你", "Waiting"),
+        text: decision ? (readCustomLocale() === "en" ? `Action needed: ${decision.question}` : `等你动手：${decision.question}`) : deskText("等你动手", "Action needed"),
         time,
       };
     case "failed":
-      return { tone: "danger", short: "失败", text: "上次运行失败，等你看一眼", time };
+      return { tone: "danger", short: deskText("失败", "Failed"), text: deskText("上次运行失败，等你看一眼", "The last run failed. Please review it."), time };
     case "running": {
       const runningChildren = row.children.filter((child) => isWorking(child)).length;
-      const lead = who ? `${who}在做` : "在做";
+      const lead = who ? (readCustomLocale() === "en" ? `${who} is working` : `${who}在做`) : deskText("在做", "Working");
       const detail =
         runningChildren > 0
-          ? `${runningChildren} 个子任务在跑`
+          ? (readCustomLocale() === "en" ? `Active subtasks: ${runningChildren}` : `${runningChildren} 个子任务在跑`)
           : row.item?.workerLabel
             ? row.item.workerLabel
             : null;
-      return { tone: "info", short: "在做", text: detail ? `${lead} · ${detail}` : lead, time };
+      return { tone: "info", short: deskText("在做", "Working"), text: detail ? `${lead} · ${detail}` : lead, time };
     }
     case "delivered":
       return {
         tone: "success",
-        short: "已交",
-        text: row.item?.resultSummary ? `已交：${row.item.resultSummary}` : "已交，等你看",
+        short: deskText("已交", "Delivered"),
+        text: row.item?.resultSummary ? (readCustomLocale() === "en" ? `Delivered: ${row.item.resultSummary}` : `已交：${row.item.resultSummary}`) : deskText("已交，等你看", "Ready for review"),
         time,
       };
     case "idle":
-      return { tone: "muted", short: "空闲", text: who ? `${who} · 空闲` : "空闲", time };
+      return { tone: "muted", short: deskText("空闲", "Idle"), text: who ? (readCustomLocale() === "en" ? `${who} · Idle` : `${who} · 空闲`) : deskText("空闲", "Idle"), time };
   }
 }
 
@@ -720,7 +722,7 @@ export function judgmentLabel(tag: JudgmentTag) {
   if (tag === REVIEW_TAG) return uiText("Acceptance");
   if (tag === BLOCKED_TAG) return uiText("Blocked item");
   if (tag === DECISION_TAG) return uiText("Decision needed");
-  return tag;
+  return deskText(tag, "Continue?");
 }
 
 export interface JudgmentEntry<T extends WorkThread = WorkThread> {
@@ -813,7 +815,7 @@ export function buildJudgmentQueue<T extends WorkThread>(
       entries.push({
         id: `stale:${row.key}`,
         tag: "继续？",
-        title: `「${row.thread.title?.trim() || "未命名"}」${Math.round((nowMs - row.recencyMs) / 86_400_000)} 天没动`,
+        title: (readCustomLocale() === "en" ? `“${row.thread.title?.trim() || "Untitled"}” · Days inactive: ${Math.round((nowMs - row.recencyMs) / 86_400_000)}` : `「${row.thread.title?.trim() || "未命名"}」${Math.round((nowMs - row.recencyMs) / 86_400_000)} 天没动`),
         signal: null,
         row,
       });
@@ -852,7 +854,7 @@ export function buildBackground<T extends WorkThread>(
           badge.done !== null && badge.total !== null && badge.total > 0
             ? badge.done / badge.total
             : null,
-        label: badgeLabel(badge) ?? "在跑",
+        label: badgeLabel(badge) ?? deskText("在跑", "Running"),
       };
     })
     .toSorted((a, b) => order[a.urgency] - order[b.urgency] || b.row.recencyMs - a.row.recencyMs);

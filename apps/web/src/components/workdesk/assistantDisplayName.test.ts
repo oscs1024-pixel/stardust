@@ -38,3 +38,16 @@ it("translates failure summaries and keeps user titles intact", async () => {
   syncCustomLocale("zh");
   expect(localizedReason("连接中断了")).toBe("连接中断了");
 });
+
+it("keeps built-in states bilingual without changing the failure classifier", async () => {
+  const { badgeLabel, judgmentLabel, relativeTimeZh } = await import("./workdeskLogic");
+  for (const [locale, failed, now, next] of [
+    ["en", "Failed", "Just now", "Continue?"],
+    ["zh", "失败", "刚刚", "继续？"],
+  ] as const) {
+    syncCustomLocale(locale);
+    expect(badgeLabel({kind:"failed"})).toBe(failed);
+    expect(relativeTimeZh(1000, 1001)).toBe(now);
+    expect(judgmentLabel("继续？")).toBe(next);
+  }
+});

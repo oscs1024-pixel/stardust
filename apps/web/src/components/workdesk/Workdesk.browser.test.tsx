@@ -1,3 +1,4 @@
+import { clearComposerDraftsEnvironment } from "../../composerDraftStore";
 import { openCommandPalette } from "~/commandPaletteBus";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { createMemoryHistory } from "@tanstack/react-router";
@@ -2013,6 +2014,8 @@ async function withChief(
   // The next sidebar test reuses this environment ID and its first loaded shell snapshot.
   useSidebarFixtures = false,
 ) {
+  // These cases reuse the same fake environment and chief thread, never the same draft.
+  clearComposerDraftsEnvironment(ENVIRONMENT_ID);
   using _locale = testUiLocale("zh-CN");
   await page.viewport(1440, 900);
   const style = document.createElement("style");
@@ -2373,7 +2376,7 @@ it("keeps the quota and the side-thread tabs and controls clickable at 1280, 144
     QUOTA_PREFERENCES_KEY,
     JSON.stringify({
       ...DEFAULT_QUOTA_PREFERENCES,
-      pins: accounts.map((account) => account.id),
+      pins: accounts.filter((account) => account.driver !== "grok").map((account) => account.id),
       pinsEdited: true,
       sortByRemaining: false,
     }),
@@ -2443,7 +2446,8 @@ it("keeps the quota and the side-thread tabs and controls clickable at 1280, 144
           expect(capsuleBox.right).toBeLessThanOrEqual(tabbar.getBoundingClientRect().left);
           expect(getComputedStyle(capsule).getPropertyValue("-webkit-app-region")).toBe("no-drag");
           expect(q("[data-side-chat-pane]")).not.toBeNull();
-          expectHit(capsule.querySelector<HTMLElement>("[data-quota-id]")!);
+          // Wait for the panel transition before checking the actual click target.
+          await vi.waitFor(() => expectHit(capsule.querySelector<HTMLElement>("[data-quota-id]")!));
           expectHit(
             tabbar.querySelector<HTMLElement>('[data-active-tab="true"] button:last-child')!,
           );
@@ -2797,6 +2801,7 @@ it("sends changes from the original execution chat without replacing the task", 
     const editor = page.getByTestId("composer-editor");
     await expect.element(editor).toBeVisible();
     const before = dispatchedCommands().length;
+    await vi.waitFor(() => expect(q('[data-testid="composer-editor"]')?.textContent).toBe(""));
     await userEvent.click(editor);
     await userEvent.keyboard("补充要求：改为蓝色{Enter}{Enter}");
     const sent = () =>
