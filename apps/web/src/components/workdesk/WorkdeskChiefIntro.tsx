@@ -9,9 +9,9 @@ const CHIEF_INTRO =
 
 /** Three goals to try; a click puts one in the composer, it is never sent for the user. */
 const CHIEF_EXAMPLES = [
-  "Plan this week’s content topics",
-  "Finish the new interface and package it",
-  "Summarize yesterday’s tasks every morning",
+  "Give me a fun riddle",
+  "Suggest three dinner ideas",
+  "Explain rainbows in one sentence",
 ] as const;
 
 /**

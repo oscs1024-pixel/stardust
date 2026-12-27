@@ -2082,13 +2082,19 @@ export default function ChatView(props: ChatViewProps) {
     activeProviderStatus,
   );
   const providerStatusDismissed = useProviderStatusBannerDismissed(providerStatusDismissalKey);
-  const visibleProviderStatus = shouldShowProviderStatusBanner(
+  const inlineFailure = serverRuntime?.status === "failed" && serverLatestRun != null &&
+    serverProjection?.turnItems.some((item) => item.type === "error" && item.status === "failed" &&
+      item.runId === serverLatestRun.runId && item.failure.class !== "usage_limit" &&
+      item.failure.message === serverRuntime.lastError);
+  const assistantConnect = (ownerBot != null || botPrimaryConversation) &&
+    activeProviderStatus?.auth?.status === "unauthenticated";
+  const visibleProviderStatus = !inlineFailure && !assistantConnect && shouldShowProviderStatusBanner(
     activeProviderStatus,
     providerStatusDismissed,
   )
     ? activeProviderStatus
     : null;
-  const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
+  const hasTimelineTopBanner = Boolean(timelineThreadError && !inlineFailure) || visibleProviderStatus !== null;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
   const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
@@ -4160,7 +4166,7 @@ export default function ChatView(props: ChatViewProps) {
               onOpenProviderSetup={openProviderSetupStable}
               threadId={activeThread.id}
               threadError={
-                workspaceErrorHandled && threadErrorIsServerRuntimeError
+                (workspaceErrorHandled || inlineFailure) && threadErrorIsServerRuntimeError
                   ? null
                   : timelineThreadError
               }

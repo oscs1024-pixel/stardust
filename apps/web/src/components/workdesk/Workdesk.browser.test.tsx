@@ -2113,7 +2113,7 @@ it("opens the chief's empty conversation as a chat: the intro is its first messa
     const before = dispatchedCommands().length;
     await userEvent.click(examples[1]!);
     await vi.waitFor(() =>
-      expect(q('[data-testid="composer-editor"]')?.textContent).toContain("把新版界面改完并打包"),
+      expect(q('[data-testid="composer-editor"]')?.textContent).toContain("给我三个晚餐灵感"),
     );
     expect(dispatchedCommands().length).toBe(before);
     expect(document.body.textContent).not.toMatch(/T3/);

@@ -1,3 +1,4 @@
+import { uiText as accountCopy } from "~/i18n";
 import { providerStartupMessage } from "./providerStartupMessage";
 import { McpStartupRow } from "./McpStartupRow";
 import { mentionsInternalBrand } from "~/lib/mentionsInternalBrand";
@@ -366,6 +367,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         ? gt("Codex sharing can’t recover yet")
         : gt("Codex sharing couldn’t continue")
       : undefined;
+    const guidance = providerStartupMessage(failureItem.failure.message);
     const failureMessage = sharing
       ? sharingBlocked
         ? gt(
@@ -374,7 +376,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         : gt(
             "Automatic recovery couldn’t complete this request. Your conversation is still here. Select another provider in the composer and send the request again.",
           )
-      : (providerStartupMessage(failureItem.failure.message) ?? uiText(failureItem.failure.message));
+      : (guidance ?? uiText(failureItem.failure.message));
     const warning = failureItem.failure.class === "usage_limit";
     const resetAt = failureItem.failure.resetAt;
     const verificationUrl = failureItem.failure.verificationUrl;
@@ -428,6 +430,20 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               <ExpandableText text={failureMessage} collapsedText={uiText("Provider error")} />
             ) : (
               failureMessage
+            )}
+            {!sharing && !retryRunId && !verificationUrl && (
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs">
+                <Link to="/settings/providers" search={{ environmentId: ctx.activeThreadEnvironmentId }}
+                  className="font-medium text-foreground underline underline-offset-2">
+                  {accountCopy("Open account settings")}
+                </Link>
+                {guidance && (
+                  <details className="min-w-0 text-muted-foreground">
+                    <summary className="cursor-pointer">{accountCopy("View details")}</summary>
+                    <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{failureItem.failure.message}</p>
+                  </details>
+                )}
+              </div>
             )}
           </div>
         ) : null}

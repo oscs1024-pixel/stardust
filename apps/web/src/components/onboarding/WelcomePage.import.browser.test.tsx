@@ -455,7 +455,7 @@ it("waits for a ready agent to start, and Start without an agent still finishes 
   await using _screen = await mountWelcome();
   expect(button("Import 2 projects and start").disabled).toBe(true);
 
-  await click("Just look around");
+  await click("Enter now and connect an account later");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.createProject).toHaveBeenCalledTimes(2);
 });
@@ -530,7 +530,7 @@ it("gives projects a later scan finds the default, unless the main box was unche
   const importProjects = document.querySelector<HTMLElement>('[role="checkbox"]');
   await act(async () => importProjects?.click());
   await findProject("/projects/fourth");
-  await vi.waitFor(() => expect(button("Get started").disabled).toBe(false));
+  await vi.waitFor(() => expect(button("Start").disabled).toBe(false));
 });
 
 it("keeps the project choice across a visit to Settings until setup finishes", async () => {
@@ -539,13 +539,13 @@ it("keeps the project choice across a visit to Settings until setup finishes", a
     await using _first = await mountWelcome();
     const importProjects = document.querySelector<HTMLElement>('[role="checkbox"]');
     await act(async () => importProjects?.click());
-    await vi.waitFor(() => expect(button("Get started").disabled).toBe(false));
+    await vi.waitFor(() => expect(button("Start").disabled).toBe(false));
   }
   // Coming back from Settings mounts the page again.
   {
     await using _second = await mountWelcome();
-    expect(button("Get started").disabled).toBe(false);
-    await click("Get started");
+    expect(button("Start").disabled).toBe(false);
+    await click("Start");
     await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
     expect(state.createProject).not.toHaveBeenCalled();
   }
@@ -640,7 +640,7 @@ it("keeps saved picks when Start comes before the project list loads", async () 
   state.scanPending = true;
   await using _screen = await mountWelcome();
 
-  await click("Get started");
+  await click("Start");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   // An import a quit cut short is still checked on the next visit.
   expect(localStorage.getItem(welcomeImportSelectionKey(primaryId))).toBe(saved);
@@ -709,7 +709,7 @@ it("keeps an import opt-out on the page when storage cannot save it", async () =
   const importProjects = document.querySelector<HTMLElement>('[role="checkbox"]');
   await act(async () => importProjects?.click());
 
-  await click("Get started");
+  await click("Start");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.createProject).not.toHaveBeenCalled();
 });
@@ -752,7 +752,7 @@ it("starts without importing when this connection cannot import projects", async
   await using _screen = await mountWelcome();
   expect(pageText()).not.toContain("Review all");
 
-  await click("Get started");
+  await click("Start");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.createProject).not.toHaveBeenCalled();
 });

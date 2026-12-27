@@ -1010,7 +1010,14 @@ export function ProviderInstanceCard({
     ) : null;
   const needsAttention = statusKey === "warning" || statusKey === "error";
   const statusDiagnostic = hasCompatibilityWarning && needsAttention ? summary.detail : null;
-  const inlineStatusDetail = hasCompatibilityWarning
+  const help = enabled && effectiveProvider && !hasCompatibilityWarning && (needsAttention || !effectiveProvider.installed || effectiveProvider.auth.status === "unauthenticated")
+    ? !effectiveProvider.installed
+      ? [uiText("Installation required"), uiText("Install this model tool below to start chatting.")]
+      : effectiveProvider.auth.status === "unauthenticated"
+        ? [uiText("Sign in required"), uiText("Sign in below to start chatting.")]
+        : [uiText("Not connected"), uiText("Check your connection, then refresh the account status.")]
+    : null;
+  const inlineStatusDetail = help ? null : hasCompatibilityWarning
     ? compatibility?.status === "broken"
       ? gt("Incompatible")
       : compatibility?.status === "unsupported"
@@ -1037,7 +1044,7 @@ export function ProviderInstanceCard({
     ) : (
       <>
         {statusDotNode}
-        <span>{summary.headline}</span>
+        <span>{help?.[1] ?? summary.headline}</span>
         {inlineStatusDetail ? (
           <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
         ) : null}
@@ -1228,7 +1235,7 @@ export function ProviderInstanceCard({
                     </span>
                   ) : (
                     <>
-                      {summary.headline}
+                      {help?.[0] ?? summary.headline}
                       {needsAttention && inlineStatusDetail ? ` · ${inlineStatusDetail}` : null}
                     </>
                   )}
@@ -1370,6 +1377,12 @@ export function ProviderInstanceCard({
           {editorStatusNode}
         </div>
       </ProviderStatusDiagnostic>
+      {help && summary.detail && (
+        <details className="mt-1 min-w-0 text-xs text-muted-foreground">
+          <summary className="cursor-pointer">{uiText("View details")}</summary>
+          <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{summary.detail}</p>
+        </details>
+      )}
       {restartNotice ? (
         <p aria-live="polite" className="text-xs leading-snug [overflow-wrap:anywhere]">
           {restartNotice}

@@ -322,7 +322,7 @@ export function WelcomePage({
                 <span />
               ) : (
                 <Button variant="ghost-muted" disabled={isImporting} onClick={start}>
-                  <T>Start without an agent</T>
+                  {privacyText("Enter now and connect an account later")}
                 </Button>
               )}
               <div className="flex items-center gap-3">

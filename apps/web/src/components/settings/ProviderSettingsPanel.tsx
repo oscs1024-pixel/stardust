@@ -1,3 +1,4 @@
+import { useEffect as useAccountEffect } from "react";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
@@ -830,6 +831,13 @@ export function EnvironmentProviderSettings({
   const selectedRow =
     orderedRows.find((row) => row.instanceId === selectedInstanceId) ??
     (targetInstanceMissing ? null : (preferredOrder[0] ?? null));
+  const detailRef = useRef<HTMLDivElement>(null);
+  const requestedAccount = targetInstanceId && selectedRow?.instanceId === targetInstanceId;
+  useAccountEffect(() => {
+    if (!requestedAccount) return;
+    const frame = requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [requestedAccount, targetInstanceId]);
   const persistInstance = async (
     instanceId: ProviderInstanceId,
     next: ProviderInstanceConfig,
@@ -1132,7 +1140,7 @@ export function EnvironmentProviderSettings({
               </div>
             </ScrollArea>
           </div>
-          <div data-provider-detail className="min-w-0 @min-[48rem]/providers:min-h-0">
+          <div ref={detailRef} data-provider-detail className="min-w-0 @min-[48rem]/providers:min-h-0">
             {selectedRow ? (
               <ScrollArea scrollFade chainVerticalScroll className="@min-[48rem]/providers:h-full">
                 {/* Flat sections run dividers edge to edge and inset text like the list beside them. */}

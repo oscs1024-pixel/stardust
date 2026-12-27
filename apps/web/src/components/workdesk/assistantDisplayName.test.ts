@@ -29,3 +29,12 @@ it("keeps probe diagnostics out of the welcome screen and retains other guidance
   expect(welcomeStatusMessage("Codex app-server provider probe failed: exit 126")).toContain("设置");
   expect(welcomeStatusMessage("Sign in")).toBe("Sign in");
 });
+
+it("translates failure summaries and keeps user titles intact", async () => {
+  const { localizedReason } = await import("./workdeskInbox");
+  syncCustomLocale("en");
+  expect(localizedReason("需要查一下原因")).toBe("Check what went wrong");
+  expect(localizedReason("请重新登录 · 我的任务")).toBe("Sign in again · 我的任务");
+  syncCustomLocale("zh");
+  expect(localizedReason("连接中断了")).toBe("连接中断了");
+});

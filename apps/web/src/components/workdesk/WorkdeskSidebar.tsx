@@ -1,3 +1,7 @@
+import { isScratchProject } from "@t3tools/client-runtime/state/projects";
+import { useScratchProject } from "../../hooks/useScratchProject";
+import { readUiLocale } from "../../i18n";
+import { localizedReason } from "./workdeskInbox";
 import { assistantDisplayName } from "./assistantDisplayName";
 import { openMobileConnect, hasMobileConnect } from "./MobileConnectDialog";
 import {
@@ -525,6 +529,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
   const { isMobile, setOpenMobile } = useSidebarMobileActions();
   const threads = useVisibleThreadShells();
   const projects = useProjects();
+  const { scratchWorkspaceRootFor } = useScratchProject();
   const { handleNewThread, defaultProjectRef } = useHandleNewThread();
   const routeTarget = useThreadRouteTarget();
   const activeThreadKey =
@@ -636,8 +641,12 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
       (thread) => scopedProjectKey(scopeProjectRef(thread.environmentId, thread.projectId)),
       [...projectByKey].flatMap(([key, project]) => (project.archivedAt == null ? [key] : [])),
     );
-    return { running, groups };
-  }, [rows, botOwners, projectByKey]);
+    const only = groups.length === 1 ? groups[0] : undefined;
+    const candidate = only ? projectByKey.get(only.projectKey) : undefined;
+    const hideEmptyScratch = candidate && !only?.all.length &&
+      isScratchProject(candidate, scratchWorkspaceRootFor(candidate.environmentId));
+    return { running, groups: hideEmptyScratch ? [] : groups };
+  }, [rows, botOwners, projectByKey, scratchWorkspaceRootFor]);
 
   const historyProjects = new Map<EnvironmentId, ProjectId[]>();
   for (const { projectKey, unfinished } of groups) {
@@ -1331,9 +1340,9 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
           </section>
           {inbox.failures.length > 0 && (
             <section data-desk-failures="" className="space-y-1 px-1.5 py-1 text-xs">
-              <div className="font-medium">有 {inbox.failures.length} 件没做成</div>
+              <div className="font-medium">{inbox.failures.length === 1 ? uiText("One task failed") : uiText("{count} tasks failed", { count: inbox.failures.length })}</div>
               <div className="text-sidebar-muted-foreground">
-                {[...new Set(inbox.failures.map((e) => e.title))].join("、")}
+                {[...new Set(inbox.failures.map((e) => localizedReason(e.title)))].join(readUiLocale() === "en" ? ", " : "、")}
               </div>
               <button
                 type="button"
@@ -1341,7 +1350,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
                 disabled={!chief || sentBrief === brief}
                 onClick={() => void askChief()}
               >
-                {sentBrief === brief ? "已交给总管家" : "让总管家处理"}
+                {sentBrief === brief ? uiText("Sent to the chief") : uiText("Ask the chief to help")}
               </button>
             </section>
           )}
@@ -1410,7 +1419,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
                     )}
                     strokeWidth={1.75}
                   />
-                  {uiText("{count} other projects", {
+                  {completedGroups.length === 1 ? uiText("1 other project") : uiText("{count} other projects", {
                     count: completedGroups.length,
                   })}
                 </button>
