@@ -175,7 +175,14 @@ vi.mock(import("../../state/terminalSessions"), async (original) => {
 });
 vi.mock(import("../ThreadTerminalDrawer"), async (original) => ({
   ...(await original()),
-  TerminalViewport: () => <div />,
+  TerminalViewport: ({ onSetupOutput }) => (
+    <div
+      data-mock-terminal
+      ref={(node) => {
+        if (node) node.oninput = (e) => onSetupOutput?.((e as InputEvent).data ?? "");
+      }}
+    />
+  ),
 }));
 vi.mock(import("../../state/use-atom-command"), async (original) => ({
   ...(await original()),
@@ -687,6 +694,17 @@ it("checks an agent again once its install command finishes in the setup termina
   await using _screen = await mountWelcome();
   await vi.waitFor(() => button("Install"));
   await click("Install");
+  await vi.waitFor(() => button("Start installation"));
+  expect(state.openTerminal).not.toHaveBeenCalled();
+  expect(pageText()).toContain("claude.ai");
+  const start = button("Start installation");
+  expect(
+    start.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    ),
+  ).toBe(false);
+  expect(state.writeTerminal).not.toHaveBeenCalled();
+  await click("Start installation");
   await vi.waitFor(() => expect(state.writeTerminal).toHaveBeenCalledOnce());
   const { terminalId } = state.openTerminal.mock.calls[0]![0].input;
   const runningTerminalIds = state.runningTerminalIds as Atom.Writable<ReadonlyArray<string>>;
@@ -699,7 +717,9 @@ it("checks an agent again once its install command finishes in the setup termina
   expect(state.refreshProviders).toHaveBeenCalledWith(recheck);
   expect(state.closeTerminal).not.toHaveBeenCalled();
   await act(async () =>
-    appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [readyClaude]),
+    appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
+      readyClaude,
+    ]),
   );
   await vi.waitFor(() => expect(button("Import 2 projects and start").disabled).toBe(false));
 });
@@ -825,6 +845,9 @@ it("says the phone is set up only once this computer is shared with the signed-i
 
 it("only opens account installation on click and rechecks after the command exits", async () => {
   using _now = setup();
+  appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
+    { ...readyClaude, installed: false },
+  ]);
   const { ProviderInstallRow } = await import("../settings/ProviderInstallRow");
   appAtomRegistry.set(
     sessionAtom(primaryId),
@@ -838,37 +861,69 @@ it("only opens account installation on click and rechecks after the command exit
   });
   await using _screen = await render(
     <RegistryContext.Provider value={appAtomRegistry}>
-      <ProviderInstallRow environmentId={primaryId} provider={{ ...readyClaude, installed: false }} label="Claude" />
+      <ProviderInstallRow
+        environmentId={primaryId}
+        provider={{ ...readyClaude, installed: false }}
+        label="Claude"
+      />
     </RegistryContext.Provider>,
   );
   await vi.waitFor(() => expect(pageText()).toContain("claude.ai"));
   expect(state.openTerminal).not.toHaveBeenCalled();
   await click("Install");
+  await vi.waitFor(() => button("Start installation"));
+  expect(state.openTerminal).not.toHaveBeenCalled();
+  expect(pageText()).toContain("claude.ai");
+  const start = button("Start installation");
+  expect(
+    start.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    ),
+  ).toBe(false);
+  expect(state.writeTerminal).not.toHaveBeenCalled();
+  await click("Start installation");
   await vi.waitFor(() => expect(state.writeTerminal).toHaveBeenCalledOnce());
-  expect(state.writeTerminal.mock.calls[0]![0].input.data).toBe("curl -fsSL https://claude.ai/install.sh | bash");
+  expect(state.writeTerminal.mock.calls[0]![0].input.data).toBe(
+    "curl -fsSL https://claude.ai/install.sh | bash\r",
+  );
   const { terminalId } = state.openTerminal.mock.calls[0]![0].input;
   const ids = state.runningTerminalIds as Atom.Writable<ReadonlyArray<string>>;
   await act(async () => appAtomRegistry.set(ids, [terminalId]));
-  expect(button("Installing…").disabled).toBe(true);
+  expect(pageText()).toContain("Installing Claude…");
+  expect(pageText()).not.toContain("Start installation");
   expect(state.refreshProviders).not.toHaveBeenCalled();
   await act(async () => appAtomRegistry.set(ids, []));
-  expect(state.refreshProviders).toHaveBeenCalledWith({ environmentId: primaryId, input: { instanceId: readyClaude.instanceId } });
+  expect(state.refreshProviders).toHaveBeenCalledWith({
+    environmentId: primaryId,
+    input: { instanceId: readyClaude.instanceId },
+  });
   await vi.waitFor(() => expect(button("Retry").disabled).toBe(false));
   expect(document.querySelector('a[href="https://code.claude.com/docs/en/setup"]')).not.toBeNull();
 });
 
 it("offers the existing Codex login command on the account row once installed", async () => {
   using _now = setup();
+  appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
+    { ...readyClaude, installed: false },
+  ]);
   const { ProviderInstallRow } = await import("../settings/ProviderInstallRow");
-  appAtomRegistry.set(sessionAtom(primaryId), AsyncResult.success(session([AuthTerminalOperateScope])));
+  appAtomRegistry.set(
+    sessionAtom(primaryId),
+    AsyncResult.success(session([AuthTerminalOperateScope])),
+  );
   appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
     cwd: "/workspace",
     environment: { platform: { os: "darwin" } },
     keybindings: [],
     settings: { providerInstances: {}, projectSettingsOverrides: {} },
   });
-  const provider = { ...readyClaude, driver: ProviderDriverKind.make("codex"),
-    instanceId: ProviderInstanceId.make("codex"), installed: true, auth: { status: "unauthenticated" as const } };
+  const provider = {
+    ...readyClaude,
+    driver: ProviderDriverKind.make("codex"),
+    instanceId: ProviderInstanceId.make("codex"),
+    installed: true,
+    auth: { status: "unauthenticated" as const },
+  };
   await using _screen = await render(
     <RegistryContext.Provider value={appAtomRegistry}>
       <ProviderInstallRow environmentId={primaryId} provider={provider} label="Codex" />
@@ -880,3 +935,85 @@ it("offers the existing Codex login command on the account row once installed", 
   await vi.waitFor(() => expect(state.writeTerminal).toHaveBeenCalledOnce());
   expect(state.writeTerminal.mock.calls[0]![0].input.data).toBe("codex login");
 });
+
+it.each(["offline", "password", "choice", "cancel", "success"])(
+  "handles installation %s",
+  async (scenario) => {
+    using _now = setup();
+    appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
+      { ...readyClaude, installed: false },
+    ]);
+    const { ProviderInstallRow } = await import("../settings/ProviderInstallRow");
+    appAtomRegistry.set(
+      sessionAtom(primaryId),
+      AsyncResult.success(session([AuthOrchestrationOperateScope, AuthTerminalOperateScope])),
+    );
+    appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
+      cwd: "/workspace",
+      environment: { platform: { os: "darwin" } },
+      keybindings: [],
+      settings: { providerInstances: {}, projectSettingsOverrides: {} },
+    });
+    await using _screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ProviderInstallRow
+          environmentId={primaryId}
+          provider={{ ...readyClaude, installed: false }}
+          label="Claude"
+        />
+      </RegistryContext.Provider>,
+    );
+
+    await vi.waitFor(() => button("Install"));
+    await click("Install");
+    await vi.waitFor(() => button("Start installation"));
+    await click("Start installation");
+    await vi.waitFor(() => expect(document.querySelector("[data-mock-terminal]")).not.toBeNull());
+    const { terminalId } = state.openTerminal.mock.calls[0]![0].input;
+    const ids = state.runningTerminalIds as Atom.Writable<ReadonlyArray<string>>;
+    await act(async () => appAtomRegistry.set(ids, [terminalId]));
+    const terminal = document.querySelector<HTMLElement>("[data-mock-terminal]")!;
+    expect(terminal.closest("[hidden]")).not.toBeNull();
+    if (scenario === "cancel") {
+      await click("Close");
+      await vi.waitFor(() => expect(state.closeTerminal).toHaveBeenCalledOnce());
+      expect(state.refreshProviders).not.toHaveBeenCalled();
+      expect(button("Install").disabled).toBe(false);
+      return;
+    }
+    if (scenario === "success") {
+      await act(async () =>
+        appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
+          readyClaude,
+        ]),
+      );
+    } else {
+      await act(async () => {
+        terminal.dispatchEvent(
+          new InputEvent("input", {
+            data:
+              scenario === "password"
+                ? "Password: "
+                : scenario === "choice"
+                  ? "Continue [y/N]"
+                  : "curl: Could not resolve host",
+          }),
+        );
+      });
+      if (scenario !== "offline") {
+        expect(terminal.closest("[hidden]")).toBeNull();
+        expect(pageText()).toContain("needs your input");
+        return;
+      }
+    }
+    await act(async () => appAtomRegistry.set(ids, []));
+    if (scenario === "success") {
+      await vi.waitFor(() => expect(pageText()).toContain("Installed. You can sign in now."));
+    } else {
+      await vi.waitFor(() => expect(pageText()).toContain("Check your connection"));
+      await click("Retry");
+      await vi.waitFor(() => expect(state.writeTerminal).toHaveBeenCalledTimes(2));
+      expect(state.openTerminal.mock.calls[1]![0].input.terminalId).not.toEqual(terminalId);
+    }
+  },
+);

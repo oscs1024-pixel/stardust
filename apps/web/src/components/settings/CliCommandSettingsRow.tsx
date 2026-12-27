@@ -1,3 +1,4 @@
+import { deskText } from "~/components/workdesk/deskText";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useMessages } from "gt-react";
 import { useState } from "react";
@@ -67,7 +68,7 @@ export function CliCommandSettingsRow() {
         }),
       )
     : !installed
-      ? resolve(msg("Run Stardust with the `t3` command from any terminal."))
+      ? deskText("从任意终端启动星尘。","Launch Stardust from any terminal.")
       : state.onPath
         ? resolve(
             msg("Installed at {path}. Open a new terminal to use it.", {
@@ -87,12 +88,7 @@ export function CliCommandSettingsRow() {
                   path: state.installedPath,
                 }),
               )
-            : resolve(
-                msg(
-                  "Installed at {path}, which is not on your PATH yet. Add its folder to your PATH to run `t3`.",
-                  { path: state.installedPath },
-                ),
-              );
+            : deskText(`已装在 ${state.installedPath}。请把所在文件夹加入 PATH。`,`Installed at ${state.installedPath}. Add its folder to your PATH.`);
 
   return (
     <SettingsRow

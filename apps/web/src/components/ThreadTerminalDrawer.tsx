@@ -513,6 +513,7 @@ interface TerminalViewportProps {
   runtimeEnv?: Record<string, string>;
   providerInstanceId?: ProviderInstanceId;
   onSessionExited: () => void;
+  onSetupOutput?: ((data: string) => void) | undefined;
   onAddTerminalContext?: (selection: TerminalContextSelection) => void;
   /** Focuses the viewport when it mounts; otherwise focus arrives through `focusTerminal`. */
   autoFocus?: boolean;
@@ -549,6 +550,7 @@ function TerminalSessionViewport({
   runtimeEnv,
   providerInstanceId,
   onSessionExited,
+  onSetupOutput,
   onAddTerminalContext,
   autoFocus = false,
   visible,
@@ -557,6 +559,8 @@ function TerminalSessionViewport({
   const containerRef = useRef<HTMLDivElement>(null);
   const autoFocusedRef = useRef(false);
   const terminalRef = useRef<GhosttyTerminalSurface | null>(null);
+  const reportOutput = useEffectEvent((data: string) => onSetupOutput?.(data));
+  const watchesOutput = !!onSetupOutput;
   const visibleRef = useRef(visible);
   const environmentId = threadRef.environmentId;
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
@@ -819,6 +823,7 @@ function TerminalSessionViewport({
         INITIAL_TERMINAL_OUTPUT_CURSOR,
       );
       if (initialOutput.type === "reset" && initialOutput.data.length > 0) {
+        if (watchesOutput) reportOutput(initialOutput.data);
         writeTerminalOutputUpdate(terminal, initialOutput);
       }
       outputCursorRef.current = initialOutput.cursor;
@@ -836,6 +841,10 @@ function TerminalSessionViewport({
             // The first fit can precede authorization/attach; replay the grid for each writable session, including
             // reconnects.
             if (nextResizeGeneration !== null) terminal.resendSize();
+          }
+          if (watchesOutput) {
+            const update = readTerminalOutputUpdate(session.output, outputCursorRef.current);
+            if (update.type !== "none") reportOutput(update.data);
           }
           const previous = previousSession;
           previousSession = session;
@@ -1284,7 +1293,7 @@ function TerminalSessionViewport({
         mount.focus({ preventScroll: true });
       }
     };
-  }, [cwd, environmentId, terminalId, terminalSessionAtom, threadId]);
+  }, [cwd, environmentId, terminalId, terminalSessionAtom, threadId, watchesOutput]);
 
   const attachContainer = (mount: HTMLDivElement) => {
     containerRef.current = mount;

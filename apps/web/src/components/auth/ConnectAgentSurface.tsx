@@ -1,3 +1,4 @@
+import { deskText } from "~/components/workdesk/deskText";
 import {
   type AuthMcpApprovalDecision,
   type AuthMcpApprovalDetails,
@@ -350,10 +351,7 @@ export function McpConsent({
               value={pairingCode}
             />
             <p className="text-xs text-muted-foreground">
-              <T>
-                Get one from Use Stardust in another app (MCP), Settings → Sharing & access, or{" "}
-                <code>t3 auth pairing create</code> on this machine.
-              </T>
+              {deskText("在本机的“设置 → 共享与访问”或“在其他应用中使用星尘”中获取配对码。","Get a code from Settings → Sharing & access or Use Stardust in another app (MCP) on this machine.")}
             </p>
           </div>
         ) : null}

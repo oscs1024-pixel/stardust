@@ -5341,9 +5341,11 @@ export const zhCN: Readonly<Record<string, string>> = {
     "从环境的本地设置中关联它，即可通过第三方远程连接使用。",
   "Client not supported": "不支持此客户端",
   "Add route": "添加路由",
+  "Add stardust under mcp_servers in ~/.hermes/config.yaml, with the URL and auth: oauth.": "在 ~/.hermes/config.yaml 的 mcp_servers 下添加 stardust，填写 URL 和 auth: oauth。",
+  "Run hermes mcp login stardust.": "运行 hermes mcp login stardust。",
   "This connect link is incomplete": "此连接链接不完整",
-  "The link is missing its authorization request. Re-run `t3 connect` in your terminal and open the freshly printed URL.":
-    "链接缺少授权请求。请在终端重新运行 `t3 connect`，并打开刚打印出的 URL。",
+  "The link is missing its authorization request. Run the connection command again and open the new link.":
+    "链接缺少授权请求。请重新运行连接命令，打开新链接。",
   "Connecting your terminal": "正在连接你的终端",
   "Redirecting to authorize T3 Connect for your CLI…":
     "正在跳转，以便为你的 CLI 授权第三方远程连接…",
@@ -7341,8 +7343,8 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Use {0} from another app.": "从其他应用使用 {0}。",
   "Use {0} from another app to capture a window.": "从其他应用使用 {0} 来捕获窗口。",
   on: "在",
-  "Add it to an agent, e.g. claude mcp add --transport http t3 {0}":
-    "添加到智能体，例如 claude mcp add --transport http t3 {0}",
+  "Add it to an agent, e.g. claude mcp add --transport http stardust {0}":
+    "添加到智能体，例如 claude mcp add --transport http stardust {0}",
   "{0} routes": "{0} 条路由",
   "More actions for {0}": "{0} 的更多操作",
   "{0} now has another way to connect.": "{0} 现在可以用另一种方式连接。",

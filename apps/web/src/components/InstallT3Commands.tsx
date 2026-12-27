@@ -1,3 +1,4 @@
+import { deskText } from "~/components/workdesk/deskText";
 import { T } from "gt-react";
 import { cn } from "~/lib/utils";
 
@@ -25,11 +26,7 @@ export function InstallT3Commands({
       </p>
       <CommandBlock command={command} />
       <p className="text-xs text-muted-foreground">
-        <T>
-          Skip the install if you already have <code className="font-mono">t3</code>. If{" "}
-          <code className="font-mono">t3</code> is not found after installing, add the folder the
-          installer names to your PATH.
-        </T>
+        {deskText("已经装过命令行工具就跳过安装。如果找不到命令，请把安装程序提示的文件夹加入 PATH。","Skip installation if you already have the command-line tool. If the command isn’t found, add the folder shown by the installer to your PATH.")}
       </p>
     </div>
   );

@@ -93,10 +93,7 @@ export function ProviderInstallRow({
                 "Installing… Wait for installation to finish before signing in.",
               )
             : step === "confirm"
-              ? deskText(
-                  "确认下方命令后按回车安装。",
-                  "Review the command below and press Enter to install.",
-                )
+              ? deskText("请确认下方的安装信息。", "Review the installation details below.")
               : step === "retry"
                 ? deskText(
                     `还没检测到 ${label}。请检查网络和安装路径，再从 ${plan.source} 重试。`,
@@ -115,7 +112,7 @@ export function ProviderInstallRow({
         </span>
       }
       control={
-        manual ? (
+        open && !login ? null : manual ? (
           plan ? (
             <Button
               size="sm"
@@ -158,6 +155,7 @@ export function ProviderInstallRow({
         <Suspense fallback={deskText("正在准备…", "Preparing…")}>
           <InstallTerminal
             session={{
+              install: !login,
               environmentId,
               providerInstanceId: instanceId,
               driver: plan.native,
@@ -171,9 +169,11 @@ export function ProviderInstallRow({
                 : plan.command,
               keybindings: config.keybindings,
             }}
-            onCommandStarted={() => setStep("running")}
+            onCommandStarted={() => {
+              if (login) setStep("running");
+            }}
             onCommandFinished={() => void recheck()}
-            onClose={() => void recheck()}
+            onClose={() => (login ? void recheck() : setStep("idle"))}
           />
         </Suspense>
       )}

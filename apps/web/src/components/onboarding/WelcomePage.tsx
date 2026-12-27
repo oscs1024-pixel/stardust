@@ -1,3 +1,4 @@
+import { InstallPanel } from "./InstallPanel";
 import { useStardustStats } from "../../state/stardustStats";
 import { useEffect as useNoticeEffect } from "react";
 import { uiText as privacyText } from "~/i18n";
@@ -369,12 +370,24 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? (
         <>
-          {enabled ? privacyText("To count daily active installations, Stardust sends a random installation ID, version, OS type and chip type at most once a day. Turn this off in Settings → About.") : privacyText("Daily counting is off.")}{" "}
-          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setEnabled(!enabled)}>
+          {enabled
+            ? privacyText(
+                "To count daily active installations, Stardust sends a random installation ID, version, OS type and chip type at most once a day. Turn this off in Settings → About.",
+              )
+            : privacyText("Daily counting is off.")}{" "}
+          <button
+            type="button"
+            className="underline underline-offset-2 hover:text-foreground"
+            onClick={() => setEnabled(!enabled)}
+          >
             {privacyText(enabled ? "Turn off" : "Turn counting on")}
           </button>{" "}
-          <a className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
-            href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer noopener">
+          <a
+            className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
+            href={PRIVACY_POLICY_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
             {privacyText("Privacy policy")}
           </a>
         </>
@@ -430,6 +443,7 @@ const isInstallableDriver = (driver: string): driver is OnboardingAgentDriver =>
   (INSTALLABLE_DRIVERS as ReadonlyArray<string>).includes(driver);
 
 interface AgentTerminalSession {
+  readonly install: boolean;
   readonly environmentId: EnvironmentId;
   readonly driver: OnboardingAgentDriver;
   readonly providerInstanceId: ServerProvider["instanceId"];
@@ -553,6 +567,7 @@ function AgentsSection({
     )
       return;
     setTerminalSession({
+      install: !provider.installed,
       environmentId,
       driver: provider.driver,
       providerInstanceId: provider.instanceId,
@@ -1385,17 +1400,46 @@ function AgentRow({
   );
 }
 
-export function AgentInstallTerminal({
-  onCommandStarted,
-  session,
-  onCommandFinished,
-  onClose,
-}: {
+interface SetupProps {
   readonly session: AgentTerminalSession;
-  readonly onCommandStarted?: () => void;
+  readonly onCommandStarted?: (() => void) | undefined;
   readonly onCommandFinished: () => void;
   readonly onClose: () => void;
+}
+export function AgentInstallTerminal(props: SetupProps) {
+  if (!props.session.install) return <SetupTerminal {...props} />;
+  return (
+    <InstallPanel
+      session={props.session}
+      onClose={props.onClose}
+      renderTerminal={({ attempt, visible, output, failed, finished }) => (
+        <SetupTerminal
+          key={attempt}
+          session={props.session}
+          onCommandStarted={props.onCommandStarted}
+          onClose={failed}
+          onCommandFinished={finished}
+          output={output}
+          visible={visible}
+        />
+      )}
+    />
+  );
+}
+
+function SetupTerminal({
+  session,
+  onCommandStarted,
+  onCommandFinished,
+  onClose,
+  output,
+  visible = true,
+}: SetupProps & {
+  output?: (data: string) => void;
+  visible?: boolean;
 }) {
+  const { install } = session;
+  const setupFailed = useEffectEvent(onClose);
   const { command, cwd, driver, environmentId, keybindings, providerInstanceId } = session;
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const gt = useGT();
@@ -1474,7 +1518,11 @@ export function AgentInstallTerminal({
 
       const wrote = await writeTerminal({
         environmentId,
-        input: { threadId: AGENT_ONBOARDING_THREAD_ID, terminalId, data: command },
+        input: {
+          threadId: AGENT_ONBOARDING_THREAD_ID,
+          terminalId,
+          data: install ? command + "\r" : command,
+        },
       });
       if (activeSetupGenerationRef.current !== generation) return;
       setSetupState(wrote._tag === "Success" ? "ready" : "writeFailed");
@@ -1496,6 +1544,7 @@ export function AgentInstallTerminal({
   }, [
     closeTerminal,
     command,
+    install,
     cwd,
     environmentId,
     openTerminal,
@@ -1505,6 +1554,29 @@ export function AgentInstallTerminal({
     terminalId,
     writeTerminal,
   ]);
+
+  useEffect(() => {
+    if (install && (setupState === "openFailed" || setupState === "writeFailed")) setupFailed();
+  }, [install, setupState]);
+  if (install)
+    return setupState === "ready" ? (
+      <div className="h-64" data-thread-terminal-drawer>
+        <TerminalViewport
+          threadRef={threadRef}
+          threadId={AGENT_ONBOARDING_THREAD_ID}
+          terminalId={terminalId}
+          terminalLabel={gt("Install {agent}", { agent: driver })}
+          cwd={cwd}
+          providerInstanceId={providerInstanceId}
+          advancedTypography={advancedTypography}
+          onSessionExited={onClose}
+          onSetupOutput={output}
+          autoFocus={false}
+          visible={visible}
+          keybindings={keybindings}
+        />
+      </div>
+    ) : null;
 
   return (
     <div

@@ -1,3 +1,4 @@
+import { deskText } from "~/components/workdesk/deskText";
 import { uiText } from "~/i18n";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
@@ -701,10 +702,7 @@ export function AddEnvironmentDialog({
                   "Pair this machine again over another address, such as its Tailscale name. It joins the existing routes instead of adding a second machine.",
                 )
               : prefill
-                ? gt(
-                    "Create a pairing code on {environment}, in its Settings → Sharing & access or with `t3 auth pairing create`, and enter it here.",
-                    { environment: prefill.label },
-                  )
+                ? deskText(`在 ${prefill.label} 的“设置 → 共享与访问”中创建配对码，然后填在这里。`,`Create a pairing code in Settings → Sharing & access on ${prefill.label}, then enter it here.`)
                 : gt("Pair another environment to this client.")}
           </DialogDescription>
         </DialogHeader>

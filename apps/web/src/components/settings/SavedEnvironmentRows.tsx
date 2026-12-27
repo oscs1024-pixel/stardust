@@ -1,3 +1,4 @@
+import { deskText } from "../workdesk/deskText";
 import { useUiText } from "~/i18n/useUiText";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
@@ -175,7 +176,7 @@ export function SavedBackendListRow({
       toastManager.add({
         type: "success",
         title: gt("MCP URL copied"),
-        description: gt("Add it to an agent, e.g. claude mcp add --transport http t3 {url}", {
+        description: gt("Add it to an agent, e.g. claude mcp add --transport http stardust {url}", {
           url,
         }),
       });
@@ -779,16 +780,14 @@ function ConfiguredCloudLinkRow({
           title={connectText(
             "Remote Connect (third-party service operated by the upstream project)",
           )}
-          description={gt(
-            "This environment was removed from Remote Connect. Run `t3 connect link` on the host to link it again.",
-          )}
+          description={deskText("这个环境已移除。请在主机上重新运行远程连接的关联命令。","This environment was removed. Run the Remote Connect linking command again on the host.")}
         />
       ) : (
         <SettingsRow
           title={connectText(
             "Remote Connect (third-party service operated by the upstream project)",
           )}
-          description={gt("Run `t3 connect link` on the host, then restart Stardust there.")}
+          description={deskText("请在主机上运行远程连接的关联命令，然后重启星尘。","Run the Remote Connect linking command on the host, then restart Stardust there.")}
         />
       )}
       {signedOut && showSwitch ? null : (
