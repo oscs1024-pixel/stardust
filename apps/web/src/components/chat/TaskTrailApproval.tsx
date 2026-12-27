@@ -1,5 +1,6 @@
 import { readScope } from "./readApprovalGroups";
 import { useUiText } from "~/i18n/useUiText";
+import { useMessages } from "gt-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ShieldCheckIcon, FilePenIcon, TerminalIcon } from "~/components/stardust-icons";
 import type { ProviderApprovalDecision, RuntimeRequestId } from "@t3tools/contracts";
@@ -51,6 +52,7 @@ function ApprovalCard({
   input: TrailApprovalInput;
 }) {
   const uiText = useUiText();
+  const message = useMessages();
   const ref = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
@@ -240,7 +242,10 @@ function ApprovalCard({
           >
             {batch
               ? readDecisionLabel(option.decision, group.length)
-              : approvalOptionLabel(option.label)}
+              : allOptions === DEFAULT_APPROVAL_OPTIONS
+                ? // Built-in labels carry their translation context inside the string.
+                  message(option.label)
+                : approvalOptionLabel(option.label)}
             {option.warning ? <small>{uiText(option.warning)}</small> : null}
           </button>
         ))}

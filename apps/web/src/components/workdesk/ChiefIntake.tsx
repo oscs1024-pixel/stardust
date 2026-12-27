@@ -23,7 +23,9 @@ export function ChiefReceipts({
   const judged = useChiefJudgedItemIds(questionThreadKey);
   const rows = botReceipts(snapshot, bot, threadId).filter(
     (row) =>
-      !bot.isChief || (!judged.has(row.id) && !(questionThreadKey && row.threadId === threadId)),
+      // A task with a result card in this conversation is already listed by its card.
+      !(row.resultVersion !== undefined && row.originThreadId === threadId) &&
+      (!bot.isChief || (!judged.has(row.id) && !(questionThreadKey && row.threadId === threadId))),
   );
   if (!rows.length) return null;
   const names = new Map<string, string>(

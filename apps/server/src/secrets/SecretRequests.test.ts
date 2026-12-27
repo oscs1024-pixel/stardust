@@ -84,6 +84,7 @@ const withService = <A, E>(
     readonly closedFirst?: boolean;
     readonly failedRecords?: number;
     readonly resolver?: Layer.Layer<SecretResolver.SecretResolver>;
+    readonly staleOnWrite?: boolean;
     readonly afterCreate?: Effect.Effect<void>;
   } = {},
 ) =>
@@ -91,6 +92,7 @@ const withService = <A, E>(
     const stored = new Map<string, Uint8Array>();
     const dispatched: Array<OrchestrationV2ServerCommand> = [];
     let secretStatus = "pending";
+    let skipRemoval = true;
     let failedRecords = options.failedRecords ?? 0;
     const requestThreadId = options.threadId ?? threadId;
     const layerDependencies = Layer.mergeAll(
@@ -102,7 +104,9 @@ const withService = <A, E>(
         ServerSecretStore.ServerSecretStore.of({
           ...(options.directory === undefined ? {} : { directory: options.directory }),
           get: (name) => Effect.yieldNow.pipe(Effect.as(Option.fromNullishOr(stored.get(name)))),
-          set: (name, value) => Effect.sync(() => void stored.set(name, value)),
+          set: (name, value) => Effect.sync(() => void stored.set(name, value)).pipe(
+            Effect.andThen(options.afterCreate ?? Effect.void),
+          ),
           create: (name, value) =>
             stored.has(name)
               ? Effect.fail(
@@ -136,7 +140,7 @@ const withService = <A, E>(
                     cause: new Error("read-only"),
                   }),
                 )
-              : Effect.sync(() => void stored.delete(name)),
+              : Effect.sync(() => { if (!options.staleOnWrite || !skipRemoval) stored.delete(name); skipRemoval = false; }),
         }),
       ),
       Layer.mock(ThreadManagementService.ThreadManagementService)({
@@ -828,4 +832,21 @@ it.effect("a pasted secret is refused without a secrets directory", () =>
       assert.equal(failed.reason, "store_failed");
     }),
   ),
+);
+
+it.effect.each(["save", "decline"] as const)("clears a stale value on %s", (action) =>
+  withService(({ service, stored }) => Effect.gen(function* () {
+    const save = (secret: string) =>
+      service.answer({ threadId, turnItemId, answer: { type: "save", secret } });
+    assert.equal((yield* save("old-fixture").pipe(Effect.flip)).reason, "record_failed");
+    assert.equal(valuesOf(stored).length, 1);
+    if (action === "save") {
+      yield* save("new-fixture");
+      const ref = Option.getOrThrow(yield* service.savedRef({ threadId, turnItemId }));
+      assert.equal(yield* service.consume({ ref, projectId }), "new-fixture");
+    } else {
+      yield* service.answer({ threadId, turnItemId, answer: { type: "decline" } });
+    }
+    assert.equal(valuesOf(stored).length, 0);
+  }), { failedRecords: 1, staleOnWrite: true }),
 );

@@ -24,6 +24,15 @@ import * as Threads from "../orchestration-v2/ThreadManagementService.ts";
 import * as Providers from "../provider/ProviderInstanceRegistry.ts";
 import * as Projects from "../project/ProjectService.ts";
 import * as Option from "effect/Option";
+import {
+  inspectVersion,
+  local,
+  replaceCard,
+  saveVersion,
+  articleTitle,
+  type ArticleRecord,
+} from "./ArticleRecord.ts";
+import { allPassed } from "./ArticleChecks.ts";
 import { taskMaterial } from "./OrganizationFiles.ts";
 import * as Store from "./OrganizationStore.ts";
 import * as Prompts from "./OrganizationPrompts.ts";
@@ -186,6 +195,19 @@ export const makeDelivery = Effect.gen(function* () {
       );
   });
 
+  const inspectSubmission = Effect.fn("OrganizationDelivery.inspectSubmission")(
+    function* (worker: OrgWorkItem, record: ArticleRecord | undefined) {
+      if (!worker.resultVersion) return undefined;
+      if (!record) return null;
+      const project = yield* projects.getById(ProjectId.make(worker.projectId));
+      if (Option.isNone(project)) return null;
+      return yield* local(
+        () => inspectVersion(project.value.workspaceRoot, record, worker.resultVersion!).receipt,
+      );
+    },
+    Effect.orElseSucceed(() => null),
+  );
+
   const startReview = Effect.fn("OrganizationDelivery.startReview")(function* (
     worker: OrgWorkItem,
     runId: RunId,
@@ -280,6 +302,12 @@ export const makeDelivery = Effect.gen(function* () {
         ? heading + (body.length <= room ? body : body.slice(0, room - clipped.length) + clipped)
         : "";
     const text = yield* prepend(instructions + attach);
+    const article = state.articles?.find((c) => c.id === worker.id);
+    const receipt = yield* inspectSubmission(worker, article);
+    if (receipt === null) {
+      yield* block(worker, "任务产物目录不可用，无法核对。");
+      return;
+    }
     const claimed = yield* store.update((latest) => {
       const current = latest.workItems.find((row) => row.id === worker.id);
       if (
@@ -302,6 +330,9 @@ export const makeDelivery = Effect.gen(function* () {
         true,
         {
           ...latest,
+          ...(article && receipt
+            ? { articles: replaceCard(latest.articles, { ...article, submitted: receipt }) }
+            : {}),
           workItems: [
             ...latest.workItems.map((row) => (row.id === worker.id ? updated : row)),
             item,
@@ -459,13 +490,42 @@ export const makeDelivery = Effect.gen(function* () {
       return;
     }
     const at = yield* timestamp;
-    const passed = Boolean(item.reviewForRunId && report.verdict === "pass" && summary && evidence);
-    const reason =
-      report.verdict === "return" && summary
-        ? summary
-        : !summary || !evidence
-          ? "缺少交付说明或可以复查的证据。"
-          : "未收到明确复核结论，暂不能通过。";
+    const snapshot = yield* store.read;
+    const owner = item.reviewForRunId
+      ? snapshot.workItems.find((w) => w.id === item.parentItemId)
+      : item;
+    if (!owner) return;
+    const article = snapshot.articles?.find((c) => c.id === owner.id);
+    const receipt = yield* inspectSubmission(owner, article);
+    if (receipt === null) {
+      yield* block(item, "任务产物目录不可用，无法核对。");
+      return;
+    }
+    const changed = !!receipt && article?.submitted?.hash !== receipt.hash;
+    const failures = receipt?.checks.filter((c) => c.status !== "pass") ?? [];
+    const passed = Boolean(
+      item.reviewForRunId &&
+      report.verdict === "pass" &&
+      summary &&
+      evidence &&
+      !changed &&
+      !failures.length &&
+      (!receipt || allPassed(receipt)),
+    );
+    const reason = changed
+      ? "交付文件已变化，需重新提交复核。"
+      : failures.length
+        ? failures[0]?.name === "文件都在"
+          ? failures[0].evidence
+          : failures
+              .map((c) => c.name + "：" + c.evidence)
+              .join("。")
+              .slice(0, 1800)
+        : report.verdict === "return" && summary
+          ? summary
+          : !summary || !evidence
+            ? "缺少交付说明或可以复查的证据。"
+            : "未收到明确复核结论，暂不能通过。";
     const returned = yield* store.update((state) => {
       const worker = state.workItems.find(
         (row) => row.id === (item.reviewForRunId ? item.parentItemId : item.id),
@@ -483,6 +543,7 @@ export const makeDelivery = Effect.gen(function* () {
         return [null, state];
       const count = worker.revisionCount ?? 0;
       const delivered =
+        !worker.resultVersion &&
         passed &&
         item.botId === worker.reviewerBotId &&
         item.botId !== worker.botId &&
@@ -545,6 +606,14 @@ export const makeDelivery = Effect.gen(function* () {
         ask || delivered ? null : updated,
         {
           ...state,
+          ...(ask && article && receipt
+            ? {
+                articles: replaceCard(
+                  state.articles,
+                  saveVersion(article, updated, decision.id, passed, receipt),
+                ),
+              }
+            : {}),
           decisions: ask ? [...state.decisions, decision] : state.decisions,
           rounds: ask
             ? state.rounds.map((row) =>
@@ -577,6 +646,7 @@ export const makeDelivery = Effect.gen(function* () {
   const answer = Effect.fn("OrganizationDelivery.answer")(function* (
     decision: OrgDecision,
     input: OrgAnswerDecisionInput,
+    cardChange?: { record: ArticleRecord; version: number },
   ) {
     const accept = input.optionId === "accept";
     if (!accept && input.optionId !== "return") return yield* invalid("请选择验收或退回。");
@@ -598,6 +668,7 @@ export const makeDelivery = Effect.gen(function* () {
       );
       if (
         !row?.reviewerBotId ||
+        !!row.resultVersion !== !!cardChange ||
         row.status !== "waiting_user" ||
         !state.decisions.some(
           (d) =>
@@ -621,6 +692,12 @@ export const makeDelivery = Effect.gen(function* () {
       }
       const updated: OrgWorkItem = {
         ...row,
+        ...(cardChange
+          ? {
+              resultVersion: cardChange.version,
+              title: articleTitle(cardChange.record.brief.title),
+            }
+          : {}),
         status: accept ? "done" : "running",
         updatedAt: at,
         ...(accept
@@ -631,6 +708,7 @@ export const makeDelivery = Effect.gen(function* () {
         updated,
         {
           ...state,
+          ...(cardChange ? { articles: replaceCard(state.articles, cardChange.record) } : {}),
           workItems: state.workItems.map((w) => (w.id === updated.id ? updated : w)),
           decisions: state.decisions.map((d) =>
             d.id === decision.id

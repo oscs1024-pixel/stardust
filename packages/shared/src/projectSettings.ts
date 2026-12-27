@@ -112,7 +112,9 @@ function resolveProjectOverrides(
   projectId: ProjectId | null,
   project?: LegacyProjectSettingsFields | null,
 ): ResolvedProjectSettings {
-  const stored = projectId === null ? undefined : settings.projectSettingsOverrides[projectId];
+  const stored = projectId !== null && Object.hasOwn(settings.projectSettingsOverrides, projectId)
+    ? settings.projectSettingsOverrides[projectId]
+    : undefined;
   const overrides: ProjectSettingsOverrides =
     project == null || settings.projectSettingsFolded
       ? (stored ?? EMPTY_OVERRIDES)
@@ -221,6 +223,7 @@ export function clearProjectSettingsOverrides(
   projectId: ProjectId,
   keys: readonly ProjectScopedServerSettingKey[],
 ): ProjectSettingsOverrides | null {
+  if (!Object.hasOwn(settings.projectSettingsOverrides, projectId)) return null;
   const current = settings.projectSettingsOverrides[projectId];
   if (current === undefined) return null;
   const next = { ...current };

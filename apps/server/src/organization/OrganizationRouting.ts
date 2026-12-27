@@ -15,6 +15,7 @@ export function assignmentModels(
   preferred: ModelSelection | null,
   workerPin?: ModelSelection | null,
   reviewerPin?: ModelSelection | null,
+  articleCover = false,
 ): OrgAssignment | null {
   const choices = snapshots.flatMap((p) =>
     p.enabled &&
@@ -61,16 +62,26 @@ export function assignmentModels(
       goal,
     );
   const fallback = configured && !/opus/i.test(configured.selection.model) ? configured : undefined;
-  const first = visual
-    ? sonnet
-    : research
-      ? (grok ?? sonnet)
-      : writing
+  const first =
+    articleCover && codex
+      ? codex
+      : visual
         ? sonnet
-        : engineering
-          ? codex
-          : undefined;
-  const worker = workerPin ? lookup(workerPin) : (first ?? fallback ?? codex ?? sonnet ?? grok);
+        : research
+          ? (grok ?? sonnet)
+          : writing
+            ? sonnet
+            : engineering
+              ? codex
+              : undefined;
+  const worker = workerPin
+    ? lookup(workerPin)
+    : (first ??
+      fallback ??
+      codex ??
+      sonnet ??
+      grok ??
+      (articleCover ? candidates.find((x) => !/opus/i.test(x.selection.model)) : undefined));
   if (!worker) return null;
   const second = (visual || writing ? [codex, sonnet, grok] : [sonnet, codex, grok]).find(
     (x) => x && x.driver !== worker.driver,

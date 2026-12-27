@@ -145,6 +145,38 @@ describe("task progress", () => {
       ).state,
     ).toBe("complete");
   });
+  it("keeps a turn running while the model is still writing, even with every step ticked", () => {
+    const { projection, shell, plan } = fixture("running");
+    const ticked = plan.steps.map((step) => ({ ...step, status: "completed" as const }));
+    expect(
+      taskProgressSnapshot({ ...projection, plans: [{ ...plan, steps: ticked }] }, shell).state,
+    ).toBe("running");
+  });
+  it("is waiting, not over, while a finished run still holds a subtask it waits on", () => {
+    const { projection, shell } = fixture("completed");
+    const task = (kind: "subagent" | "command") =>
+      ({ taskId: "t", kind, description: "d", taskType: null, awaited: false }) as const;
+    expect(
+      taskProgressSnapshot(projection, {
+        ...shell,
+        pendingBackgroundTasks: [task("subagent") as never],
+      }).state,
+    ).toBe("waiting");
+    // The run's own record counts even when the thread summary already reads completed.
+    expect(
+      taskProgressSnapshot(
+        { ...projection, runs: projection.runs.map((run) => ({ ...run, status: "waiting" })) },
+        shell,
+      ).state,
+    ).toBe("waiting");
+    // A dev server left running is not a wait.
+    expect(
+      taskProgressSnapshot(projection, {
+        ...shell,
+        pendingBackgroundTasks: [task("command") as never],
+      }).state,
+    ).toBe("incomplete");
+  });
   it("gives real waits precedence and marks disconnected data as stale", () => {
     const { projection, shell } = fixture();
     expect(taskProgressSnapshot(projection, { ...shell, hasPendingApprovals: true }).state).toBe(

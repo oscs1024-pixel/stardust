@@ -1,3 +1,4 @@
+import "../../index.css";
 import { createRef } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -126,4 +127,25 @@ describe("dialog initial focus", () => {
 
     await expect.element(page.getByRole("dialog")).toHaveFocus();
   });
+});
+
+it.each(["Cancel", "Confirm"])("accepts %s over a draggable title bar", async (label) => {
+  resetConfirmDialogForTests();
+  await using _screen = await render(<>
+    <div style={{ position: "fixed", inset: 0 }} ref={(node) => {
+      node?.style.setProperty("-webkit-app-region", "drag");
+    }} />
+    <ConfirmDialogHost />
+  </>);
+  let result: Promise<boolean> | undefined;
+  await act(() => { result = requestConfirmDialog("Continue?"); });
+  const button = page.getByRole("button", { name: label, exact: true });
+  await expect.element(button).toBeVisible();
+  const viewport = document.querySelector('[data-slot="alert-dialog-viewport"]')!;
+  expect(viewport.classList.contains("[-webkit-app-region:no-drag]")).toBe(true);
+  if (CSS.supports("-webkit-app-region", "no-drag")) {
+    expect(getComputedStyle(viewport).getPropertyValue("-webkit-app-region")).toBe("no-drag");
+  }
+  await button.click();
+  await expect(result).resolves.toBe(label === "Confirm");
 });

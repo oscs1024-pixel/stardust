@@ -1,3 +1,4 @@
+import { uiText } from "./index";
 import { expect, it } from "vite-plus/test";
 import { readCustomLocale, resolveStardustLocale, syncCustomLocale } from "./customLocale";
 
@@ -22,4 +23,9 @@ it("chooses the primary system language for a new installation", () => {
   expect(resolveStardustLocale("system", "fr-FR", supported)).toBe("en");
   expect(resolveStardustLocale("fr", "zh-CN", supported)).toBe("fr");
   expect(resolveStardustLocale("en", "zh-CN", supported)).toBe("en");
+});
+
+it("localizes the visible app name without a channel suffix", () => {
+  expect(uiText("Stardust", undefined, "en")).toBe("Stardust");
+  expect(uiText("Stardust", undefined, "zh-CN")).toBe("星尘");
 });

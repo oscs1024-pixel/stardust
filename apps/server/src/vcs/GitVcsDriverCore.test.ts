@@ -3687,6 +3687,29 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }),
     );
 
+    it.effect("quietly polls missing directories until refresh or expiry", () =>
+      Effect.gen(function* () {
+        const parent = yield* makeTmpDir();
+        const fs = yield* FileSystem.FileSystem;
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+        for (const refresh of [true, false]) {
+          const cwd = NodePath.join(parent, String(refresh));
+          for (let i = 0; i < 30; i++) {
+            assert.isNull(yield* driver.readStatusPoll(cwd, null, refresh));
+            assert.isFalse((yield* driver.statusDetails(cwd)).isRepo);
+            assert.isFalse((yield* driver.listRefs({ cwd })).isRepo);
+          }
+          yield* fs.makeDirectory(cwd);
+          yield* initRepoWithCommit(cwd);
+          assert.isNull(yield* driver.readStatusPoll(cwd, null, refresh));
+          assert.isFalse((yield* driver.statusDetailsLocal(cwd)).isRepo);
+          if (refresh) assert.isTrue((yield* driver.listRefs({ cwd, refresh })).isRepo);
+          else yield* TestClock.adjust("31 seconds");
+          assert.isTrue((yield* driver.statusDetailsLocal(cwd)).isRepo);
+        }
+      }),
+    );
+
     it.effect("recovers a structurally identified missing cwd as a non-repository", () =>
       Effect.gen(function* () {
         const parent = yield* makeTmpDir();

@@ -719,18 +719,18 @@ html:not(:global(.dark)) .chief-desk[data-orca-command-overlay][data-workdesk-pa
 html:global(.dark) .chief-desk[data-orca-command-overlay][data-workdesk-page="chief"] {
   --cd-base: var(--background, #19191c);
 }
-html:has([data-workdesk-page="chief"])
+html[data-chief-visible]
   :is([data-panel-layout-controls], [data-workdesk-quota-slot]) {
   visibility: hidden !important;
   pointer-events: none !important;
 }
-html:has([data-slot="sidebar"][data-state="expanded"]) .cd-top [data-slot="sidebar-trigger"] {
+[data-slot="sidebar-wrapper"][data-sidebar-state="expanded"] .cd-top [data-slot="sidebar-trigger"] {
   display: none;
 }
 .chief-desk .cd-top > * {
   -webkit-app-region: no-drag;
 }
-html:has([data-slot="sidebar"][data-state="collapsed"]) .cd-top {
+[data-slot="sidebar-wrapper"][data-sidebar-state="collapsed"] .cd-top {
   padding-inline-start: 84px;
 }
 .chief-desk .cd-top [data-quota-topbar] {

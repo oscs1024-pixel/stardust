@@ -1,3 +1,5 @@
+import { imageHistory } from "../assets/ImageHistory.ts";
+import { ServerConfig } from "../config.ts";
 import { ToolStore } from "../organization/OrganizationStore.ts";
 import { CommandId, type RunId } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
@@ -120,6 +122,7 @@ export const layerExecutor: Layer.Layer<
       yield* ThreadTitleRegenerationService.ThreadTitleRegenerationService;
     const threads = yield* ThreadManagementService.ThreadManagementService;
     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+    const historyConfig = yield* Effect.serviceOption(ServerConfig);
     const projectionMaintenance = yield* ProjectionMaintenance.ProjectionMaintenanceV2;
     const settings = yield* ServerSettings.ServerSettingsService;
     const startRun = (
@@ -687,6 +690,13 @@ export const layerExecutor: Layer.Layer<
           }
           case "thread-content.purge":
             return projectionMaintenance.purgeDeletedThread(effect.threadId).pipe(
+              Effect.tap(() =>
+                historyConfig._tag === "Some"
+                  ? Effect.promise(() =>
+                      imageHistory(historyConfig.value.stateDir).remove(effect.threadId),
+                    )
+                  : Effect.void,
+              ),
               Effect.asVoid,
               Effect.mapError(
                 (cause) =>

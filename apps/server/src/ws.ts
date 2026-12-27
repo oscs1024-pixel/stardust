@@ -2347,6 +2347,7 @@ export const layerWsRpc = (
         [ORG_WS_METHODS.subscribe]: () => organization.subscribe,
         [ORG_WS_METHODS.previewAssignment]: org.previewAssignment,
         [ORG_WS_METHODS.dispatch]: org.dispatch,
+        [ORG_WS_METHODS.resultCard]: org.resultCard,
         [ORG_WS_METHODS.answerDecision]: org.answerDecision,
         [ORG_WS_METHODS.deleteBot]: ({ botId, threadIds }) =>
           organization.mutations.withPermit(

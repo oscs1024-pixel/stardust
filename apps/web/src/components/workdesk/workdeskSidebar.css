@@ -15,6 +15,7 @@ html:root[data-workbench="orca"]:not(.wco)
   );
 }
 [data-workdesk-sidebar] {
+  --workdesk-row-height: 31px;
   --workdesk-sidebar-accent: light-dark(#7a69db, #ad9bff);
   --workdesk-sidebar-selected: light-dark(rgb(92 84 140 / 12%), rgb(190 184 235 / 15%));
 
@@ -46,7 +47,13 @@ html:root[data-workbench="orca"]:not(.wco)
     background: var(--workdesk-sidebar-selected);
   }
   :is([data-workdesk-row], [data-workdesk-inbox-entry]) {
-    min-height: 31px;
+    min-height: var(--workdesk-row-height);
+  }
+  /* Keep distant rows at the same height before scrollIntoView reveals them. */
+  [data-workdesk-project] [data-workdesk-row-frame] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--workdesk-row-height);
+    overflow-clip-margin: 4px;
   }
   [data-workdesk-judgment-row] {
     position: relative;

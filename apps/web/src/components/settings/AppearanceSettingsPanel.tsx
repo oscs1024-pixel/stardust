@@ -41,6 +41,9 @@ import { AdvancedSettings } from "./AdvancedSettings";
 import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
+import { isElectron } from "~/env";
+import { platformProfile } from "~/lib/PlatformProfile";
+import { liteGlassAvailable, useReducedTransparency } from "~/liteGlass";
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
   get artwork() {
@@ -145,6 +148,12 @@ export function AppearanceSettingsPanel() {
     : environmentStageVariant
       ? gt("Choose how Dev and Nightly environments are identified.")
       : gt("Show Dev or Nightly artwork in the sidebar header.");
+  const reducedTransparency = useReducedTransparency();
+  const glassEffectAvailable = liteGlassAvailable({
+    desktop: isElectron,
+    platform: platformProfile.id,
+    phone: false,
+  });
   const glassOpacityRatio =
     (settings.glassOpacity - MIN_GLASS_OPACITY) / (MAX_GLASS_OPACITY - MIN_GLASS_OPACITY);
   const glassOpacitySliderStyle = {
@@ -249,10 +258,27 @@ export function AppearanceSettingsPanel() {
             </div>
           }
         />
+        {glassEffectAvailable ? (
+          <SettingsRow
+            id="setting-glass-effect"
+            title={ui("Glass effect")}
+            description={ui(
+              "The desktop picture shows through the window edges, sidebar, right panel and top capsules. Works with the Stardust and Apple themes. Turns off while macOS “Reduce transparency” is on.",
+            )}
+            control={
+              <Switch
+                aria-label={ui("Glass effect")}
+                checked={settings.glassEffect && !reducedTransparency}
+                disabled={reducedTransparency}
+                onCheckedChange={(glassEffect) => updateSettings({ glassEffect })}
+              />
+            }
+          />
+        ) : null}
         <SettingsRow
           {...glassOpacitySetting}
           description={ui(
-            "Higher values make the glass more solid: menus, dialogs, the composer, and the workbench's sidebar, light card, capsules and buttons.",
+            "Higher values make menus and dialogs more opaque. With Glass effect on, this slider does not change the sidebar, panels or composer.",
           )}
           resetAction={
             settings.glassOpacity !== DEFAULT_UNIFIED_SETTINGS.glassOpacity ? (

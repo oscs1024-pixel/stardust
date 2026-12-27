@@ -16,7 +16,12 @@ import {
   pinnedQuotaIdentity,
   quotaPins,
   quotaShownIds,
-  workdeskQuotaAccounts,
+  QUOTA_CAPSULE_MAX,
+  quotaCapsuleBadges,
+  quotaCapsuleHeadline,
+  quotaCapsuleLayout,
+  quotaCapsuleReading,
+  quotaCapsuleWindows,
   quotaInstanceEnvironment,
   quotaState,
   quotaWindow,
@@ -433,17 +438,6 @@ describe("quota topbar data", () => {
       expect(quotaShownIds(pinned, noQuota, on("sample-sub-b")).followedId).toBeNull();
     });
 
-    it("falls back to the first sorted login when the followed account is unavailable", () => {
-      const accounts = quotaAccounts(two);
-      const second = accounts[1]!;
-      expect(workdeskQuotaAccounts(accounts, second.id, true)).toEqual([second]);
-      expect(workdeskQuotaAccounts(accounts, null, true)).toEqual([accounts[0]]);
-      expect(workdeskQuotaAccounts(accounts, "missing", true)).toEqual([accounts[0]]);
-      expect(workdeskQuotaAccounts([], "missing", true)).toEqual([]);
-      expect(workdeskQuotaAccounts(accounts, null, false)).toEqual([accounts[0]]);
-      expect(workdeskQuotaAccounts([], null, false)).toEqual([]);
-    });
-
     it("only infers a machine for uniquely scoped instance IDs", () => {
       const accounts = quotaAccounts(two);
       const instanceId = "sample-sub-b";
@@ -500,16 +494,74 @@ describe("quota topbar order", () => {
   });
 });
 
-describe("when the quota capsule turns amber", () => {
-  it("is amber on the workbench capsule only at 10% left or less", () => {
-    expect(isQuotaLow(10, true)).toBe(true);
-    expect(isQuotaLow(3, true)).toBe(true);
-    expect(isQuotaLow(11, true)).toBe(false);
-    expect(isQuotaLow(20, true)).toBe(false);
-    expect(isQuotaLow(null, true)).toBe(false);
+describe("the quota capsule's states", () => {
+  const base = () => quotaAccounts(present([provider()]))[0]!;
+  const used = (session: number, weekly: number, id = "a", title = "Claude") => {
+    const account = base();
+    return {
+      ...account,
+      id,
+      title,
+      driver: ProviderDriverKind.make("claudeAgent"),
+      limits: {
+        ...account.limits!,
+        windows: account.limits!.windows.map((w) => ({
+          ...w,
+          usedPercent: w.kind === "session" ? session : weekly,
+        })),
+      },
+    };
+  };
+
+  it("shows both windows for one account and one number each for three", () => {
+    expect([1, 2, 3].map(quotaCapsuleLayout)).toEqual(["solo", "duo", "num"]);
+    expect(quotaCapsuleWindows(used(28, 41)).map((w) => w.kind)).toEqual(["session", "weekly"]);
+    expect(QUOTA_CAPSULE_MAX).toBe(3);
   });
-  it("keeps 20% for the older header capsule", () => {
-    expect(isQuotaLow(20, false)).toBe(true);
-    expect(isQuotaLow(21, false)).toBe(false);
+
+  it("numbers two logins of one brand from their names, else their place, and never one alone", () => {
+    const one = used(0, 0, "a", "示例 1 号");
+    const two = used(0, 0, "b", "示例 2 号");
+    expect([...quotaCapsuleBadges([two, one], [one, two])]).toEqual([
+      ["b", 2],
+      ["a", 1],
+    ]);
+    const unnamed = [used(0, 0, "x", "work@example.invalid"), used(0, 0, "y", "Team")];
+    expect([...quotaCapsuleBadges(unnamed.toReversed(), unnamed)]).toEqual([
+      ["y", 2],
+      ["x", 1],
+    ]);
+    expect(quotaCapsuleBadges([one], [one, two]).size).toBe(0);
+  });
+
+  it("turns amber at 20% left or less", () => {
+    expect(isQuotaLow(20)).toBe(true);
+    expect(isQuotaLow(21)).toBe(false);
+    expect(isQuotaLow(null)).toBe(false);
+    const account = used(80, 10);
+    expect(quotaCapsuleReading(account, account.limits!.windows[0]!, now)).toMatchObject({
+      remaining: 20,
+      low: true,
+      recoversAt: null,
+    });
+  });
+
+  it("says when a used-up account comes back, even if the chosen window has room", () => {
+    // The default choice is the weekly window; a used-up 5-hour window still blocks the account.
+    const account = used(100, 41);
+    expect(quotaCapsuleHeadline(account, DEFAULT_QUOTA_PREFERENCES, now)).toMatchObject({
+      remaining: 0,
+      low: true,
+      recoversAt: account.limits!.windows[0]!.resetsAt,
+    });
+    // With both used up, the later reset is when it is usable again.
+    const both = used(100, 100);
+    expect(quotaCapsuleHeadline(both, DEFAULT_QUOTA_PREFERENCES, now).recoversAt).toBe(
+      both.limits!.windows[1]!.resetsAt,
+    );
+    expect(quotaCapsuleHeadline(used(28, 41), DEFAULT_QUOTA_PREFERENCES, now)).toMatchObject({
+      remaining: 59,
+      recoversAt: null,
+    });
   });
 });

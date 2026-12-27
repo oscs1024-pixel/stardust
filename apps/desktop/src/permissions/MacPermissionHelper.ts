@@ -62,8 +62,8 @@ button:focus-visible { outline: 2px solid #007aff; outline-offset: -2px; }
 img { width: 32px; height: 32px; pointer-events: none; }
 </style></head><body><main id="panel">
 <button id="close" aria-label="${escapeHtml(m(msg("Close permission helper")))}">×</button>
-<header>${escapeHtml(m(msg("↑ Drag Stardust into the list above")))}</header>
-<button id="app" draggable="true" aria-label="${escapeHtml(m(msg("Drag Stardust to System Settings, or click to reveal in Finder")))}"><img src="${escapeHtml(icon)}" alt="" draggable="false">Stardust</button>
+<header>${escapeHtml(Electron.app.name === "星尘" ? "↑ 将星尘拖到上方列表中" : m(msg("↑ Drag Stardust into the list above")))}</header>
+<button id="app" draggable="true" aria-label="${escapeHtml(Electron.app.name === "星尘" ? "将星尘拖到系统设置，或点按以在访达中显示" : m(msg("Drag Stardust to System Settings, or click to reveal in Finder")))}"><img src="${escapeHtml(icon)}" alt="" draggable="false">${escapeHtml(Electron.app.name)}</button>
 </main></body></html>`;
 }
 

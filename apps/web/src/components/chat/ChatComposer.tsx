@@ -224,6 +224,7 @@ import {
   ComposerCommandMenu,
   composerSuggestionOptionId,
 } from "./ComposerCommandMenu";
+import { createStore } from "zustand";
 import { ComposerAttachButton } from "./ComposerAttachButton";
 import {
   ComposerAttachInput,
@@ -1146,7 +1147,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [isDragOverComposer, setIsDragOverComposer] = useState(false);
   const [isComposerFooterCompact, setIsComposerFooterCompact] = useState(false);
   const [isComposerPrimaryActionsCompact, setIsComposerPrimaryActionsCompact] = useState(false);
-  const [isComposerModelPickerOpen, setIsComposerModelPickerOpen] = useState(false);
+  // Only the picker subscribes. Shortcuts read the current value without rendering the editor.
+  const [modelPicker] = useState(() => createStore<boolean>(() => false));
   const isMobileViewport = useMediaQuery("max-sm");
   const isSoftwareKeyboardOpen = useSoftwareKeyboardOpen();
   const [isComposerFocused, setIsComposerFocused] = useState(false);
@@ -2098,7 +2100,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     speech: speechInput,
     disabled: dictationDisabled,
     terminalOpen,
-    modelPickerOpen: isComposerModelPickerOpen,
+    modelPickerOpen: modelPicker.getState,
     ...(backgroundThread ? { targetRef: composerFormRef } : {}),
   });
 
@@ -2154,7 +2156,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             if (providerSetupInstanceId) onOpenProviderSetup(providerSetupInstanceId);
             else toastManager.add({ type: "info", title: gt("No provider available") });
           } else {
-            setIsComposerModelPickerOpen(true);
+            modelPicker.setState(true);
           }
         }
         return;
@@ -2722,9 +2724,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const composerControlsHidden = showInlineRestingControls && !restingControlsVisible;
   // Popovers and menus stack above app modals, so one left open would cover Settings or Usage.
   const composerMenusClosed = composerControlsHidden || hiddenThread;
-  if (composerMenusClosed && isComposerModelPickerOpen) {
-    setIsComposerModelPickerOpen(false);
-  }
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- dismiss a portaled control before a hidden composer can paint over the foreground
+  useLayoutEffect(() => {
+    if (composerMenusClosed) modelPicker.setState(false);
+  }, [composerMenusClosed, modelPicker]);
   const collapsedComposerImagePreviews =
     standaloneComposerImages.length > 0 ? (
       <ComposerRestingImagePreviews
@@ -2799,8 +2802,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         keybindings={keybindings}
         modelOptionsByInstance={modelOptionsByInstance}
         terminalOpen={terminalOpen}
-        modelPickerOpen={isComposerModelPickerOpen}
-        onModelPickerOpenChange={setIsComposerModelPickerOpen}
+        modelPicker={modelPicker}
         modelPickerIconClassName={composerProviderState.modelPickerIconClassName}
         getModelDisabledReason={getModelDisabledReason}
       />
@@ -3365,7 +3367,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       setIsComposerFocused(true);
     }
-    setIsComposerModelPickerOpen(true);
+    modelPicker.setState(true);
   };
   const openModelPickerStable = useStableCallback(openModelPicker);
 
@@ -3449,8 +3451,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
       },
       toggleModelPicker: () => {
-        if (isComposerModelPickerOpen) {
-          setIsComposerModelPickerOpen(false);
+        if (modelPicker.getState()) {
+          modelPicker.setState(false);
         } else {
           openModelPickerStable();
         }
@@ -3477,7 +3479,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         trigger.click();
       },
       compactContext: compactThreadContextStable,
-      isModelPickerOpen: () => isComposerModelPickerOpen,
+      isModelPickerOpen: modelPicker.getState,
       isCaretAtStart: () => {
         const range = composerEditorRef.current?.readSelectionRange();
         return range !== undefined && range.start === 0 && range.end === 0;
@@ -3627,7 +3629,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       projectSelectionRequired,
       speechInput.freezesEditor,
       applyPromptReplacementStable,
-      isComposerModelPickerOpen,
+      modelPicker,
       openModelPickerStable,
       readComposerSnapshotStable,
       resetComposerTrigger,

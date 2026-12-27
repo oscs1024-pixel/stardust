@@ -495,3 +495,24 @@ describe("wordsHast", () => {
     expect(html).toContain('aria-label="y"');
   });
 });
+
+it("renders Chinese labels as streaming text arrives, preserving literal contexts", () => {
+  expect(wordsHtml("**标题：")).toContain("**标题：");
+  for (const tail of ["正", "正文"]) {
+    expect(wordsHtml("- **标题：**" + tail)).toContain("<strong>标题：</strong>" + tail);
+  }
+  expect(wordsHtml("`**标题：**正文`")).toMatch(/<code\b[^>]*>\*\*标题：\*\*正文<\/code>/);
+  expect(wordsHtml("[**标题：**正文](https://example.org)")).not.toContain("<strong>");
+  expect(wordsHtml("\\*\\*标题：**正文")).not.toContain("<strong>");
+  expect(wordsHtml("**Title:**body")).not.toContain("<strong>");
+  expect(wordsHtml("**标题**正文")).toContain("<strong>标题</strong>正文");
+});
+
+it("isolates escaped and encoded delimiters from nearby Chinese labels", () => {
+  for (const prefix of ["\\*\\*甲：**乙", "&#42;&#42;甲：**乙", "&#x2a;*甲：**乙", "&#65;"]) {
+    const html = wordsHtml(prefix + " **甲：**乙");
+    expect(html.match(/<strong>甲：<\/strong>乙/g)).toHaveLength(1);
+    expect(html.endsWith("<strong>甲：</strong>乙</p>")).toBe(true);
+  }
+  expect(wordsHtml("|列|\n|---|\n|**甲：**乙|")).toContain("<strong>甲：</strong>乙");
+});

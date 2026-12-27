@@ -14,6 +14,9 @@ import {
   OrgTaskFiles,
   type OrgAck,
   type OrgAnswerDecisionInput,
+  type OrgResultCard,
+  type OrgResultCardInput,
+  OrgArticleBrief,
   type OrgCancelWorkItemInput,
   type OrgConvertWorkItemInput,
   type OrgDispatchInput,
@@ -42,6 +45,12 @@ import * as ScheduledTasks from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { classifyTurnIntent } from "../textGeneration/TurnIntentClassification.ts";
 import * as Usage from "../usage/UsageService.ts";
+import { articleActions } from "./ArticleActions.ts";
+import { articleTitle, beginArticle, local, replaceCard } from "./ArticleRecord.ts";
+import * as ServerConfig from "../config.ts";
+import { findArticle, resolveOriginal, type ArticleSource } from "./ArticleSource.ts";
+import { ChiefArticleAccess, type ChiefDispatch } from "./ChiefArticle.ts";
+import { digest } from "./ArticleFiles.ts";
 import * as Delivery from "./OrganizationDelivery.ts";
 import * as Prompts from "./OrganizationPrompts.ts";
 import * as Schema from "effect/Schema";
@@ -129,6 +138,8 @@ export class OrganizationService extends Context.Service<
   {
     readonly previewAssignment: (input: OrgDispatchInput) => Effect.Effect<OrgAssignment, OrgError>;
     readonly dispatch: (input: OrgDispatchInput) => Effect.Effect<OrgDispatchResult, OrgError>;
+    readonly chiefArticle: ChiefDispatch;
+    readonly resultCard: (input: OrgResultCardInput) => Effect.Effect<OrgResultCard, OrgError>;
     readonly answerDecision: (input: OrgAnswerDecisionInput) => Effect.Effect<OrgAck, OrgError>;
     readonly setDutyActive: (input: OrgSetDutyActiveInput) => Effect.Effect<OrgAck, OrgError>;
     readonly revokeDuty: (input: OrgRevokeDutyInput) => Effect.Effect<OrgAck, OrgError>;
@@ -303,26 +314,45 @@ const make = Effect.gen(function* () {
       project.value.defaultModelSelection ?? config.defaultModelSelection,
       previous?.workerModel ?? input.modelSelection ?? bot.modelSelection,
       previous?.reviewerModel ?? input.reviewerModel ?? review.modelSelection,
+      !!input.article,
     );
     if (
       !models ||
       !(yield* delivery.available(bot.id, projectId, models.worker)) ||
       !(yield* delivery.available(review.id, projectId, models.reviewer))
     )
-      return yield* invalid("请检查岗位、指定模型或可用额度。");
+      return yield* invalid(
+        input.article && !models && !input.modelSelection && !bot.modelSelection
+          ? "暂时没有可用的封面制作助手，请启用能生图的模型并检查复核岗位的额度。"
+          : "请检查岗位、指定模型或可用额度。",
+      );
     const files = previous
       ? undefined
       : yield* previewFiles(input.text.trim(), project.value.workspaceRoot);
     return files ? { ...models, files } : models;
   });
 
-  const dispatch = Effect.fn("OrganizationService.dispatch")(function* (input: OrgDispatchInput) {
+  const dispatch = Effect.fn("OrganizationService.dispatch")(function* (
+    input: OrgDispatchInput,
+    source?: ArticleSource,
+    originRunId?: string,
+  ) {
     const goal = input.text.trim();
     if (!goal) return yield* invalid("请输入派发目标。");
     const state = yield* store.read;
     const previous = input.amend
       ? state.workItems.find((w) => w.id === input.amend?.itemId)
       : undefined;
+    if (
+      previous?.resultVersion ||
+      (input.article &&
+        (input.amend ||
+          input.dependsOn ||
+          input.kind !== "task" ||
+          !input.reviewerBotId ||
+          orgSensitive(goal, input.acceptance)))
+    )
+      return yield* invalid("结果卡仅支持独立复核的本地单次任务，修改请用「改一下」。");
     const confirmed = input.assignment;
     if (
       (orgSensitive(goal, previous?.acceptance ?? input.acceptance) ||
@@ -342,6 +372,13 @@ const make = Effect.gen(function* () {
         if (
           !existing.threadId ||
           existing.goal !== goal ||
+          !!input.article !== !!existing.resultVersion ||
+          (input.article &&
+            !state.articles?.some(
+              (c) =>
+                c.id === existing.id &&
+                Schema.toEquivalence(OrgArticleBrief)(c.brief, input.article!),
+            )) ||
           existing.dependsOn?.itemId !== (input.dependsOn ?? previous?.dependsOn)?.itemId ||
           existing.dependsOn?.expectedThreadId !==
             (input.dependsOn ?? previous?.dependsOn)?.expectedThreadId ||
@@ -384,6 +421,7 @@ const make = Effect.gen(function* () {
         !input.dispatchKey ||
         input.amend ||
         !prior?.threadId ||
+        prior.resultVersion !== undefined ||
         prior.threadId !== input.dependsOn.expectedThreadId ||
         prior.parentItemId ||
         prior.dutyId ||
@@ -498,8 +536,10 @@ const make = Effect.gen(function* () {
     const automatic =
       kind === "duty" ? sonnet : (defaultTaskModel ?? configured ?? choices[0] ?? null);
     const pinnedDefault = project.value.defaultModelSelection ?? config.defaultModelSelection;
+    const articleRoute = input.article && !confirmed ? yield* previewAssignment(input) : undefined;
     const model =
       confirmed?.worker ??
+      articleRoute?.worker ??
       previous?.workerModel ??
       input.modelSelection ??
       bot.modelSelection ??
@@ -507,6 +547,7 @@ const make = Effect.gen(function* () {
     if (model === null) return yield* invalid("当前项目没有可自动选择的模型。");
     const reviewerModel =
       confirmed?.reviewer ??
+      articleRoute?.reviewer ??
       previous?.reviewerModel ??
       input.reviewerModel ??
       reviewer?.modelSelection ??
@@ -525,9 +566,11 @@ const make = Effect.gen(function* () {
     const timestamp = yield* now;
     // Keep the task's identity across revisions. Old clients used the last line
     // of the amendment (sometimes a single option letter) as its title.
-    const title = (previous?.priorVersions?.[0]?.goal ?? previous?.goal ?? goal)
-      .split(/\r?\n/, 1)[0]!
-      .slice(0, 100);
+    const title = input.article
+      ? articleTitle(input.article.title)
+      : (previous?.priorVersions?.[0]?.goal ?? previous?.goal ?? goal)
+          .split(/\r?\n/, 1)[0]!
+          .slice(0, 100);
     const dutyId = kind === "duty" ? id : null;
     const history = previous?.threadId
       ? [
@@ -546,7 +589,11 @@ const make = Effect.gen(function* () {
         ]
       : undefined;
     const originThreadId = previous?.originThreadId ?? input.originThreadId;
+    const article = input.article
+      ? yield* local(() => beginArticle(project.value.workspaceRoot, id, input.article!, source))
+      : undefined;
     const item: OrgWorkItem = {
+      ...(article ? { resultVersion: 1 } : {}),
       id,
       ...(history ? { priorVersions: history } : {}),
       ...(input.dependsOn
@@ -560,6 +607,7 @@ const make = Effect.gen(function* () {
       ...(confirmed?.files ? { taskFiles: confirmed.files } : {}),
       ...(input.allowLocalReceipt ? { allowLocalReceipt: true } : {}),
       ...(originThreadId ? { originThreadId } : {}),
+      ...(originRunId ? { originRunId } : {}),
       ...(input.dispatchKey ? { dispatchKey: input.dispatchKey } : {}),
       botId: bot.id,
       title,
@@ -604,6 +652,7 @@ const make = Effect.gen(function* () {
           undefined,
           {
             ...latest,
+            ...(article ? { articles: replaceCard(latest.articles, article) } : {}),
             workItems: [...latest.workItems, item],
             duties: candidate ? [...latest.duties, { ...candidate, active: false }] : latest.duties,
           },
@@ -926,6 +975,11 @@ const make = Effect.gen(function* () {
     const state = yield* store.read;
     const decision = state.decisions.find((candidate) => candidate.id === input.decisionId);
     if (!decision?.threadId) return yield* missing("决策会话");
+    if (
+      decision.id.startsWith("org-accept:") &&
+      state.workItems.some((w) => w.id === decision.workItemId && w.resultVersion)
+    )
+      return yield* invalid("请在结果卡中核对版本后操作。");
     if (decision.status === "answered") return ack;
     if (decision.status !== "open") return yield* invalid("该决策已经关闭。");
     const option = decision.options.find((candidate) => candidate.id === input.optionId);
@@ -998,9 +1052,73 @@ const make = Effect.gen(function* () {
     ]);
   }, mutations.withPermit);
 
+  const config = yield* Effect.serviceOption(ServerConfig.ServerConfig);
+  const chiefArticle: ChiefDispatch = Effect.fn("OrganizationService.chiefArticle")(
+    function* (locator, message, thread, run) {
+      const project = yield* projects
+        .getById(thread.projectId)
+        .pipe(Effect.mapError(() => invalid("无法读取项目。")));
+      if (Option.isNone(project) || project.value.archivedAt || project.value.deletedAt)
+        return yield* missing("项目");
+      const original = yield* local(() =>
+        locator.kind === "title"
+          ? findArticle(locator, message, project.value.workspaceRoot)
+          : resolveOriginal(
+              locator,
+              message,
+              project.value.workspaceRoot,
+              Option.getOrUndefined(config)?.attachmentsDir,
+            ),
+      );
+      if ("status" in original) return original;
+      const dispatchKey = yield* local(() =>
+        digest(
+          JSON.stringify([
+            thread.id,
+            run.id,
+            message.id,
+            original.source.kind,
+            original.source.file?.relative,
+          ]),
+        ),
+      );
+      const request: OrgDispatchInput = {
+        kind: "task",
+        projectId: thread.projectId,
+        originThreadId: thread.id,
+        botId: "bot-media",
+        reviewerBotId: "bot-radar",
+        text: "制作公众号封面、方形小图和排版稿，以本版 original.txt 为准。",
+        acceptance: "正文逐字不改，按固定清单核对后等我采用。",
+        modelSelection: null,
+        article: original.brief,
+        dispatchKey: "article-" + dispatchKey,
+      };
+      const assignment = yield* previewAssignment(request);
+      const active = yield* threads
+        .getThreadShell(thread.id)
+        .pipe(Effect.mapError(() => invalid("无法核对交办会话。")));
+      if (
+        !active ||
+        active.activeRunId !== run.id ||
+        active.providerInstanceId !== run.providerInstanceId ||
+        active.projectId !== thread.projectId ||
+        active.archivedAt ||
+        active.deletedAt ||
+        active.interactionMode !== "default"
+      )
+        return yield* invalid("交办会话已变化，请重新交办。");
+      const result = yield* dispatch({ ...request, assignment }, original.source, run.id);
+      return { itemId: result.workItem.id, version: result.workItem.resultVersion! };
+    },
+  );
   return OrganizationService.of({
+    chiefArticle,
+    resultCard: articleActions(store, projects, delivery),
     previewAssignment,
-    dispatch,
+    dispatch: Effect.fnUntraced(function* (input: OrgDispatchInput) {
+      return yield* dispatch(input);
+    }),
     answerDecision,
     setDutyActive,
     revokeDuty,
@@ -1009,4 +1127,7 @@ const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(OrganizationService, make);
+export const layer = Layer.effect(
+  ChiefArticleAccess,
+  Effect.map(OrganizationService, (s) => s.chiefArticle),
+).pipe(Layer.provideMerge(Layer.effect(OrganizationService, make)));

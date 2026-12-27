@@ -1,3 +1,4 @@
+import { uiText as brandText } from "~/i18n";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { ProcessSignalActions } from "./ProcessSignalActions";
 import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
@@ -85,6 +86,7 @@ function formatDurationMicros(value: number): string {
 }
 
 function formatProcessName(process: Pick<ResourceTelemetryProcess, "command" | "name">): string {
+  if (/^T3 Code(?: \(Beta\))?$/.test(process.name)) return brandText("Stardust");
   if (process.name.trim()) return process.name;
   const firstToken = process.command.trim().split(/\s+/)[0] ?? process.command;
   const normalized = firstToken.replace(/^['"]|['"]$/g, "");
@@ -772,7 +774,7 @@ function HistoryProcessTable({
                   <SharedTooltipTrigger
                     render={
                       <span className="block truncate font-medium text-foreground">
-                        {process.name || process.command}
+                        {formatProcessName(process)}
                       </span>
                     }
                     label={process.command || process.name}

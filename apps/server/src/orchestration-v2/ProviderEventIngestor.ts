@@ -36,6 +36,7 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failure";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+import { hasImageMarkup, makeCapture } from "../assets/CaptureImage.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
 
@@ -247,6 +248,7 @@ export const layer: Layer.Layer<
     const eventSink = yield* EventSink.EventSinkV2;
     const git = yield* GitVcsDriver.GitVcsDriver;
     const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const capture = yield* makeCapture;
     const idAllocator = yield* IdAllocator.IdAllocatorV2;
     const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
     const agentScope = yield* AgentScope;
@@ -589,6 +591,25 @@ export const layer: Layer.Layer<
                 }),
               ];
             case "message.updated":
+              if (
+                capture &&
+                input.event.message.role === "assistant" &&
+                hasImageMarkup(input.event.message.text, input.event.message.streaming)
+              ) {
+                const message = input.event.message;
+                yield* Effect.forkIn(
+                  capture(
+                    {
+                      type: "assistant_message",
+                      threadId: message.threadId,
+                      messageId: message.id,
+                      text: message.text,
+                    },
+                    projections,
+                  ),
+                  scope,
+                );
+              }
               return [
                 yield* makeDomainEvent(input, {
                   type: "message.updated",
@@ -599,6 +620,18 @@ export const layer: Layer.Layer<
                 }),
               ];
             case "turn_item.updated":
+              if (
+                capture &&
+                ((input.event.turnItem.type === "dynamic_tool" &&
+                  input.event.turnItem.viewedImagePath &&
+                  input.event.turnItem.status === "completed") ||
+                  (input.event.turnItem.type === "assistant_message" &&
+                    hasImageMarkup(input.event.turnItem.text, input.event.turnItem.streaming)))
+              ) {
+                yield* Effect.forkIn(capture(input.event.turnItem, projections), scope, {
+                  startImmediately: true,
+                });
+              }
               return [
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",

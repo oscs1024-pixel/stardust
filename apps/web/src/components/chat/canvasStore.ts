@@ -150,17 +150,21 @@ export function resolveChatCanvasModel({
     detailsCardMeasurement.threadRef.threadId === threadRef.threadId
       ? detailsCardMeasurement
       : null;
+  // A docked inspector already defines the document edge. Waiting for the new
+  // thread's ResizeObserver would centre the composer, then slide it back.
+  // Preview collision detection still needs the actual height of this thread.
+  const cardHeight =
+    detailsCardSize?.gap === 0 && preview === null && threadRef !== null
+      ? preferredDetailsCard?.height
+      : detailsCardMeasured && detailsCardMeasured.width === preferredDetailsCard?.width
+        ? detailsCardMeasured.fullContentHeight
+        : undefined;
   const detailsCard =
-    detailsCardInlineOpen &&
-    preferredDetailsCard &&
-    detailsCardMeasured?.width === preferredDetailsCard.width &&
-    detailsCardMeasured.fullContentHeight > 0
+    detailsCardInlineOpen && preferredDetailsCard && cardHeight !== undefined && cardHeight > 0
       ? {
           left: preferredDetailsCard.x,
           right: preferredDetailsCard.x + preferredDetailsCard.width,
-          bottom:
-            preferredDetailsCard.y +
-            Math.min(detailsCardMeasured.fullContentHeight, preferredDetailsCard.height),
+          bottom: preferredDetailsCard.y + Math.min(cardHeight, preferredDetailsCard.height),
         }
       : null;
   const layout = resolveChatCanvasLayout({

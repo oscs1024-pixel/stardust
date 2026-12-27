@@ -199,6 +199,7 @@ describe("server ownership", () => {
   describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("lock file checks", () => {
     it.effect.each([
       "unchanged",
+      "slow poll",
       "unlink",
       "replace",
       "during acquisition",
@@ -236,6 +237,25 @@ describe("server ownership", () => {
           );
         }
         yield* ServerOwnership.acquireServerOwnership(statePath);
+        if (operation === "slow poll") {
+          const spy = yield* Effect.acquireRelease(
+            Effect.sync(() => vi.spyOn(NodeFS.promises, "stat")),
+            (handle) => Effect.sync(() => handle.mockRestore()),
+          );
+          let heartbeat = false;
+          spy.mockImplementationOnce(async () => {
+            await new Promise<void>((resolve) => setImmediate(() => {
+              heartbeat = true;
+              resolve();
+            }));
+            throw Object.assign(new Error("directory replaced"), { code: "ENOTDIR" });
+          });
+          yield* TestClock.adjust("5 seconds");
+          yield* Effect.promise(() => new Promise<void>((resolve) => setImmediate(resolve)));
+          assert.isTrue(heartbeat);
+          spy.mockRestore();
+          yield* fs.remove(lockPath);
+        }
         if (operation === "unlink") {
           yield* fs.remove(lockPath);
         } else if (operation === "replace") {
@@ -247,6 +267,7 @@ describe("server ownership", () => {
           yield* TestClock.adjust("15 seconds").pipe(
             Effect.ensuring(fs.chmod(root, 0o700).pipe(Effect.orDie)),
           );
+          yield* Effect.promise(() => vi.waitFor(() => assert.lengthOf(warnings, 1)));
           assert.deepEqual(warnings, [
             [`Cannot check server ownership lock at ${lockPath} (EACCES).`],
           ]);
@@ -263,8 +284,10 @@ describe("server ownership", () => {
                   `Server ownership lock at ${lockPath} was deleted or replaced. Another server may now share this Stardust home. Stop any other server using this home, then restart this server. Do not delete server-owner.sqlite while a server is running.`,
                 ],
               ];
-        assert.deepEqual(messages, expected);
+        // Advancing the effect clock does not drain native asynchronous stat callbacks.
         if (operation !== "unchanged") {
+          yield* Effect.promise(() => vi.waitFor(() => assert.deepEqual(messages, expected)));
+
           yield* fs.remove(`${lockPath}-journal`, { force: true });
           yield* Effect.scoped(ServerOwnership.acquireServerOwnership(statePath));
         }

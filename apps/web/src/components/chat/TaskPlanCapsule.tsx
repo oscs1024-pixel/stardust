@@ -13,7 +13,7 @@ import { ChevronUpIcon } from "~/components/stardust-icons";
 import { useUiText } from "~/i18n/useUiText";
 import type { TaskProgressSnapshot } from "../../taskProgress";
 import { TaskTitleTooltip } from "./TaskTitleTooltip";
-import { TaskPlanStages, completedTitle } from "./TaskPlanStages";
+import { TaskPlanStages } from "./TaskPlanStages";
 import {
   capsuleMode,
   currentMilestoneIndex,
@@ -21,12 +21,15 @@ import {
   type CapsuleMode,
   type Milestone,
 } from "./taskMilestones";
+import { endedTitle, isOver } from "./taskStateText";
 import type { TrailDetails } from "./taskTrailModel";
 
-/** How long the finished capsule stays before it fades; hover, focus or an open panel hold it. */
+/** How long a finished turn's capsule stays before it fades; hover, focus or an open panel hold it. */
 const DONE_LINGER_MS = 5000;
 const FADE_OUT_MS = 200;
 const TITLE_SWAP_MS = 300;
+/** Without a step list the line follows tool calls; it changes at most this often. */
+const NOW_HOLD_MS = 1500;
 
 export interface TaskPlanCapsuleProps {
   readonly progress: TaskProgressSnapshot;
@@ -35,7 +38,7 @@ export interface TaskPlanCapsuleProps {
   readonly approval?: { requestId: string; summary: string; card: ReactNode } | undefined;
   readonly approvalResults?: Readonly<Record<string, ReactNode>> | undefined;
   readonly onOpenFile?: ((path: string) => void) | undefined;
-  /** Called once the finished capsule has faded, or at once when the plan was already finished. */
+  /** Called once a finished capsule has faded, or at once when the turn was already over. */
   readonly onDismissed?: (() => void) | undefined;
 }
 
@@ -67,6 +70,25 @@ function Ring({ mode, percent }: { mode: CapsuleMode; percent: number }) {
   );
 }
 
+function useHeld(value: string, hold: boolean): string {
+  const [shown, setShown] = useState(value);
+  const changedAt = useRef(0);
+  if (!hold && shown !== value) setShown(value);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- One timeout delays a line that would otherwise flicker between tool calls.
+  useEffect(() => {
+    if (!hold || shown === value) return;
+    const timer = window.setTimeout(
+      () => {
+        changedAt.current = Date.now();
+        setShown(value);
+      },
+      Math.max(0, changedAt.current + NOW_HOLD_MS - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [value, hold, shown]);
+  return hold ? shown : value;
+}
+
 export function TaskPlanCapsule({
   progress,
   details,
@@ -87,51 +109,79 @@ export function TaskPlanCapsule({
   const [holding, setHolding] = useState(false);
   const [fading, setFading] = useState(false);
   const [hintKey, setHintKey] = useState(0);
+  const { state } = progress;
   const approvalPending = approval !== undefined;
-  const complete =
-    progress.total > 0 &&
-    progress.completed === progress.total &&
-    progress.state === "complete" &&
-    decision === undefined &&
-    !approvalPending;
-  const waiting =
-    approvalPending ||
-    decision !== undefined ||
-    (!progress.stale && (progress.state === "input" || progress.state === "approval"));
+  const asking = approvalPending || decision !== undefined;
+  const over = !asking && isOver(state) && progress.total > 0;
+  const failed = !asking && state === "failed";
+  // A lost connection only matters for a turn that was still going.
+  const disconnected = progress.stale && !over && !failed;
+  const complete = over && state === "complete" && progress.completed === progress.total;
+  const waiting = asking || (!progress.stale && (state === "input" || state === "approval"));
+  const live =
+    asking ||
+    (!disconnected &&
+      (state === "running" || state === "waiting" || state === "approval" || state === "input"));
   const needStep = waiting ? waitingStepId(progress) : undefined;
-  const milestones = deriveMilestones({
+  const source = {
     steps: progress.steps,
     activities: details?.activities ?? {},
     waitingStepId: needStep,
-  });
-  const mode = capsuleMode(milestones, {
+    failedStepId: failed ? waitingStepId(progress) : undefined,
+    live,
+  };
+  // The bar draws at most six segments; the list names every step.
+  const milestones = deriveMilestones(source);
+  const rows = deriveMilestones({ ...source, perStep: true });
+  const mode = capsuleMode({
     waiting,
     complete,
-    failed: !progress.stale && progress.state === "failed",
+    failed: failed && !progress.stale,
+    working: live && state !== "queued",
   });
-  const liveFallback = progress.planId === undefined && decision === undefined && !approvalPending;
-  const currentIndex = currentMilestoneIndex(milestones);
-  const current: Milestone | undefined = milestones[currentIndex];
-  const finished = milestones.filter((milestone) => milestone.status === "done").length;
-  const percent = milestones.length === 0 ? 0 : Math.round((finished / milestones.length) * 100);
-  const completedFallbackOps = liveFallback
-    ? milestones
-        .filter((milestone) => milestone.status === "done")
-        .reduce((sum, milestone) => sum + milestone.operations.length, 0)
-    : 0;
-  const title = complete
-    ? completedTitle(milestones.length, details?.durationMs, uiText)
-    : liveFallback && completedFallbackOps > 0 && current
-      ? `${current.name} · ${uiText("{count} calls completed", { count: completedFallbackOps })}`
-      : (current?.name ?? uiText("Task steps"));
+  const liveFallback = progress.planId === undefined && !asking;
+  const noPlan = progress.planId === undefined;
+  const currentIndex = currentMilestoneIndex(rows);
+  const current: Milestone | undefined = rows[currentIndex];
+  const needLabel = !waiting
+    ? undefined
+    : approvalPending || state === "approval"
+      ? uiText("Waiting for you to approve")
+      : uiText("Waiting for your answer");
+
+  // One sentence: what is going on, or how it ended.
+  const sentence = over
+    ? endedTitle(progress, details?.durationMs, uiText)
+    : disconnected
+      ? uiText("Connection lost, progress may be old")
+      : !asking && state === "queued"
+        ? uiText("Not started yet, getting ready")
+        : !asking && state === "waiting"
+          ? noPlan || current === undefined
+            ? uiText("Waiting for a subtask")
+            : uiText("Waiting for a subtask · {step}", { step: current.name })
+          : noPlan
+            ? failed
+              ? uiText("Stopped by an error")
+              : waiting
+                ? approvalPending || state === "approval"
+                  ? uiText("An action is ready to run")
+                  : uiText("A question for you")
+                : (rows.at(-1)?.name ?? uiText("Task steps"))
+            : state === "running" && !asking && progress.completed === progress.total
+              ? uiText("Every step is ticked, wrapping up")
+              : (current?.name ?? uiText("Task steps"));
+  const title = useHeld(sentence, noPlan && mode === "run");
+  // A coloured pill only when it is the user's turn to look.
   const pill =
     mode === "need"
-      ? uiText("Needs confirmation")
-      : mode === "problem"
-        ? uiText("Problem")
-        : progress.stale
-          ? uiText("Status may be out of date")
-          : null;
+      ? (needLabel ?? null)
+      : failed && !noPlan
+        ? uiText("Stopped by an error")
+        : null;
+  const segments = noPlan ? [] : milestones;
+  // The ended sentences already carry the number.
+  const count = noPlan || over ? null : `${progress.completed}/${progress.total}`;
 
   // The old title slides out while the new one slides in; one timer clears the old one.
   const [shownTitle, setShownTitle] = useState(title);
@@ -147,19 +197,28 @@ export function TaskPlanCapsule({
     return () => window.clearTimeout(timer);
   }, [outgoing]);
 
+  // The pill only ever grows, so step names of different lengths do not make it breathe.
+  const [barWidth, setBarWidth] = useState(0);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Measures the laid-out pill, only when its words change.
+  useLayoutEffect(() => {
+    const width = barRef.current?.offsetWidth ?? 0;
+    // oxlint-disable-next-line react/set-state-in-effect -- The width is only known after layout.
+    if (width > barWidth) setBarWidth(width);
+  }, [title, pill, count, barWidth]);
+
   // A wait or a problem pulses once. A wait opens the panel unless the user is typing.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reads the focused element once when attention is first needed.
   useEffect(() => {
     if (mode !== "need" && mode !== "problem") return;
     // oxlint-disable-next-line react/set-state-in-effect -- Only the rising edge into a wait or problem pulses, and the focus check reads the document.
     setHintKey((key) => key + 1);
-    if (mode !== "need" || (!approvalPending && decision === undefined)) return;
+    if (mode !== "need" || !asking) return;
     const typing = document.activeElement?.closest("[data-chat-composer-form]") != null;
     if (typing) return;
     setOpen(true);
-    const waitingMilestone = milestones.find((milestone) => milestone.status === "need");
-    if (waitingMilestone) setOpenStage(waitingMilestone.id);
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Milestones change on every progress tick; only a change of mode or inline card presence counts.
+    const waitingRow = rows.find((row) => row.status === "need");
+    if (waitingRow) setOpenStage(waitingRow.id);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Rows change on every progress tick; only a change of mode or inline card presence counts.
   }, [mode, approvalPending, decision !== undefined]);
 
   // Esc and a press outside both fold the panel; a pending approval keeps Esc for "deny".
@@ -194,20 +253,22 @@ export function TaskPlanCapsule({
     list.scrollTop += top - 8;
   }, [open]);
 
-  // A finished plan lingers, then fades; one that was finished before this view opened never shows.
-  const [startedComplete] = useState(complete);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- An already finished plan is dismissed before paint.
+  // A finished turn lingers, then fades; one that was over before this view opened never floats.
+  // A failure stays in front of the user until the next turn.
+  const [startedOver] = useState(over || failed);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- An already finished turn is dismissed before paint.
   useLayoutEffect(() => {
-    if (startedComplete) onDismissed?.();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Only the first render decides whether the plan was already finished.
+    if (startedOver) onDismissed?.();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Only the first render decides whether the turn was already over.
   }, []);
-  if (!complete && fading) setFading(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- One timeout starts the fade of a finished plan.
+  if (!over && fading) setFading(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- One timeout starts the fade of a finished turn.
   useEffect(() => {
-    if (!complete || startedComplete || holding || open) return;
-    const timer = window.setTimeout(() => setFading(true), DONE_LINGER_MS);
+    if (!over || startedOver || holding || open) return;
+    // Without a step list there is no ending to read.
+    const timer = window.setTimeout(() => setFading(true), noPlan ? 0 : DONE_LINGER_MS);
     return () => window.clearTimeout(timer);
-  }, [complete, startedComplete, holding, open]);
+  }, [over, startedOver, holding, open, noPlan]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- One timeout hands over to the history summary once the fade ends.
   useEffect(() => {
     if (!fading) return;
@@ -215,13 +276,13 @@ export function TaskPlanCapsule({
     return () => window.clearTimeout(timer);
   }, [fading, onDismissed]);
 
-  const extras = (milestone: Milestone): ReactNode => {
-    const results = milestone.stepIds.flatMap((id) => {
+  const extras = (row: Milestone): ReactNode => {
+    const results = row.stepIds.flatMap((id) => {
       const result = approvalResults?.[id];
       return result ? [<Fragment key={id}>{result}</Fragment>] : [];
     });
     const card =
-      needStep !== undefined && milestone.stepIds.includes(needStep)
+      needStep !== undefined && row.stepIds.includes(needStep)
         ? (approval?.card ?? decision ?? null)
         : null;
     return card === null && results.length === 0 ? null : (
@@ -231,9 +292,9 @@ export function TaskPlanCapsule({
       </>
     );
   };
-  const barLabel = liveFallback
-    ? [title, pill].filter((part) => part !== null).join(" · ")
-    : [title, pill, `${finished}/${milestones.length}`].filter((part) => part !== null).join(" · ");
+  const barLabel = [title, pill, count].filter((part) => part !== null).join(" · ");
+  // Said aloud only when it matters, never on every step.
+  const announcement = pill ?? (over || failed || disconnected ? title : "");
 
   return (
     <section
@@ -244,8 +305,8 @@ export function TaskPlanCapsule({
       data-mode={mode}
       data-open={open}
       data-fallback={liveFallback || undefined}
-      data-visible={!(fading && complete)}
-      inert={fading && complete}
+      data-visible={!(fading && over)}
+      inert={fading && over}
       onPointerEnter={() => setHolding(true)}
       onPointerLeave={() => setHolding(false)}
       onFocus={() => setHolding(true)}
@@ -253,6 +314,9 @@ export function TaskPlanCapsule({
         if (!event.currentTarget.contains(event.relatedTarget)) setHolding(false);
       }}
     >
+      <span className="sr-only" role="status">
+        {announcement}
+      </span>
       <div className="plan-shadow" aria-hidden />
       <div className="plan-card">
         <span key={hintKey} className="plan-hint" data-hint={hintKey > 0} aria-hidden />
@@ -263,46 +327,20 @@ export function TaskPlanCapsule({
               className="plan-panel-body"
               role="region"
               inert={!open}
-              aria-label={liveFallback ? uiText("Live execution") : uiText("Task plan")}
+              aria-label={noPlan ? uiText("Execution details") : uiText("Task steps")}
             >
-              <div className="plan-panel-head">
-                {liveFallback ? (
-                  <>
-                    <strong>{uiText("Live execution")}</strong>
-                    <span className="plan-head-badge" data-tone="info">
-                      {uiText("No multi-stage plan")}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <strong>{uiText("Task plan")}</strong>
-                    <span className="plan-head-meta">
-                      {uiText("{done}/{total} stages", {
-                        done: finished,
-                        total: milestones.length,
-                      })}
-                    </span>
-                    <span className="plan-head-badge" data-tone="ok">
-                      {uiText("Click stage for details")}
-                    </span>
-                  </>
-                )}
-                <span className="plan-panel-spacer" />
-                <button type="button" className="plan-collapse-btn" onClick={() => setOpen(false)}>
-                  {uiText("Collapse")}
-                </button>
-                <kbd className="plan-esc-kbd">esc</kbd>
-              </div>
               <div ref={scrollRef} className="plan-panel-scroll">
                 <TaskPlanStages
-                  milestones={milestones}
+                  rows={rows}
                   currentIndex={currentIndex}
                   openId={openStage}
                   onToggle={(id) => setOpenStage(openStage === id ? null : id)}
                   extras={extras}
                   onOpenFile={onOpenFile}
                   label={uiText("Reported task steps")}
-                  liveFallback={liveFallback}
+                  ended={over}
+                  summaries={!noPlan}
+                  needLabel={needLabel}
                 />
               </div>
             </div>
@@ -316,12 +354,23 @@ export function TaskPlanCapsule({
               ref={barRef}
               type="button"
               className="plan-bar"
+              style={
+                barWidth ? ({ "--plan-bar-min": `${barWidth}px` } as CSSProperties) : undefined
+              }
               aria-expanded={open}
               aria-controls={panelId}
               aria-label={barLabel}
-              onClick={() => setOpen(!open)}
+              onClick={() => {
+                setOpen(!open);
+                // Opening during a wait lands on the step that is waiting, not one click short of it.
+                const waitingRow = open ? undefined : rows.find((row) => row.status === "need");
+                if (waitingRow) setOpenStage(waitingRow.id);
+              }}
             >
-              <Ring mode={mode} percent={complete ? 100 : percent} />
+              <Ring
+                mode={mode}
+                percent={progress.total ? (progress.completed / progress.total) * 100 : 0}
+              />
               <span className="plan-bar-ico" data-mode={mode} aria-hidden>
                 {mode === "done" ? (
                   <svg viewBox="0 0 16 16">
@@ -340,22 +389,18 @@ export function TaskPlanCapsule({
                 </span>
               </span>
               {pill === null ? null : (
-                <span className="plan-pill" data-tone={mode === "problem" ? "problem" : mode}>
+                <span className="plan-pill" data-tone={mode}>
                   {pill}
                 </span>
               )}
-              {liveFallback ? null : (
-                <>
-                  <span className="plan-segments" aria-hidden>
-                    {milestones.map((milestone) => (
-                      <i key={milestone.id} data-status={milestone.status} />
-                    ))}
-                  </span>
-                  <span className="plan-count">
-                    {complete ? milestones.length : finished}/{milestones.length}
-                  </span>
-                </>
+              {segments.length === 0 ? null : (
+                <span className="plan-segments" aria-hidden>
+                  {segments.map((milestone) => (
+                    <i key={milestone.id} data-status={milestone.status} />
+                  ))}
+                </span>
               )}
+              {count === null ? null : <span className="plan-count">{count}</span>}
               <ChevronUpIcon className="plan-chevron" aria-hidden />
             </button>
           }

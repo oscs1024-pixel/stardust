@@ -26,7 +26,7 @@ export function WorkdeskBotHeader({
 }: {
   readonly desk?: boolean;
   readonly bot: OrgBot;
-  /** The model the conversation runs on; the Bot's own when it has one. */
+  /** Current conversation model. Only fall back to the assistant preset when absent. */
   readonly model: string | null;
 }) {
   const [editing, setEditing] = useState(false);
@@ -37,15 +37,15 @@ export function WorkdeskBotHeader({
   const localBots = useOrcaBotStore((state) => state.bots);
   const updateLocalBot = useOrcaBotStore((state) => state.updateBot);
   const deleteLocalBot = useOrcaBotStore((state) => state.deleteBot);
-  const slug = desk ? null : (bot.modelSelection?.model ?? model);
+  const slug = desk ? null : (model ?? bot.modelSelection?.model ?? null);
   return (
     <div
       data-workdesk-bot-header={bot.id}
       className="flex min-w-0 flex-1 items-center gap-2 [-webkit-app-region:no-drag]"
     >
       <LiveAssistantAvatar bot={bot} size={24} />
-      <span className="min-w-0 truncate text-sm font-semibold text-foreground">{bot.name}</span>
-      <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+      <span className="min-w-0 max-w-[55%] shrink-0 truncate text-sm font-semibold text-foreground">{bot.name}</span>
+      <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
         {!desk ? (
           <button
             data-workdesk-open-tasks=""
@@ -58,7 +58,7 @@ export function WorkdeskBotHeader({
             {uiText("Tasks")}
           </button>
         ) : null}
-        {slug ? <span data-workdesk-bot-model="">{prettyModelSlug(slug)}</span> : null}
+        {slug ? <span className="truncate" data-workdesk-bot-model="">{prettyModelSlug(slug)}</span> : null}
         {slug ? <span aria-hidden>·</span> : null}
         <button
           type="button"

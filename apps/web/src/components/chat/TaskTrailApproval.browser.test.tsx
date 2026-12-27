@@ -396,3 +396,13 @@ it("one click approves only the displayed reads of this node, without a session 
     ["second", "accept"],
   ]);
 });
+it("reads the built-in choices in words when the provider names none", async () => {
+  using _locale = testUiLocale("zh-CN");
+  const { options: _, ...bare } = request();
+  await using screen = await render(<TaskTrailApproval input={input([bare])} />);
+  const labels = [...screen.container.querySelectorAll(".trail-approval-actions button")].map(
+    (button) => button.textContent ?? "",
+  );
+  expect(labels).toHaveLength(4);
+  for (const label of labels) expect(label).not.toMatch(/:eyI/);
+});

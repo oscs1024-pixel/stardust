@@ -4,6 +4,7 @@ import {
   deriveProviderSubagentStatus,
 } from "@t3tools/client-runtime/state/thread-execution";
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
+import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 export interface TaskProgressSnapshot {
   readonly planId?: string;
@@ -24,6 +25,21 @@ export interface TaskProgressSnapshot {
     | "incomplete"
     | "queued";
   readonly stale: boolean;
+}
+
+/**
+ * A run that finished while it still has work it waits on is not over: it wakes again. So is one
+ * whose own record still says waiting, whatever the thread's summary has moved on to.
+ */
+export function waitsOnBackgroundWork(
+  status: string | undefined,
+  shell: EnvironmentThreadShell | null,
+  runStatus?: string,
+): boolean {
+  return (
+    status === "completed" &&
+    (runStatus === "waiting" || backgroundWorkHoldsCompletion(shell?.pendingBackgroundTasks ?? []))
+  );
 }
 
 export function taskProgressSnapshot(
@@ -97,11 +113,17 @@ export function taskProgressSnapshot(
   else if (status === "cancelled" || status === "interrupted") state = "stopped";
   else if (shell?.hasPendingApprovals) state = "approval";
   else if (shell?.hasPendingUserInput) state = "input";
-  else if (shell?.blockedOnThreadWait || status === "waiting") state = "waiting";
+  else if (
+    shell?.blockedOnThreadWait ||
+    status === "waiting" ||
+    waitsOnBackgroundWork(status, shell, run?.status)
+  )
+    state = "waiting";
   else if (status === "queued" || status === "preparing" || status === "starting") state = "queued";
   else if (steps.length === 0) state = "empty";
-  else if (completed === steps.length) state = "complete";
+  // Every step can be ticked while the model is still writing; the turn is not over until it is.
   else if (status === "running") state = "running";
+  else if (completed === steps.length) state = "complete";
   else state = "incomplete";
   return {
     ...(plan ? { planId: plan.id } : {}),

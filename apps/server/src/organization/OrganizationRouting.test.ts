@@ -152,3 +152,21 @@ it("keeps independent review during cooldown, honors pinned routes and recovers 
   expect(assignmentModels("构建", pool, 101, sol, null, pin)).toBeNull();
   expect(assignmentModels("构建", pool, 120100, sol)?.reviewer).toEqual(pin);
 });
+
+it("uses Codex for a new article cover without changing ordinary visual routing or overriding pins", () => {
+  const title = "制作公众号封面和排版";
+  expect(assignmentModels(title, providers, 0, null)?.worker.instanceId).toBe("claudeAgent");
+  expect(assignmentModels(title, providers, 0, null, null, null, true)).toMatchObject({
+    worker: sol,
+    reviewer: { instanceId: "claudeAgent" },
+  });
+  expect(
+    assignmentModels(title, providers.slice(1), 0, null, null, null, true)?.worker.instanceId,
+  ).toBe("claudeAgent");
+  expect(assignmentModels(title, providers.slice(1), 0, null, sol, null, true)).toBeNull();
+  expect(assignmentModels(title, [], 0, null, null, null, true)).toBeNull();
+  expect(
+    assignmentModels(title, [provider("gemini", "gemini")], 0, null, null, null, true)?.worker
+      .instanceId,
+  ).toBe("gemini");
+});

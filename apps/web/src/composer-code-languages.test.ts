@@ -15,3 +15,7 @@ it("resolves hardware description language fences to their picker entries", () =
     ["verilog", "sv", "System-Verilog", "vhdl"].map((language) => codeLanguageEntry(language)?.id),
   ).toEqual(["verilog", "systemverilog", "systemverilog", "vhdl"]);
 });
+
+it.each(Object.getOwnPropertyNames(Object.prototype))("treats %s as unknown", (key) => {
+  expect(codeLanguageEntry(key)).toBeNull();
+});

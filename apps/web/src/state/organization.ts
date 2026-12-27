@@ -13,7 +13,7 @@ import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcSubscriptionAtomFamily,
 } from "@t3tools/client-runtime/state/runtime";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -42,6 +42,10 @@ export const organizationEnvironment = {
   dispatch: createEnvironmentRpcCommand(connectionAtomRuntime, {
     label: "environment-data:org:dispatch",
     tag: ORG_WS_METHODS.dispatch,
+  }),
+  resultCard: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:org:result-card",
+    tag: ORG_WS_METHODS.resultCard,
   }),
   answerDecision: createEnvironmentRpcCommand(connectionAtomRuntime, {
     label: "environment-data:org:answer-decision",
@@ -148,16 +152,18 @@ export function useOrgSnapshot(): OrgView {
   const live = useOrgLiveSnapshot((state) => state.snapshot);
   const error = useOrgLiveSnapshot((state) => state.error);
   const legacyBots = useOrcaBotStore((state) => state.bots);
-  if (override) return { snapshot: override, live: true, error: null };
-  if (live) return { snapshot: live, live: true, error: null };
-  return {
-    snapshot: {
-      ...emptyOrgSnapshot(),
-      bots: legacyBots.map((bot) => legacyBotToOrgBot(bot, bot.createdAt)),
-    },
-    live: false,
-    error,
-  };
+  return useMemo(() => {
+    if (override) return { snapshot: override, live: true, error: null };
+    if (live) return { snapshot: live, live: true, error: null };
+    return {
+      snapshot: {
+        ...emptyOrgSnapshot(),
+        bots: legacyBots.map((bot) => legacyBotToOrgBot(bot, bot.createdAt)),
+      },
+      live: false,
+      error,
+    };
+  }, [override, live, legacyBots, error]);
 }
 
 export type OrgCommandResult<A> =

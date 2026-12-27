@@ -1,6 +1,5 @@
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
 import type { TrailActivity } from "./taskTrailModel";
-import { trailFailureKind } from "./taskTrailFailures";
 
 export const MAX_MILESTONES = 6;
 
@@ -13,10 +12,6 @@ export interface Milestone {
   readonly stepIds: readonly string[];
   readonly completedSteps: number;
   readonly operations: readonly TrailActivity[];
-  /** Failures that cost something and were followed by a success of the same kind of work. */
-  readonly retries: number;
-  /** Failures that cost something and were never followed by a success. */
-  readonly unresolved: number;
 }
 
 /**
@@ -32,74 +27,53 @@ export function milestoneGroupSizes(total: number): number[] {
   return Array.from({ length: groups }, (_, index) => base + (index < extra ? 1 : 0));
 }
 
-function workKey(activity: TrailActivity): string {
-  const subject =
-    activity.path ??
-    activity.program ??
-    activity.command?.trim().split(/\s+/).slice(0, 2).join(" ") ??
-    activity.label;
-  return `${activity.kind}:${subject}`;
-}
-
-/**
- * A real failure (see `trailFailureKind`) counts as a retry when the same kind of work later
- * succeeded in the milestone, and as unresolved otherwise. Probes that found nothing count as
- * neither.
- */
-export function countRetries(operations: readonly TrailActivity[]) {
-  let retries = 0;
-  let unresolved = 0;
-  operations.forEach((activity, index) => {
-    if (trailFailureKind(activity) !== "failed") return;
-    const key = workKey(activity);
-    const recovered = operations
-      .slice(index + 1)
-      .some((later) => workKey(later) === key && later.status === "completed");
-    if (recovered) retries++;
-    else unresolved++;
-  });
-  return { retries, unresolved };
-}
-
 export interface MilestoneInput {
   readonly steps: readonly OrchestrationV2PlanStep[];
   readonly activities: Readonly<Record<string, readonly TrailActivity[]>>;
   /** The step that is waiting on the user, when there is one. */
   readonly waitingStepId?: string | undefined;
+  /** The step the run broke on, when it failed. A single failed command is not that. */
+  readonly failedStepId?: string | undefined;
+  /** False once the turn is over (or unreachable): nothing is in progress any more. */
+  readonly live?: boolean;
+  /** One entry per step for the list; otherwise at most six, for the bar's segments. */
+  readonly perStep?: boolean;
 }
 
 export function deriveMilestones({
   steps,
   activities,
   waitingStepId,
+  failedStepId,
+  live = true,
+  perStep = false,
 }: MilestoneInput): Milestone[] {
   let offset = 0;
-  return milestoneGroupSizes(steps.length).map((size, index) => {
+  const sizes = perStep ? steps.map(() => 1) : milestoneGroupSizes(steps.length);
+  return sizes.map((size, index) => {
     const group = steps.slice(offset, offset + size);
     offset += size;
     const completedSteps = group.filter((step) => step.status === "completed").length;
     const operations = group.flatMap((step) => activities[step.id] ?? []);
-    const { retries, unresolved } = countRetries(operations);
-    const finished = completedSteps === group.length;
-    const status: MilestoneStatus = finished
-      ? "done"
-      : group.some((step) => step.id === waitingStepId)
-        ? "need"
-        : unresolved > 0
-          ? "problem"
-          : group.some((step) => step.status === "running") || completedSteps > 0
-            ? "run"
-            : "todo";
+    const status: MilestoneStatus =
+      completedSteps === group.length
+        ? "done"
+        : group.some((step) => step.id === waitingStepId)
+          ? "need"
+          : group.some((step) => step.id === failedStepId)
+            ? "problem"
+            : live && (group.some((step) => step.status === "running") || completedSteps > 0)
+              ? "run"
+              : "todo";
     const lead = group.find((step) => step.status !== "completed") ?? group.at(-1)!;
     return {
-      id: `milestone-${index}`,
+      // Rows follow their step, so adding or merging steps moves nothing else.
+      id: perStep ? lead.id : `milestone-${index}`,
       name: lead.text,
       status,
       stepIds: group.map((step) => step.id),
       completedSteps,
       operations,
-      retries,
-      unresolved,
     };
   });
 }
@@ -126,19 +100,15 @@ export function currentMilestoneIndex(milestones: readonly Milestone[]): number 
 
 export type CapsuleMode = "idle" | "run" | "need" | "problem" | "done";
 
-/** Priority is fixed: waiting on you, then trouble, then work in flight. */
-export function capsuleMode(
-  milestones: readonly Milestone[],
-  options: {
-    readonly waiting: boolean;
-    readonly complete: boolean;
-    readonly failed?: boolean;
-  },
-): CapsuleMode {
+/** Only two things take a loud colour: waiting on you, and a turn that really failed. */
+export function capsuleMode(options: {
+  readonly waiting: boolean;
+  readonly complete: boolean;
+  readonly failed: boolean;
+  readonly working: boolean;
+}): CapsuleMode {
   if (options.waiting) return "need";
-  if (options.complete && milestones.length > 0) return "done";
-  if (options.failed || milestones.some((milestone) => milestone.status === "problem")) {
-    return "problem";
-  }
-  return milestones.some((milestone) => milestone.status === "run") ? "run" : "idle";
+  if (options.failed) return "problem";
+  if (options.complete) return "done";
+  return options.working ? "run" : "idle";
 }

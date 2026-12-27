@@ -100,6 +100,12 @@ export function ChatCanvas({
       const width = docked ? settledDeskWidth(element, canvasBounds.width) : element.clientWidth;
       const findBarBounds = findBar?.getBoundingClientRect();
       const styles = getComputedStyle(probe);
+      // Hiding the scrollbar under the inspector changes the gutter a frame later.
+      // This correction belongs to the scrollport alone, never the whole transcript.
+      const timelineGutter = timelineElement
+        ? (timelineElement.offsetWidth - timelineElement.clientWidth) / 2
+        : 0;
+      timelineElement?.style.setProperty("--chat-timeline-gutter", `${timelineGutter}px`);
       publishMeasurements({
         findBar:
           detailsCardTopInset > 0
@@ -117,9 +123,7 @@ export function ChatCanvas({
         maxHtmlPreviewWidth: Number.parseFloat(getComputedStyle(htmlPreviewProbe).width),
         minChatWidth: Number.parseFloat(styles.minWidth),
         composerHeight: composerOverlayElement?.getBoundingClientRect().height ?? 0,
-        timelineGutter: timelineElement
-          ? (timelineElement.offsetWidth - timelineElement.clientWidth) / 2
-          : 0,
+        timelineGutter,
       });
     };
     measure();
@@ -127,7 +131,15 @@ export function ChatCanvas({
     if (findBar) observed.push(findBar);
     if (composerOverlayElement) observed.push(composerOverlayElement);
     if (timelineElement) observed.push(timelineElement);
-    return observeResize(observed, measure);
+    const stop = observeResize(observed, measure);
+    if (!docked) return stop;
+    // On a window resize the desk breakpoint can change before ResizeObserver
+    // runs. Publish its new inset before the timeline measures wrapped rows.
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      stop();
+    };
   }, [publishMeasurements, composerOverlayElement, timelineElement, detailsCardTopInset, docked]);
   const detailsCardInlineOpen = useRightPanelStore((state) =>
     threadRef === null || detailsCardSuppressed
@@ -168,6 +180,65 @@ export function ChatCanvas({
     measureDetailsCard,
   ]);
   const { layout } = context;
+  const lastLane = useRef<{
+    width: number;
+    centerFromRight: number;
+    sidebar: string | undefined;
+    thread: string | undefined;
+  } | null>(null);
+  const slides = useRef<{ delta: number; animations: Animation[] } | null>(null);
+  const width = measurements.width;
+  const centerFromRight = (width - layout.chat.insetStart + layout.chat.insetEnd) / 2;
+  const thread = threadRef?.threadId;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- move the painted lanes only, leaving scroll and editor geometry at the final width
+  useLayoutEffect(() => {
+    const canvas = elementRef.current;
+    const shell = canvas?.closest<HTMLElement>("[data-panel-animations]");
+    const previous = lastLane.current;
+    const sidebar = shell?.dataset.sidebarState;
+    lastLane.current = { width, centerFromRight, sidebar, thread };
+    const running = slides.current;
+    slides.current = null;
+    const progress = running?.animations[0]?.effect?.getComputedTiming().progress;
+    const remainder = progress == null || !running ? 0 : (1 - progress) * running.delta;
+    for (const animation of running?.animations ?? []) animation.cancel();
+    if (
+      !canvas ||
+      !shell ||
+      !previous?.width ||
+      !width ||
+      previous.thread !== thread ||
+      !docked ||
+      shell.dataset.panelAnimations !== "true" ||
+      shell.hasAttribute("data-sidebar-drag-state") ||
+      !canvas.closest("[data-desk-window]") ||
+      (previous.sidebar === sidebar && previous.width !== width) ||
+      !window.matchMedia("(min-width: 48rem) and (prefers-reduced-motion: no-preference)").matches
+    )
+      return;
+    const delta = centerFromRight - previous.centerFromRight + remainder;
+    if (Math.abs(delta) < 0.5) return;
+    const duration = Number.parseFloat(shell.style.getPropertyValue("--panel-animation-duration"));
+    if (!(duration > 0)) return;
+    const animations: Animation[] = [];
+    for (const lane of canvas.querySelectorAll<HTMLElement>(
+      ".messages-timeline-scroll, .chat-composer-lane, .chat-scroll-to-bottom, .chat-banner-lane",
+    )) {
+      if (lane.closest("[data-chat-canvas]") !== canvas) continue;
+      animations.push(
+        lane.animate([{ translate: `${delta}px 0` }, { translate: "0px 0" }], {
+          duration,
+          easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+        }),
+      );
+    }
+    const first = animations[0];
+    if (!first) return;
+    slides.current = { delta, animations };
+    first.onfinish = () => {
+      if (slides.current?.animations === animations) slides.current = null;
+    };
+  }, [width, centerFromRight, thread, docked]);
   const htmlPreviewLane =
     layout.htmlPreview.width > layout.chat.width
       ? {
@@ -185,7 +256,8 @@ export function ChatCanvas({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         style={
           {
-            "--chat-timeline-gutter": `${measurements.timelineGutter}px`,
+            // Lite glass fades the timeline out above whatever the composer overlay takes.
+            "--chat-composer-height": `${measurements.composerHeight}px`,
             "--chat-lane-inset-start": `${layout.chat.insetStart}px`,
             "--chat-lane-inset-end": `${layout.chat.insetEnd}px`,
             ...(model.bannerMaxWidth === null

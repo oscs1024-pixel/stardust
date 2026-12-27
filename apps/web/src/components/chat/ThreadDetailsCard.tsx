@@ -1,6 +1,8 @@
+import { detailsVisible, detailsPresent } from "~/lib/documentSurface";
 import { useGT } from "gt-react";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import {
+  useCallback,
   useLayoutEffect,
   useState,
   type MouseEventHandler,
@@ -51,6 +53,17 @@ export function ThreadDetailsCard({
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "popover"),
   );
   const { active: animated, durationMs } = usePanelAnimationSettings();
+  const markDetails = useCallback((node: HTMLElement | null) => {
+    const canvas = node?.parentElement;
+    const clear = detailsPresent(canvas);
+    const clearCanvas = inlineOpen && detailsVisible(canvas);
+    const clearColumn = inlineOpen && detailsVisible(canvas?.closest("[data-chat-column]"));
+    return () => {
+      clear?.();
+      if (clearCanvas) clearCanvas();
+      if (clearColumn) clearColumn();
+    };
+  }, [inlineOpen]);
   const inlinePresence = usePanelPresence(
     Boolean(placement) && inlineOpen,
     null,
@@ -160,6 +173,7 @@ export function ThreadDetailsCard({
       {placement && inlinePresence.present ? (
         <aside
           {...detailsArea}
+          ref={markDetails}
           data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
           className={cn(
             "absolute z-20",

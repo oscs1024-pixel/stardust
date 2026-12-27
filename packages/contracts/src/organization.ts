@@ -84,12 +84,100 @@ export type OrgAssignment = typeof OrgAssignment.Type;
 
 // Versioned link. A later amendment never satisfies the original prerequisite.
 const OrgDependency = Schema.Struct({ itemId: Id, expectedThreadId: Id });
+/** Only the authenticated client supplies the brief. Never decoded from a round report. */
+export const OrgArticleBrief = Schema.Struct({
+  title: Id,
+  body: Text,
+  titleBox: Schema.optionalKey(
+    Schema.Struct({
+      coverSha256: Id,
+      x: Schema.Int,
+      y: Schema.Int,
+      width: Schema.Int,
+      height: Schema.Int,
+    }),
+  ),
+});
+export type OrgArticleBrief = typeof OrgArticleBrief.Type;
+export const OrgCardCheck = Schema.Struct({
+  name: Schema.Literals(["文件都在", "标题在", "图和来源在", "正文没改", "小图不缺字"]),
+  status: Schema.Literals(["pass", "fail", "unchecked"]),
+  evidence: Schema.String,
+  hash: Schema.String,
+});
+export type OrgCardCheck = typeof OrgCardCheck.Type;
+export const OrgCardReceipt = Schema.Struct({
+  layoutVersion: Schema.optionalKey(Schema.String),
+  sourceSha256: Schema.optionalKey(Schema.String),
+  sourceChanged: Schema.optionalKey(Schema.Boolean),
+  currentSourceSha256: Schema.optionalKey(Id),
+  hash: Schema.String,
+  revision: Schema.String,
+  files: Schema.Array(Schema.Struct({ name: Schema.String, sha256: Schema.String })),
+  checks: Schema.Array(OrgCardCheck),
+  unchecked: Schema.Array(Schema.String),
+  differences: Schema.Array(
+    Schema.Struct({ at: Schema.Int, removed: Schema.Int, added: Schema.Int }),
+  ),
+});
+export type OrgCardReceipt = typeof OrgCardReceipt.Type;
+export const OrgResultCard = Schema.Struct({
+  itemId: Id,
+  version: Schema.Int,
+  sequence: Schema.Int,
+  status: Schema.Literals([
+    "working",
+    "failed",
+    "unchecked",
+    "ready",
+    "stale",
+    "adopted",
+    "undone",
+    "blocked",
+  ]),
+  adoptedHash: Schema.NullOr(Schema.String),
+  versions: Schema.Array(
+    Schema.Struct({ version: Schema.Int, hash: Schema.String, reviewed: Schema.Boolean }),
+  ),
+  receipt: Schema.NullOr(OrgCardReceipt),
+  copy: Schema.optionalKey(
+    Schema.Struct({ html: Schema.String, plainText: Schema.String, layoutVersion: Schema.String }),
+  ),
+  preview: Schema.optionalKey(
+    Schema.Struct({
+      title: Schema.String,
+      body: Schema.String,
+      layout: Schema.Array(
+        Schema.Struct({
+          kind: Schema.Literals(["open", "close", "text", "image", "break"]),
+          value: Schema.String,
+        }),
+      ),
+      images: Schema.Array(Schema.Struct({ name: Schema.String, pngBase64: Schema.String })),
+    }),
+  ),
+});
+export type OrgResultCard = typeof OrgResultCard.Type;
+export const OrgResultCardInput = Schema.Struct({
+  itemId: Id,
+  action: Schema.Literals(["get", "recheck", "adopt", "undo", "revise", "redoOriginal", "select"]),
+  sequence: Schema.optionalKey(Schema.Int),
+  hash: Schema.optionalKey(Id),
+  currentSourceSha256: Schema.optionalKey(Id),
+  version: Schema.optionalKey(Schema.Int),
+  text: Schema.optionalKey(ShortText),
+  preview: Schema.optionalKey(Schema.Boolean),
+});
+export type OrgResultCardInput = typeof OrgResultCardInput.Type;
+
 export const OrgWorkItem = Schema.Struct({
+  resultVersion: Schema.optionalKey(Schema.Int),
   dependsOn: Schema.optionalKey(OrgDependency),
   awaitingPredecessor: Schema.optionalKey(Schema.Boolean),
   acceptedSummary: Schema.optionalKey(ShortText),
   /** One stable item. Each change gets a new execution thread and a new review. */
   originThreadId: Schema.optionalKey(Id),
+  originRunId: Schema.optionalKey(Id),
   dispatchKey: Schema.optionalKey(Id),
   priorVersions: Schema.optionalKey(
     Schema.Array(
@@ -323,6 +411,7 @@ export function orgNeedsAcceptance(goal: string, acceptance?: string | null) {
   );
 }
 export const OrgDispatchInput = Schema.Struct({
+  article: Schema.optionalKey(OrgArticleBrief),
   confirmedSensitive: Schema.optionalKey(Schema.Boolean),
   dependsOn: Schema.optionalKey(OrgDependency),
   /** Echo the preview to prevent changing a confirmed route at dispatch. */
@@ -404,6 +493,7 @@ export const ORG_WS_METHODS = {
   subscribe: "org.subscribe",
   previewAssignment: "org.previewAssignment",
   dispatch: "org.dispatch",
+  resultCard: "org.resultCard",
   answerDecision: "org.answerDecision",
   deleteBot: "org.deleteBot",
   upsertBot: "org.upsertBot",

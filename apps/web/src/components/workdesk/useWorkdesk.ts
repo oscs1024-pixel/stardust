@@ -53,12 +53,12 @@ import { useRightPanelStore } from "../../rightPanelStore";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
 import { projectInbox, type DeskEntry } from "./workdeskInbox";
 import { openChiefDesk, routeHasComposer } from "./workdeskActions";
-import { buildWorkRows, workdeskAttentionInput, type WorkRow } from "./workdeskLogic";
+import { buildWorkRows, inWorkWindow, workdeskAttentionInput, type WorkRow } from "./workdeskLogic";
 import { isDutyTask } from "./workdeskTeamLogic";
 import { activeDeferrals, useWorkdeskStore, type WorkRef } from "./workdeskStore";
 
 /** The work rows every workbench surface reads, from the same threads and org snapshot. */
-export function useWorkdeskRows(attention = false): {
+export function useWorkdeskRows(attention = false, includeHistory = false): {
   readonly rows: WorkRow<EnvironmentThreadShell>[];
   readonly nowMs: number;
   readonly snapshot: ReturnType<typeof useOrgSnapshot>["snapshot"];
@@ -69,10 +69,16 @@ export function useWorkdeskRows(attention = false): {
   const snoozeWakeClock = useSnoozeWakeClock(attention ? threads : []);
   const nowMs = Math.max(Date.parse(`${nowMinute}:00Z`), snoozeWakeClock);
   const { snapshot } = useOrgSnapshot();
-  const input = attention
-    ? workdeskAttentionInput(threads, snapshot, nowMs)
-    : { threads, snapshot };
-  return { rows: buildWorkRows({ ...input, localVisits, nowMs }), nowMs, snapshot: input.snapshot };
+  return useMemo(() => {
+    const input = attention
+      ? workdeskAttentionInput(threads, snapshot, nowMs)
+      : { threads, snapshot };
+    return {
+      rows: buildWorkRows({ ...input, localVisits, nowMs, includeHistory }),
+      nowMs,
+      snapshot: input.snapshot,
+    };
+  }, [attention, threads, snapshot, nowMs, localVisits, includeHistory]);
 }
 
 /** Project titles by `environmentId:projectId`. */
@@ -480,7 +486,20 @@ export function legacyBotOf(orgBot: OrgBot, local: readonly OrcaBot[]): OrcaBot 
 
 /** Derived from the same live stores in every surface. No copied counts or stale handlers. */
 export function useDeskInbox() {
-  const { rows, nowMs, snapshot } = useWorkdeskRows(true);
+  return useInboxFromRows(useWorkdeskRows(true));
+}
+
+export function useSidebarInbox() {
+  const history = useWorkdeskRows(true, true);
+  const rows = useMemo(
+    () => history.rows.filter((row) => inWorkWindow(row, history.nowMs)),
+    [history],
+  );
+  const inbox = useInboxFromRows({ ...history, rows });
+  return { inbox, rows: history.rows };
+}
+
+function useInboxFromRows({ rows, nowMs, snapshot }: ReturnType<typeof useWorkdeskRows>) {
   const owners = useBotThreadOwners();
   const answered = useWorkdeskStore((state) => state.answeredSignalIds);
   const skipped = Object.keys(

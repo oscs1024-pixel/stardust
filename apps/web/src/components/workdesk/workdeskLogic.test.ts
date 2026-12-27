@@ -13,6 +13,7 @@ import {
   buildSignals,
   isStale,
   buildWorkRows,
+  inWorkWindow,
   findRowForThread,
   groupRowsByProject,
   isUnfinished,
@@ -60,6 +61,26 @@ const run = (status: NonNullable<WorkThread["latestRun"]>["status"], completedAt
   ({ status, completedAt: new Date(completedAt).toISOString() }) as WorkThread["latestRun"];
 
 describe("buildWorkRows", () => {
+  it("shares history with the inbox without reviving old quiet threads", () => {
+    const old = new Date(NOW - 15 * 86400000).toISOString();
+    const input = {
+      threads: [
+        thread("old", { createdAt: old, updatedAt: old, settledAt: old, settledOverride: "settled" }),
+        thread("pinned", { createdAt: old, updatedAt: old, pinnedAt: old, settledOverride: "settled" }),
+        thread("waiting", { createdAt: old, updatedAt: old, hasPendingUserInput: true }),
+        thread("recent"),
+      ],
+      snapshot: emptyOrgSnapshot(),
+      localVisits: {},
+      nowMs: NOW,
+    };
+    const history = buildWorkRows({ ...input, includeHistory: true });
+    const inbox = history.filter((row) => inWorkWindow(row, NOW));
+    expect(inbox).toEqual(buildWorkRows(input));
+    expect(history).toHaveLength(4);
+    expect(inbox.map((row) => row.thread.id).sort()).toEqual(["pinned", "recent", "waiting"]);
+  });
+
   it("folds subagent and delegated children under their parent", () => {
     const rows = buildWorkRows({
       threads: [

@@ -1,9 +1,11 @@
-import type { OrgDecision, OrgSnapshot } from "@t3tools/contracts";
+import type { OrgDecision, OrgSnapshot, OrgWorkItem } from "@t3tools/contracts";
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 import { LiveAssistantAvatar } from "../workdesk/AssistantAvatar";
 import { cn } from "../../lib/utils";
 import { decisionMeta, type PillTone } from "./orgLogic";
+import { resultItemForDecision } from "./resultCard/resultCardModel";
+import { useShowResult } from "./resultCard/ResultDecisionStub";
 
 /**
  * Small shared pieces of the organization pages. They sit on the app's own tokens
@@ -127,6 +129,7 @@ export function DecisionCard({
   const impact = decision.options.find((option) => option.impact)?.impact ?? null;
   const hot = decision.kind === "decision";
   const answered = decision.status !== "open";
+  const resultItem = resultItemForDecision(decision, snapshot);
 
   return (
     <div
@@ -186,6 +189,10 @@ export function DecisionCard({
             : decision.answer?.text
               ? `：${decision.answer.text}`
               : ""}
+        </div>
+      ) : resultItem ? (
+        <div className="mt-2">
+          <ShowResultButton item={resultItem} />
         </div>
       ) : writing ? (
         <form
@@ -260,5 +267,13 @@ export function DecisionCard({
         </div>
       )}
     </div>
+  );
+}
+
+function ShowResultButton({ item }: { readonly item: OrgWorkItem }) {
+  return (
+    <OrgButton tone="neutral" onClick={useShowResult(item)}>
+      看结果
+    </OrgButton>
   );
 }

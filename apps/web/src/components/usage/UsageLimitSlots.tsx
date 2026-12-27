@@ -1,3 +1,4 @@
+import { uiText as brandText } from "~/i18n";
 import { observeResize } from "~/lib/observeResize";
 import { useState, useRef, useLayoutEffect } from "react";
 import * as Schema from "effect/Schema";
@@ -196,7 +197,7 @@ function LimitSlot({
               <circle cx="101" cy="49" r="4" className="usage-compass-node-a" />
               <circle cx="40" cy="24" r="3.5" className="usage-compass-node-b" />
             </svg>
-            <b>Stardust</b>
+            <b>{brandText("Stardust")}</b>
           </span>
           <span className="usage-slot-caption">
             <strong>{text("Room for one more model")}</strong>

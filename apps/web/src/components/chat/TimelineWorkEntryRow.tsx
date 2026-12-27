@@ -277,8 +277,9 @@ export function ViewedImagesTimelineRow({
   if (!threadRef) return null;
   return (
     <div className="flex flex-wrap items-start gap-2 px-0.5" data-image-gallery>
-      {row.images.map(({ path, pending }) => {
+      {row.images.map(({ path, pending, historyId }) => {
         const image = resolveViewedImageAsset(path, {
+          historyId,
           threadId: threadRef.threadId,
           workspaceRoot,
         });
@@ -527,6 +528,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const viewedImage =
     viewedImagePath && threadRef
       ? resolveViewedImageAsset(viewedImagePath, {
+          historyId: "tool:" + workEntry.id,
           threadId: threadRef.threadId,
           workspaceRoot,
         })

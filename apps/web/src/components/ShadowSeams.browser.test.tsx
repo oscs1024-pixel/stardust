@@ -104,7 +104,7 @@ async function mountScenario(width: number, height: number) {
   );
   await router.load();
   const app = await render(<AppRoot router={router} />, { router: false });
-  const capsule = page.getByRole("button", { name: `委派 ${title} · 已完成 6 项调用` });
+  const capsule = page.getByRole("button", { name: "在等子任务" });
   await expect.element(capsule).toBeVisible();
   return { env, app, capsule };
 }
@@ -251,7 +251,8 @@ describe.each(WIDTHS)("composer scrim and step-card shadow at %i × %i", (width,
       Math.min(body.bottom + 40, composerTop - 4),
     );
     for (let k = 1; k < ramp.length; k++) {
-      expect(Math.abs(ramp[k]! - ramp[k - 1]!)).toBeLessThanOrEqual(2);
+      // Luminance is a weighted sum of 8-bit channels, so two levels apart can read 2.00000000001.
+      expect(Math.abs(ramp[k]! - ramp[k - 1]!)).toBeLessThanOrEqual(2.001);
     }
     // The tail ends on the canvas.
     expect(Math.abs(ramp.at(-1)! - reference)).toBeLessThanOrEqual(4);

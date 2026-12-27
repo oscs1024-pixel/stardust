@@ -432,6 +432,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("colors borders interface")],
   },
   {
+    id: "setting-glass-effect",
+    title: "Glass effect",
+    to: "/settings/appearance",
+    searchTerms: ["translucent see-through wallpaper vibrancy 玻璃效果 毛玻璃 透明 壁纸"],
+    desktopOnly: true,
+    macOnly: true,
+  },
+  {
     // Prefixed because the slider control already owns the `glass-opacity` id.
     id: "setting-glass-opacity",
     title: msg("Glass opacity"),

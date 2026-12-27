@@ -194,17 +194,6 @@ export function quotaShownIds(
     followedId: followed.id,
   };
 }
-/** A missing reading must not turn a different pinned login into the apparent current one. */
-export function workdeskQuotaAccounts(
-  sorted: readonly QuotaAccount[],
-  followedId: string | null,
-  followingSelection: boolean,
-): readonly QuotaAccount[] {
-  if (!followingSelection) return sorted.slice(0, 1);
-  const account = sorted.find((entry) => entry.id === followedId);
-  return account ? [account] : sorted.slice(0, 1);
-}
-
 /** Instance IDs are local to an environment. Guessing across two machines can report another login. */
 export function quotaInstanceEnvironment(
   accounts: readonly QuotaAccount[],
@@ -314,11 +303,98 @@ export function sortQuotaAccounts(
     .map(({ account }) => account);
 }
 
+/** Amber at 20% left or less: below that the reading is something to act on. */
+export const QUOTA_LOW_PERCENT = 20;
+export const isQuotaLow = (remaining: number | null): boolean =>
+  remaining !== null && remaining <= QUOTA_LOW_PERCENT;
+
+/** Three rings with numbers fill the 192px capsule; further pins stay in the panel. */
+export const QUOTA_CAPSULE_MAX = 3;
+export type QuotaCapsuleLayout = "solo" | "duo" | "num";
+export const quotaCapsuleLayout = (count: number): QuotaCapsuleLayout =>
+  count === 1 ? "solo" : count === 2 ? "duo" : "num";
+
+export interface QuotaCapsuleReading {
+  readonly remaining: number | null;
+  readonly state: ReturnType<typeof quotaState>["state"];
+  readonly low: boolean;
+  /** Set when nothing is left: when it comes back. */
+  readonly recoversAt: string | null;
+}
+
+export function quotaCapsuleReading(
+  account: QuotaAccount,
+  window: ServerProviderUsageWindow | null,
+  now: number,
+  keepAfterReset = false,
+): QuotaCapsuleReading {
+  const { remaining, state } = quotaState(account, window, now);
+  // A window past its reset has no number until the next probe, except in the classic header,
+  // which keeps showing the last reading, greyed.
+  const value = state === "reset" && !keepAfterReset ? null : remaining;
+  return {
+    remaining: value,
+    state,
+    low: state === "current" && isQuotaLow(value),
+    recoversAt:
+      state !== "reset" && value !== null && value <= 0 ? (window?.resetsAt ?? null) : null,
+  };
+}
+
+/** The 5-hour and the weekly window, in that order; either may be missing. */
+export function quotaCapsuleWindows(account: QuotaAccount) {
+  if (account.limits?.unavailable?.reason === "unsupported") return [];
+  const windows = account.limits?.windows ?? [];
+  return (["session", "weekly"] as const).flatMap((kind) => {
+    const window = windows.find((w) => w.kind === kind);
+    return window ? [{ kind, window }] : [];
+  });
+}
+
 /**
- * The workbench capsule turns amber only when an account is nearly out: 10% left or less. The
- * ring is grey until then, so amber keeps meaning "this needs you" (DESIGN.md 颜色). The older
- * header capsule keeps its 20%.
+ * The one number a three-account capsule has room for: the account's chosen window, unless
+ * another of its windows is used up, because then the account cannot be used at all.
  */
-export const QUOTA_LOW_PERCENT = { header: 20, workdesk: 10 } as const;
-export const isQuotaLow = (remaining: number | null, workdesk: boolean): boolean =>
-  remaining !== null && remaining <= QUOTA_LOW_PERCENT[workdesk ? "workdesk" : "header"];
+export function quotaCapsuleHeadline(
+  account: QuotaAccount,
+  preferences: QuotaPreferences,
+  now: number,
+  keepAfterReset = false,
+): QuotaCapsuleReading {
+  const chosen = quotaCapsuleReading(
+    account,
+    quotaWindow(account, preferences),
+    now,
+    keepAfterReset,
+  );
+  const usedUp = quotaCapsuleWindows(account)
+    .map(({ window }) => quotaCapsuleReading(account, window, now))
+    .filter((reading) => reading.state === "current" && reading.recoversAt !== null)
+    .toSorted((a, b) => Date.parse(b.recoversAt!) - Date.parse(a.recoversAt!));
+  return usedUp[0] ?? chosen;
+}
+
+/**
+ * A number on the ring, only while two logins of one brand are shown side by side. It is the
+ * number in the login's name when those differ, else its place among that brand's logins.
+ */
+export function quotaCapsuleBadges(
+  shown: readonly QuotaAccount[],
+  accounts: readonly QuotaAccount[],
+): ReadonlyMap<string, number> {
+  const badges = new Map<string, number>();
+  for (const driver of new Set(shown.map((account) => account.driver))) {
+    const twins = shown.filter((account) => account.driver === driver);
+    if (twins.length < 2) continue;
+    const named = twins.map((account) => Number(/([1-9])\s*\u53f7?$/.exec(account.title)?.[1]));
+    const useNames = named.every(Number.isInteger) && new Set(named).size === twins.length;
+    const all = accounts.filter((account) => account.driver === driver);
+    twins.forEach((account, index) => {
+      badges.set(
+        account.id,
+        useNames ? named[index]! : all.findIndex((entry) => entry.id === account.id) + 1,
+      );
+    });
+  }
+  return badges;
+}

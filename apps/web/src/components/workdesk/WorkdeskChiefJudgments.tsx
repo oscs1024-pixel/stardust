@@ -11,6 +11,9 @@ import { disclosureProps } from "../sidebar/WorkbenchDisclosure";
 import { focusComposerSoon, openChiefDesk } from "./workdeskActions";
 import { DecisionSheet } from "./WorkdeskSignalStrip";
 import { JudgmentCard } from "./JudgmentCard";
+import { useParams } from "@tanstack/react-router";
+import { threadResultItems } from "../organization/resultCard/resultCardModel";
+import { revealResultCard } from "../organization/resultCard/resultCardStore";
 import { useDeskInbox, useOpenWorkThread } from "./useWorkdesk";
 import { useWorkdeskStore } from "./workdeskStore";
 
@@ -32,6 +35,15 @@ export function chiefJudgmentQueue(
 
 const judgmentItemId = (entry: InboxAction) =>
   entry.itemId ?? entry.row?.item?.id ?? entry.signal?.decision?.workItemId;
+
+/** Tasks whose result card is in this conversation: asked there, never a second time below. */
+function useCardedItemIds(): ReadonlySet<string> {
+  const { snapshot } = useOrgSnapshot();
+  const threadId = useParams({ strict: false, select: (params) => params.threadId });
+  return new Set(
+    threadId ? threadResultItems(snapshot, threadId).map((item) => item.id) : [],
+  );
+}
 
 /** The tasks the cards already speak for: their receipt rows would say the same thing twice. */
 export function useChiefJudgedItemIds(questionThreadKey: string | null): ReadonlySet<string> {
@@ -57,8 +69,21 @@ export function WorkdeskChiefJudgments({
   const [handledCount, setHandledCount] = useState(0);
   // Set while the user steps through the stack: the next card takes over at once.
   const [steppedTo, setSteppedTo] = useState<string | null>(null);
+  const carded = useCardedItemIds();
   const suggestion = suggestions.find((e) => e.id === target?.id);
-  const queue = suggestion ? [suggestion] : chiefJudgmentQueue(actions, questionThreadKey);
+  const queue = (
+    suggestion ? [suggestion] : chiefJudgmentQueue(actions, questionThreadKey)
+  ).filter((e) => !carded.has(judgmentItemId(e) ?? ""));
+  // Asked for from the sidebar: the question is on the task's own card, so go there.
+  const targetEntry = target ? actions.find((e) => e.id === target.id) : undefined;
+  const cardTarget = targetEntry ? (judgmentItemId(targetEntry) ?? "") : "";
+  const goToCard = carded.has(cardTarget) ? cardTarget : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands the sidebar's request to the card that owns the question
+  useEffect(() => {
+    if (!goToCard) return;
+    revealResultCard(goToCard);
+    useWorkdeskStore.getState().setChiefJudgmentTarget(null);
+  }, [goToCard]);
   const targetIndex = target ? queue.findIndex((entry) => entry.id === target.id) : -1;
   const index = Math.max(0, targetIndex);
   const live = queue[index];

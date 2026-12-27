@@ -213,6 +213,7 @@ import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
   authoredImageSizeStyle,
   ChatMarkdownAssetImage,
+  ImageMessageContext,
   ChatMarkdownImage,
   ChatMarkdownImageFallback,
   ChatMarkdownVideo,
@@ -2144,18 +2145,20 @@ function ChatMarkdown({
         );
       }}
     >
-      <ChatMarkdownRendererContext value={componentState}>
-        {blocks.map((source, index) => (
-          <MarkdownSource
-            // oxlint-disable-next-line react/no-array-index-key -- streamed blocks only change at the end
-            key={index}
-            text={source}
-            markdown={markdown}
-            // Every block before the last is finished, so its parse can be reused.
-            cache={!props.isStreaming || index < blocks.length - 1}
-          />
-        ))}
-      </ChatMarkdownRendererContext>
+      <ImageMessageContext value={streamingId}>
+        <ChatMarkdownRendererContext value={componentState}>
+          {blocks.map((source, index) => (
+            <MarkdownSource
+              // oxlint-disable-next-line react/no-array-index-key -- streamed blocks only change at the end
+              key={index}
+              text={source}
+              markdown={markdown}
+              // Every block before the last is finished, so its parse can be reused.
+              cache={!props.isStreaming || index < blocks.length - 1}
+            />
+          ))}
+        </ChatMarkdownRendererContext>
+      </ImageMessageContext>
       {localMediaPreview ? (
         <ExpandedImageDialog preview={localMediaPreview} onClose={closeLocalMediaPreview} />
       ) : null}

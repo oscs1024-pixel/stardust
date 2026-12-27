@@ -1,5 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { NodeId, ProviderDriverKind, TurnItemId } from "@t3tools/contracts";
+import { NodeId, PlanId, ProviderDriverKind, TurnItemId } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
@@ -7,6 +7,8 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import { AppRoot } from "~/AppRoot";
+import { sampleOrgSnapshot } from "./organization/orgFixtures";
+import { useOrgSnapshotOverride } from "~/state/organization";
 import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { refreshTheme } from "~/hooks/useTheme";
@@ -103,7 +105,7 @@ it.each([
   await router.load();
   await using app = await render(<AppRoot router={router} />, { router: false });
   const waiting = page.getByText(`等待中 · ${title}`, { exact: true });
-  const capsule = page.getByRole("button", { name: `委派 ${title} · 已完成 6 项调用` });
+  const capsule = page.getByRole("button", { name: "在等子任务" });
   await expect.element(waiting).toBeVisible();
   await expect.element(capsule).toBeVisible();
   using _theme = { [Symbol.dispose]: () => refreshTheme() };
@@ -130,18 +132,58 @@ it.each([
     await vi.waitFor(expectClearance);
   }
   if (width === 1440) {
-    const clipped = capsule.element().querySelector<HTMLElement>(".plan-title-in")!;
-    expect(clipped.scrollWidth).toBeGreaterThan(clipped.clientWidth);
     await userEvent.hover(waiting);
     await expect
       .element(page.getByRole("tooltip"), { timeout: 2500 })
       .toHaveTextContent(`等待中 · ${title}`);
-    await userEvent.hover(capsule);
-    await expect
-      .element(page.getByRole("tooltip"), { timeout: 2500 })
-      .toHaveTextContent(clipped.textContent!);
   }
   await capsule.click();
-  await expect.element(page.getByRole("region", { name: "实时执行动态" })).toBeVisible();
+  await expect.element(page.getByRole("region", { name: "执行详情" })).toBeVisible();
   await vi.waitFor(expectClearance);
+});
+
+it("removes the settled summary only while this turn has a result card", async () => {
+  using _locale = testUiLocale("zh-CN");
+  await page.viewport(1100, 760);
+  const thread = threadWithHistory("article", 1);
+  const run = thread.runs.at(-1)!;
+  using _environment = installFakeEnvironment([
+    {
+      ...thread,
+      plans: [
+        {
+          id: PlanId.make("article-plan"),
+          threadId: thread.id,
+          runId: run.id,
+          nodeId: NodeId.make("root"),
+          kind: "todo_list",
+          status: "active",
+          steps: [{ id: "cover", text: "制作封面", status: "pending" }],
+        },
+      ],
+    },
+  ]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    language: "zh",
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  startI18n();
+  await whenLocaleReady();
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }));
+  await router.load();
+  const snapshot = sampleOrgSnapshot();
+  const showResult = (originRunId: string) => {
+    const item = { ...snapshot.workItems[0]!, originThreadId: thread.id, originRunId, resultVersion: 1 };
+    useOrgSnapshotOverride.setState({ snapshot: { ...snapshot, workItems: [item] } });
+  };
+  const previous = useOrgSnapshotOverride.getState();
+  using _restore = { [Symbol.dispose]: () => useOrgSnapshotOverride.setState(previous) };
+  await using app = await render(<AppRoot router={router} />, { router: false });
+  const summary = () => app.container.querySelector("[data-task-plan-summary]");
+  await expect.poll(summary, { timeout: 8000 }).not.toBeNull();
+  showResult(run.id);
+  await expect.poll(summary).toBeNull();
+  showResult("another-run");
+  await expect.poll(summary).not.toBeNull();
 });

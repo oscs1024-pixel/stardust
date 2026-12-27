@@ -3,7 +3,6 @@ import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
 
 import {
   capsuleMode,
-  countRetries,
   currentMilestoneIndex,
   deriveMilestones,
   milestoneGroupSizes,
@@ -76,52 +75,68 @@ it("names a merged milestone after its first unfinished step and derives its sta
   expect(first).toMatchObject({ name: "Step 2", status: "done", completedSteps: 2 });
 });
 
-it("counts retries and keeps probes out of the problem count", () => {
-  const probes = [
-    { id: "p1", kind: "read", label: "Read", path: "a.ts", status: "failed" },
-    command("p2", "env | grep TOKEN", "failed"),
-  ] satisfies TrailActivity[];
-  expect(countRetries(probes)).toEqual({ retries: 0, unresolved: 0 });
-  expect(
-    countRetries([
-      command("a", "pnpm test", "failed"),
-      command("b", "pnpm test", "completed"),
-      command("c", "pnpm build", "failed"),
-    ]),
-  ).toEqual({ retries: 1, unresolved: 1 });
-  const [milestone] = deriveMilestones({
-    steps: steps(["running"]),
-    activities: { s0: [...probes, command("c", "pnpm build", "failed")] },
+it("never turns a step red for a failed command, only for the step a failed run broke on", () => {
+  const activities = { s0: [command("a", "pnpm test", "failed")] };
+  const [running] = deriveMilestones({ steps: steps(["running", "pending"]), activities });
+  expect(running!.status).toBe("run");
+  const broken = deriveMilestones({
+    steps: steps(["running", "pending"]),
+    activities,
+    failedStepId: "s0",
+    live: false,
   });
-  expect(milestone).toMatchObject({ status: "problem", retries: 0, unresolved: 1 });
-  expect(milestone!.operations).toHaveLength(3);
-  const [calm] = deriveMilestones({ steps: steps(["running"]), activities: { s0: probes } });
-  expect(calm!.status).toBe("run");
+  expect(broken.map((m) => m.status)).toEqual(["problem", "todo"]);
+});
+
+it("shows nothing in progress once the turn is over, however the steps were left", () => {
+  const left = steps(["completed", "running", "pending"]);
+  expect(
+    deriveMilestones({ steps: left, activities: {}, live: false }).map((m) => m.status),
+  ).toEqual(["done", "todo", "todo"]);
+  // A merged segment that was half done is not in progress either.
+  const merged = steps([
+    "completed",
+    "running",
+    "pending",
+    "pending",
+    "pending",
+    "pending",
+    "pending",
+  ]);
+  expect(
+    deriveMilestones({ steps: merged, activities: {}, live: false }).map((m) => m.status),
+  ).toEqual(["todo", "todo", "todo", "todo"]);
+});
+
+it("lists every step by its own id when asked, so adding one moves no other row", () => {
+  const many = steps(Array.from({ length: 14 }, () => "pending" as const));
+  const rows = deriveMilestones({ steps: many, activities: {}, perStep: true });
+  expect(rows.map((row) => row.id)).toEqual(many.map((step) => step.id));
+  const grown = deriveMilestones({
+    steps: [...many, { id: "new", text: "New", status: "pending" }],
+    activities: {},
+    perStep: true,
+  });
+  expect(grown.slice(0, 14).map((row) => [row.id, row.name])).toEqual(
+    rows.map((row) => [row.id, row.name]),
+  );
 });
 
 it("puts a wait before trouble before work in flight", () => {
   const milestones = deriveMilestones({
     steps: steps(["running", "pending", "pending"]),
-    activities: { s0: [command("a", "pnpm build", "failed")] },
+    activities: {},
+    failedStepId: "s0",
     waitingStepId: "s1",
   });
   expect(milestones.map((m) => m.status)).toEqual(["problem", "need", "todo"]);
   expect(currentMilestoneIndex(milestones)).toBe(1);
-  expect(capsuleMode(milestones, { waiting: true, complete: false })).toBe("need");
-  expect(capsuleMode(milestones.slice(0, 1), { waiting: false, complete: false })).toBe("problem");
-  expect(
-    capsuleMode(deriveMilestones({ steps: steps(["running", "pending"]), activities: {} }), {
-      waiting: false,
-      complete: false,
-    }),
-  ).toBe("run");
-  expect(
-    capsuleMode(deriveMilestones({ steps: steps(["completed", "completed"]), activities: {} }), {
-      waiting: false,
-      complete: true,
-    }),
-  ).toBe("done");
-  expect(capsuleMode([], { waiting: false, complete: false })).toBe("idle");
+  const calm = { waiting: false, complete: false, failed: false, working: false };
+  expect(capsuleMode({ ...calm, waiting: true, failed: true })).toBe("need");
+  expect(capsuleMode({ ...calm, failed: true, working: true })).toBe("problem");
+  expect(capsuleMode({ ...calm, working: true })).toBe("run");
+  expect(capsuleMode({ ...calm, complete: true })).toBe("done");
+  expect(capsuleMode(calm)).toBe("idle");
   expect(
     currentMilestoneIndex(deriveMilestones({ steps: steps(["completed"]), activities: {} })),
   ).toBe(-1);

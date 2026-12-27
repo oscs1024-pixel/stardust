@@ -86,39 +86,9 @@ html:root[data-workbench="orca"]:is(
     &:focus-within {
       background: light-dark(#1713350c, #ffffff14);
     }
-    [data-quota-id] {
-      background: transparent;
-      box-shadow: none;
-      border-radius: 6px;
-      gap: 4px;
-      padding-inline: 2px;
-      &:has([data-quota-fast]) {
-        gap: 3px;
-        padding-inline: 1px;
-        /* Fast keeps the same footprint as the disclosure arrow. */
-        [data-quota-fast] + svg {
-          display: none;
-        }
-        [data-quota-fast] {
-          width: 12px;
-          height: 12px;
-        }
-      }
-    }
     [data-quota-id]:focus-visible {
       outline: 2px solid var(--ring);
       outline-offset: -2px;
-    }
-    [data-quota-id] > svg:last-child {
-      transition: transform var(--motion-hover) var(--motion-ease-standard);
-    }
-    [data-quota-id][aria-expanded="true"] > svg:last-child {
-      transform: rotate(180deg);
-    }
-    @media (prefers-reduced-motion: reduce) {
-      [data-quota-id] > svg:last-child {
-        transition: none;
-      }
     }
   }
   [data-desk-window] {
@@ -436,7 +406,7 @@ html:root[data-workbench="orca"]:is(
 }
 @media (min-width: 48rem) {
   html:root[data-workbench="orca"]:not(.wco)
-    [data-slot="sidebar-wrapper"]:has([data-workdesk-top-row]) {
+    [data-slot="sidebar-wrapper"][data-workdesk-header] {
     [data-sidebar-control] {
       display: flex;
       z-index: 55;
@@ -454,18 +424,16 @@ html:root[data-workbench="orca"]:is(
 }
 @media (prefers-reduced-motion: no-preference) {
   html:root[data-workbench="orca"]:not(.wco) [data-panel-animations="true"] {
-    --desk-slide: var(--panel-animation-duration) cubic-bezier(0.32, 0.18, 0.21, 1);
+    --desk-slide: var(--panel-animation-duration) var(--motion-ease-standard);
     @media (min-width: 48rem) {
       &:not([data-sidebar-drag-state]) {
         [data-slot="sidebar"][data-side="left"] [data-slot="sidebar-gap"] {
-          transition: width var(--desk-slide);
+          /* ChatCanvas moves the lanes from the previous centre after one reflow. */
+          transition: none;
         }
         [data-app-sidebar],
         [data-sidebar-control] {
           transition: translate var(--desk-slide);
-        }
-        [data-chat-header] {
-          transition: padding-left var(--desk-slide);
         }
         [data-workdesk-top-row] :is([data-workdesk-brand], [data-workdesk-search-toggle]) {
           transition: opacity calc(0.25 * var(--panel-animation-duration)) ease
@@ -476,16 +444,6 @@ html:root[data-workbench="orca"]:is(
           :is([data-workdesk-brand], [data-workdesk-search-toggle]) {
           transition: opacity calc(0.13 * var(--panel-animation-duration)) ease;
           opacity: 0;
-        }
-        [data-desk-window] > [data-chat-column] [data-chat-canvas] {
-          .chat-composer-lane,
-          .messages-timeline-scroll {
-            transition: padding-inline-end var(--desk-slide);
-          }
-          .chat-scroll-to-bottom,
-          .chat-banner-lane {
-            transition: inset-inline-end var(--desk-slide);
-          }
         }
       }
     }
@@ -522,7 +480,7 @@ html:root[data-workbench="orca"]:is(
         translate: 100% 0;
       }
     }
-    [data-desk-window]:has(> [data-dock-changing]) [data-thread-details-panel="inline"] {
+    [data-desk-window][data-panel-changing] [data-thread-details-panel="inline"] {
       visibility: hidden;
     }
     [data-inspector-panel] {
@@ -568,5 +526,24 @@ html:root[data-workbench="orca"]:is(
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+
+/* The press must be visible even if click opens a native file dialog.
+   Release inherits the existing transition and can reverse mid-flight. */
+html:root[data-workbench="orca"] :is(
+  [data-v9-unified-model-btn][data-stardust-model-chip],
+  [data-v9-sf-btn][data-composer-attach-btn],
+  [data-quota-id],
+  [data-panel-layout-controls] button,
+  [data-workdesk-sidebar-toggle],
+  [data-sidebar-control] button,
+  [data-workdesk-assistant],
+  [data-workdesk-row]
+):enabled:active {
+  transition-duration: 0s;
+  &:not([data-v9-unified-model-btn], [data-composer-attach-btn], [data-quota-id]) {
+    opacity: 0.84;
   }
 }

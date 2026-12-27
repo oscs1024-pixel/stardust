@@ -25,6 +25,8 @@ import * as TestClock from "effect/testing/TestClock";
 import { HttpClientRequest, HttpClientResponse, HttpServerResponse } from "effect/http";
 import { vi } from "vite-plus/test";
 
+import { captureFile } from "./CaptureImage.ts";
+import { imageHistory } from "./ImageHistory.ts";
 import * as AssetSigner from "./AssetSigner.ts";
 import * as WorkspacePreviewRevisions from "./WorkspacePreviewRevisions.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -91,6 +93,17 @@ const screenshotItem = {
   updatedAt: DateTime.makeUnsafe("2026-10-05T00:00:01.000Z"),
 };
 
+const legacyItem = {
+  ...screenshotItem,
+  id: TurnItemId.make("old-image"),
+  viewedImagePath: "/tmp/old-file.png",
+  output: {
+    file: {
+      base64:
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+    },
+  },
+};
 const oversizedScreenshotItem = {
   ...screenshotItem,
   id: TurnItemId.make("tool-screenshot-oversized"),
@@ -109,11 +122,13 @@ const layerTest = Layer.mergeAll(
   Layer.mock(Orchestrator.OrchestratorV2)({
     getTurnItem: ({ itemId }) =>
       Effect.succeed(
-        itemId === screenshotItem.id
-          ? screenshotItem
-          : itemId === oversizedScreenshotItem.id
-            ? oversizedScreenshotItem
-            : null,
+        itemId === legacyItem.id
+          ? legacyItem
+          : itemId === screenshotItem.id
+            ? screenshotItem
+            : itemId === oversizedScreenshotItem.id
+              ? oversizedScreenshotItem
+              : null,
       ),
   }),
   layerConfig,
@@ -188,6 +203,95 @@ describe("AssetAccess", () => {
       }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
     );
   });
+
+  it.effect(
+    "signs the captured bytes even after deletion, never secrets, raw cache paths or unsigned claims",
+    () =>
+      Effect.gen(function* () {
+        const config = yield* ServerConfig.ServerConfig;
+        const path = yield* Path.Path;
+        const file = path.join(config.stateDir, "临时 截图.png");
+        const original = Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "base64",
+        );
+        const replacement = Buffer.from(
+          "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+          "base64",
+        );
+        yield* Effect.promise(() => NodeFSP.writeFile(file, original.subarray(0, 36)));
+        expect(yield* captureFile(file)).toBeNull();
+        yield* Effect.promise(() => NodeFSP.writeFile(file, original));
+        const captured = yield* captureFile(file);
+        expect(captured).toEqual(original);
+        yield* Effect.promise(() => NodeFSP.writeFile(file, replacement));
+        expect(yield* captureFile(file, { file: { base64: original.toString("base64") } })).toEqual(
+          original,
+        );
+        const resource = {
+          _tag: "media-file" as const,
+          threadId: screenshotItem.threadId,
+          path: file,
+          historyId: "message:fixture",
+        };
+        yield* Effect.promise(() =>
+          imageHistory(config.stateDir).save(
+            resource.threadId,
+            resource.historyId,
+            file,
+            captured!,
+          ),
+        );
+        yield* Effect.promise(() => NodeFSP.unlink(file));
+        const result = yield* issueAssetUrl({ resource });
+        const [token, name] = result.relativeUrl.slice(ASSET_ROUTE_PREFIX.length + 1).split("/");
+        expect(yield* resolveAsset(token!, name!)).toMatchObject({
+          kind: "bytes",
+          bytes: original,
+        });
+        expect(yield* resolveAsset(token + "x", name!)).toBeNull();
+        for (const forbidden of [
+          path.join(config.secretsDir, "secret.png"),
+          path.join(config.stateDir, "image-history", "private.png"),
+          "//host/share/image.png",
+          file + ".txt",
+        ]) {
+          expect(
+            yield* captureFile(forbidden, { file: { base64: original.toString("base64") } }),
+          ).toBeNull();
+        }
+        expect(
+          (yield* issueAssetUrl({ resource: { ...resource, historyId: "message:other" } }).pipe(
+            Effect.flip,
+          ))._tag,
+        ).toBe("AssetWorkspaceAssetNotFoundError");
+      }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("recovers a legacy read only for its own path and thread", () =>
+    Effect.gen(function* () {
+      const resource = {
+        _tag: "media-file" as const,
+        threadId: legacyItem.threadId,
+        path: legacyItem.viewedImagePath,
+        historyId: "tool:" + legacyItem.id,
+      };
+      const signed = yield* issueAssetUrl({ resource });
+      const [token, name] = signed.relativeUrl.slice(ASSET_ROUTE_PREFIX.length + 1).split("/");
+      expect(yield* resolveAsset(token!, name!)).toMatchObject({
+        kind: "bytes",
+        bytes: Buffer.from(legacyItem.output.file.base64, "base64"),
+      });
+      for (const wrong of [
+        { ...resource, path: "/tmp/wrong-file.png" },
+        { ...resource, threadId: ThreadId.make("another-thread") },
+      ]) {
+        expect((yield* issueAssetUrl({ resource: wrong }).pipe(Effect.flip))._tag).toBe(
+          "AssetWorkspaceAssetNotFoundError",
+        );
+      }
+    }).pipe(Effect.provide(layerTest)),
+  );
 
   it.effect("serves an image a tool returned inline from the stored item", () =>
     Effect.gen(function* () {

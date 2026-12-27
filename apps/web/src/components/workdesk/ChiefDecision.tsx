@@ -5,7 +5,9 @@ import { create } from "zustand";
 
 import { uiText } from "../../i18n";
 import { usePrimaryEnvironmentId } from "../../state/environments";
-import { useOrgCommands } from "../../state/organization";
+import { useOrgCommands, useOrgSnapshot } from "../../state/organization";
+import { resultItemForDecision } from "../organization/resultCard/resultCardModel";
+import { useShowResult } from "../organization/resultCard/ResultDecisionStub";
 import { toastManager } from "../ui/toast";
 import { DraftPair } from "./DraftPair";
 import { SidebarAssistantAvatar } from "./SidebarAssistantAvatar";
@@ -83,6 +85,8 @@ export function ChiefDecision({
   const { writing = false, busy = false, text = "", expanded = false } = reply;
   const update = (patch: Reply) => change(key, patch);
   const delivery = d.id.startsWith("org-accept:");
+  const resultItem = resultItemForDecision(d, useOrgSnapshot().snapshot);
+  const showResult = useShowResult(resultItem);
   const options = d.options.toSorted(
     (a, b) => Number(b.id === d.recommendedOptionId) - Number(a.id === d.recommendedOptionId),
   );
@@ -128,6 +132,31 @@ export function ChiefDecision({
     void send(delivery ? "return" : null, text.trim());
   };
   const disabled = busy || !env || (!d.threadId && !threadless) || d.status !== "open";
+  // A result card is accepted or sent back on the card itself; the server refuses it anywhere else.
+  if (resultItem && acceptActions)
+    return (
+      <button className={styles["cd-btn"]} data-tone="primary" onClick={showResult}>
+        看结果
+      </button>
+    );
+  if (resultItem)
+    return (
+      <div data-chief-decision={d.id} data-delivery="">
+        <JudgmentCard
+          data-workdesk-decision-sheet={d.id}
+          tag={tag ?? uiText("Acceptance")}
+          title={d.question}
+          pager={pager}
+          snooze={onSnooze ? { onClick: onSnooze } : undefined}
+        >
+          <div className="jc-acts">
+            <button type="button" className="jc-btn" data-primary="" onClick={showResult}>
+              看结果
+            </button>
+          </div>
+        </JudgmentCard>
+      </div>
+    );
   if (acceptActions && accept)
     return (
       <>

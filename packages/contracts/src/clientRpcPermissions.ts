@@ -91,6 +91,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [ORG_WS_METHODS.subscribe]: AuthOrchestrationReadScope,
   [ORG_WS_METHODS.previewAssignment]: AuthOrchestrationOperateScope,
   [ORG_WS_METHODS.dispatch]: AuthOrchestrationOperateScope,
+  [ORG_WS_METHODS.resultCard]: AuthOrchestrationOperateScope,
   [ORG_WS_METHODS.answerDecision]: AuthOrchestrationOperateScope,
   [ORG_WS_METHODS.deleteBot]: AuthOrchestrationOperateScope,
   [ORG_WS_METHODS.upsertBot]: AuthOrchestrationOperateScope,

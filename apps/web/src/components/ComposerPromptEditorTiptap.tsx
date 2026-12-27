@@ -1615,7 +1615,19 @@ function ComposerPromptEditorTiptapInner(
             else {
               const index = $target.index();
               const paragraph = view.state.schema.nodes.paragraph!;
-              // Between list items a paragraph does not fit; ProseMirror's drop adds an item there.
+              // A plain-text slice at a marker would split one list into two lists
+              // with a loose paragraph between them. Keep it in the same list.
+              const item = $target.nodeAfter ?? $target.nodeBefore;
+              const text = readPastedPlainText(data);
+              if (item?.type.name === "listItem" && text && !/[\r\n]/.test(text) &&
+                  $target.parent.canReplaceWith(index, index, item.type)) {
+                const line = paragraph.create(null, view.state.schema.text(text));
+                const tr = view.state.tr.insert(pos, item.type.create(item.attrs, line));
+                tr.setSelection(TextSelection.create(tr.doc, pos + 2 + text.length));
+                view.dispatch(markAsClipboardEdit(tr, "paste").scrollIntoView());
+                view.focus();
+                return true;
+              }
               if (!$target.parent.canReplaceWith(index, index, paragraph)) return false;
               view.focus();
               return insertClipboardText(view, data, pos);

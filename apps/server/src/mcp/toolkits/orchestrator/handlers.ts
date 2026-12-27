@@ -10,6 +10,7 @@ import { readCaller } from "../../threadAccess.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
+import { chiefArticle } from "../../../organization/ChiefArticle.ts";
 import { reportRound } from "../../../organization/OrganizationRounds.ts";
 import * as ThreadMetadataMcpService from "../../ThreadMetadataMcpService.ts";
 
@@ -36,6 +37,7 @@ const handlers = {
     }),
   ),
   org_report_round: McpToolAccess.actsAsCaller(reportRound),
+  chief_article: McpToolAccess.actsAsCaller(chiefArticle),
   chief_close_issue: McpToolAccess.actsAsCaller(() =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;

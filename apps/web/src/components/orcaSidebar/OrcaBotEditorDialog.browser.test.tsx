@@ -5,7 +5,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import stylesheet from "~/index.css?inline";
 
 import { render } from "../../../test/render";
-import { OrcaBotEditorDialog } from "./OrcaBotEditorDialog";
+import { AUTHORITY_CHOICES, OrcaBotEditorDialog } from "./OrcaBotEditorDialog";
 
 /** The dialog needs its layout: without it the backdrop sits over the buttons. */
 function styled(): Disposable {
@@ -15,7 +15,12 @@ function styled(): Disposable {
   return { [Symbol.dispose]: () => style.remove() };
 }
 
-it("asks two things for a new assistant and still sends every field", async () => {
+const dialog = () => document.querySelector('[role="dialog"]')!;
+const fields = () => dialog().querySelectorAll("input:not([type=hidden]), textarea").length;
+const more = () => userEvent.click(page.getByRole("button", { name: "更多", exact: true }));
+const save = () => userEvent.click(page.getByRole("button", { name: "保存修改" }));
+
+it("asks for a name, a job and a model; nothing else needs filling in", async () => {
   const onSubmit = vi.fn();
   await page.viewport(1200, 900);
   using _style = styled();
@@ -29,60 +34,161 @@ it("asks two things for a new assistant and still sends every field", async () =
     />,
   );
   await expect.element(page.getByRole("dialog")).toBeVisible();
-  expect(document.querySelectorAll('[role="dialog"] input')).toHaveLength(2);
-  expect(document.querySelectorAll('[role="dialog"] textarea')).toHaveLength(0);
-
-  await userEvent.fill(page.getByLabelText("名称"), "视觉总监");
-  await userEvent.fill(page.getByLabelText("负责什么"), "界面和配图");
-  await userEvent.click(page.getByRole("button", { name: "更多设置" }));
-  const [soul, memory] = document.querySelectorAll('[role="dialog"] textarea');
-  await userEvent.fill(soul!, "发布前先问我");
-  await userEvent.fill(memory!, "喜欢现在的样子");
-  await userEvent.fill(page.getByPlaceholder("例如：星尘, stardust, 发版, 侧边栏"), "界面，配图");
-  await userEvent.click(page.getByRole("button", { name: "星紫" }));
-  // Folding the extra settings away again loses nothing.
-  await userEvent.click(page.getByRole("button", { name: "更多设置" }));
+  expect(fields()).toBe(2);
+  expect(dialog().querySelector("[data-assistant-model]")).not.toBeNull();
+  await userEvent.fill(page.getByLabelText("名称"), " 视觉总监 ");
   await userEvent.click(page.getByRole("button", { name: "创建助手" }));
-
-  expect(onSubmit).toHaveBeenCalledWith({
-    name: "视觉总监",
-    avatar: "视",
-    accent: "violet",
-    role: "界面和配图",
-    soul: "发布前先问我",
-    memory: "喜欢现在的样子",
-    projectKeys: [],
-    keywords: ["界面", "配图"],
-  });
+  expect(onSubmit).toHaveBeenCalledWith(
+    {
+      name: "视觉总监",
+      avatar: "视",
+      accent: "blue",
+      role: "",
+      soul: "",
+      memory: "",
+      projectKeys: [],
+      keywords: [],
+    },
+    { modelSelection: null, authority: "", dailyBudgetUsd: null },
+  );
 });
 
-it("opens an existing assistant with everything it already has", async () => {
+it("sends what was filled in under 更多 for a new assistant", async () => {
   const onSubmit = vi.fn();
-  const existing = {
-    name: "发版官",
-    avatar: "发",
-    accent: "amber" as const,
-    role: "打包",
-    soul: "先验签",
-    memory: "别动在用版本",
-    projectKeys: ["env:proj"],
-    keywords: ["发版"],
-  };
   await page.viewport(1200, 900);
   using _style = styled();
   await using _screen = await render(
     <OrcaBotEditorDialog
       open
       onOpenChange={() => {}}
-      initialBot={{ id: "bot", createdAt: "2026-01-01T00:00:00.000Z", ...existing } as never}
+      initialBot={null}
       projects={[]}
       onSubmit={onSubmit}
     />,
   );
+  await userEvent.fill(page.getByLabelText("名称"), "视觉总监");
+  await userEvent.fill(page.getByLabelText("负责什么"), "界面和配图");
+  await more();
+  // No hand-written text to keep, so no 「自定义」 choice.
+  expect(page.getByRole("button", { name: "自定义" }).elements()).toHaveLength(0);
+  await userEvent.click(page.getByRole("button", { name: AUTHORITY_CHOICES[1]! }));
+  await userEvent.fill(page.getByLabelText("一直要遵守的"), "发布前先问我");
+  await userEvent.fill(page.getByLabelText("它该记住的"), "喜欢现在的样子");
+  await userEvent.fill(page.getByLabelText("每天最多花多少（美元）"), "5");
+  await userEvent.fill(page.getByLabelText("标题里带这些词的会话也归它"), "界面，配图");
+  // Folding the extra settings away again loses nothing.
+  await more();
+  await userEvent.click(page.getByRole("button", { name: "创建助手" }));
+  expect(onSubmit).toHaveBeenCalledWith(
+    {
+      name: "视觉总监",
+      avatar: "视",
+      accent: "blue",
+      role: "界面和配图",
+      soul: "发布前先问我",
+      memory: "喜欢现在的样子",
+      projectKeys: [],
+      keywords: ["界面", "配图"],
+    },
+    { modelSelection: null, authority: AUTHORITY_CHOICES[1], dailyBudgetUsd: 5 },
+  );
+});
+
+// Texts that any trimming, splitting or re-parsing would change.
+const local = {
+  name: " 发版官 ",
+  avatar: "发版官",
+  accent: "amber" as const,
+  role: "打包 ",
+  soul: "先验签\n\n",
+  memory: "  别动在用版本",
+  projectKeys: ["env:proj"],
+  keywords: ["发版、打包", " 上游 "],
+};
+const custom = "  可改代码、本地提交；\n不发布、不删数据 ";
+const server = {
+  id: "bot",
+  name: "发版官（服务端） ",
+  avatar: "版",
+  accent: "blue",
+  isChief: false,
+  role: "服务端职责\n",
+  soul: " 服务端守则 ",
+  memory: "服务端记忆\n\n",
+  modelSelection: null,
+  authority: custom,
+  dailyBudgetUsd: 0,
+  projectIds: ["proj"],
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+async function editor() {
+  const onSubmit = vi.fn();
+  const onSubmitOrg = vi.fn();
+  await page.viewport(1200, 900);
+  const style = styled();
+  const screen = await render(
+    <OrcaBotEditorDialog
+      open
+      onOpenChange={() => {}}
+      initialBot={{ id: "bot", createdAt: "2026-01-01T00:00:00.000Z", ...local } as never}
+      projects={[]}
+      onSubmit={onSubmit}
+      orgBot={server as never}
+      onSubmitOrg={onSubmitOrg}
+    />,
+  );
   await expect.element(page.getByRole("button", { name: "保存修改" })).toBeVisible();
-  expect(document.querySelectorAll('[role="dialog"] textarea')).toHaveLength(2);
-  await userEvent.click(page.getByRole("button", { name: "保存修改" }));
-  expect(onSubmit).toHaveBeenCalledWith(existing);
+  return {
+    onSubmit,
+    onSubmitOrg,
+    async [Symbol.asyncDispose]() {
+      await screen[Symbol.asyncDispose]();
+      style[Symbol.dispose]();
+    },
+  };
+}
+
+it("opens folded, and saving untouched changes neither copy", async () => {
+  await using view = await editor();
+  expect(fields()).toBe(2);
+  await more();
+  await expect.element(page.getByLabelText("一直要遵守的")).toHaveValue(server.soul);
+  await save();
+  expect(view.onSubmit).toHaveBeenCalledWith(local);
+  expect(view.onSubmitOrg).not.toHaveBeenCalled();
+});
+
+it("sends only the edited field to the server and leaves the rest byte for byte", async () => {
+  await using view = await editor();
+  await userEvent.fill(page.getByLabelText("负责什么"), "只管打包");
+  await save();
+  expect(view.onSubmitOrg).toHaveBeenCalledWith({ role: "只管打包" });
+  expect(view.onSubmit).toHaveBeenCalledWith({ ...local, role: "只管打包" });
+});
+
+it("keeps a hand-written authority unless a choice is picked on purpose", async () => {
+  await using view = await editor();
+  await more();
+  const own = page.getByRole("button", { name: "自定义" });
+  await expect.element(own).toHaveAttribute("aria-pressed", "true");
+  await expect.element(page.getByLabelText("自定义的内容")).toHaveValue(custom);
+  // Try a choice, then go back: the old text returns exactly.
+  await userEvent.click(page.getByRole("button", { name: AUTHORITY_CHOICES[2]! }));
+  await expect.element(page.getByText("保存后会替换原来的自定义内容。")).toBeVisible();
+  await userEvent.click(own);
+  await expect.element(page.getByLabelText("自定义的内容")).toHaveValue(custom);
+  await save();
+  expect(view.onSubmitOrg).not.toHaveBeenCalled();
+});
+
+it("replaces the authority with the picked choice", async () => {
+  await using view = await editor();
+  await more();
+  await userEvent.click(page.getByRole("button", { name: AUTHORITY_CHOICES[0]! }));
+  await save();
+  expect(view.onSubmitOrg).toHaveBeenCalledWith({ authority: AUTHORITY_CHOICES[0] });
 });
 
 it("keeps edits on cancellation and deletes only after explicit confirmation", async () => {

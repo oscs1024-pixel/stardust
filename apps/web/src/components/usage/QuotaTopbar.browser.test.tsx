@@ -143,7 +143,7 @@ describe("quota topbar interactions", () => {
     await expect
       .element(screen.getByRole("button", { name: "Weekly remaining", exact: true }))
       .toBeVisible();
-    expect(screen.container.querySelectorAll("[data-quota-id] [data-compact]").length).toBe(3);
+    expect(screen.container.querySelectorAll("[data-quota-id] [data-quota-ring]").length).toBe(3);
     await screen.getByRole("button", { name: "View quotas" }).click();
     await page.getByRole("button", { name: "Customize", exact: true }).click();
     const shortWindow = page
@@ -203,12 +203,12 @@ describe("quota topbar interactions", () => {
     );
     await using screen = await render(view(now, account));
     const chip = screen.getByRole("button", { name: /Claude 示例乙.*%/ });
-    await expect.element(chip).toMatchTextContent(/3 号.*40%/);
+    await expect.element(chip).toMatchTextContent(/40%/);
     // The tooltip and label are one short line: name once, the window, what is left.
     await expect.element(chip).toHaveAttribute("aria-label", "Claude 示例乙 · Weekly · 40% left");
     await screen.rerender(view(resetAt, account));
     await expect.element(chip).toHaveAttribute("data-stale", "true");
-    await expect.element(chip).toMatchTextContent(/3 号.*40%/);
+    await expect.element(chip).toMatchTextContent(/40%/);
     await expect.element(chip).not.toMatchTextContent(/Refresh due|Quota unavailable/i);
 
     await screen.rerender(
@@ -226,7 +226,7 @@ describe("quota topbar interactions", () => {
         },
       }),
     );
-    await expect.element(chip).toMatchTextContent(/3 号.*98%/);
+    await expect.element(chip).toMatchTextContent(/98%/);
     await expect.element(chip).not.toHaveAttribute("data-stale");
   });
   it("keeps unavailable distinct from zero and shows cached values with their read time", async () => {
@@ -344,7 +344,8 @@ describe("quota topbar interactions", () => {
   );
 });
 
-it("uses remaining quota arcs and the Apple 30 percent threshold without changing other themes", async () => {
+it("turns a ring amber at 20% left or less and shows the recovery time once used up", async () => {
+  await page.viewport(1440, 900);
   const fresh = accounts.slice(0, 4).map((account, index) => ({
     ...account,
     limits:
@@ -354,13 +355,10 @@ it("uses remaining quota arcs and the Apple 30 percent threshold without changin
             ...account.limits!,
             windows: account.limits!.windows.map((window) => ({
               ...window,
-              usedPercent: [100, 70, 69][index]!,
+              usedPercent: [100, 80, 79][index]!,
             })),
           },
   }));
-  const root = document.documentElement;
-  const before = root.getAttribute("data-theme-id");
-  const beforeStyle = root.getAttribute("style");
   await using screen = await render(
     <QuotaTopbarView
       accounts={fresh}
@@ -376,34 +374,22 @@ it("uses remaining quota arcs and the Apple 30 percent threshold without changin
       onUsage={noop}
     />,
   );
-  const rings = [
-    ...screen.container.querySelectorAll<HTMLElement>("[data-quota-id] [data-compact]"),
-  ];
-  const baseline = rings.map((ring) => getComputedStyle(ring).backgroundImage);
-  try {
-    applyThemePalette("apple", "light");
-    expect(rings.map((ring) => ring.style.getPropertyValue("--quota-progress"))).toEqual([
-      "0%",
-      "30%",
-      "31%",
-      "0%",
-    ]);
-    expect(rings.map((ring) => ring.hasAttribute("data-apple-low"))).toEqual([
-      true,
-      true,
-      false,
-      false,
-    ]);
-    expect(rings[3]!.hasAttribute("data-remaining")).toBe(false);
-    expect(getComputedStyle(rings[1]!).backgroundImage).toContain("30%");
-    expect(getComputedStyle(rings[2]!).backgroundImage).toContain("52, 199, 89");
-  } finally {
-    if (beforeStyle === null) root.removeAttribute("style");
-    else root.setAttribute("style", beforeStyle);
-    if (before === null) root.removeAttribute("data-theme-id");
-    else root.setAttribute("data-theme-id", before);
-  }
-  expect(rings.map((ring) => getComputedStyle(ring).backgroundImage)).toEqual(baseline);
+  const chips = [...screen.container.querySelectorAll<HTMLElement>("[data-quota-id]")];
+  // The capsule holds three; a fourth pin stays in the panel.
+  expect(chips.map((chip) => chip.dataset.quotaId)).toEqual(["0", "1", "2"]);
+  const rings = chips.map((chip) => chip.querySelector<HTMLElement>("[data-quota-ring]")!);
+  expect(rings.map((ring) => ring.style.getPropertyValue("--quota-progress"))).toEqual([
+    "0%",
+    "20%",
+    "21%",
+  ]);
+  expect(rings.map((ring) => ring.hasAttribute("data-low"))).toEqual([true, true, false]);
+  expect(rings.map((ring) => ring.hasAttribute("data-empty"))).toEqual([true, false, false]);
+  expect(chips.map((chip) => chip.querySelector("[data-quota-recovery]") !== null)).toEqual([
+    true,
+    false,
+    false,
+  ]);
 });
 
 it("tells two logins of one driver apart, follows the open thread's login and falls back to the pins", async () => {
@@ -413,13 +399,13 @@ it("tells two logins of one driver apart, follows the open thread's login and fa
   expect(chips().map((chip) => chip.getAttribute("data-quota-id"))).toEqual(["pro2"]);
   expect(chips()[0]!.getAttribute("aria-label")).toContain("Claude 示例甲 的一个特别长");
   expect(chips()[0]!.getAttribute("aria-label")).toContain("Claude");
-  const name = chips()[0]!.querySelector<HTMLElement>("[data-quota-name]")!;
-  expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+  expect(screen.container.querySelectorAll("[data-quota-badge]")).toHaveLength(0);
   await screen.rerender(<Following current={{ environmentId: "env", instanceId: "pro3" }} />);
   expect(chips().map((chip) => chip.getAttribute("data-quota-id"))).toEqual(["pro3", "pro2"]);
   expect(chips()[0]!.hasAttribute("data-current")).toBe(true);
   expect(chips()[0]!.textContent).toContain("40%");
   expect(chips()[1]!.hasAttribute("data-current")).toBe(false);
+  expect(screen.container.querySelectorAll("[data-quota-badge]")).toHaveLength(2);
   await screen.rerender(<Following current={{ environmentId: "env", instanceId: "pro2" }} />);
   expect(chips().map((chip) => chip.getAttribute("data-quota-id"))).toEqual(["pro2"]);
   expect(chips()[0]!.hasAttribute("data-current")).toBe(true);
@@ -487,10 +473,8 @@ it("implements V9 Plan A Apple quiet mode, focused-row switch, and active-chip t
     const claudeChip = screen.container.querySelector<HTMLButtonElement>(
       '[data-quota-id="claude"]',
     )!;
-    const codexVal = codexChip.querySelector<HTMLElement>('[class*="quota-chip-value"]')!;
-    const claudeVal = claudeChip.querySelector<HTMLElement>('[class*="quota-chip-value"]')!;
-    expect(getComputedStyle(codexVal).display).not.toBe("none");
-    expect(getComputedStyle(claudeVal).display).toBe("none");
+    expect(codexChip.querySelector("[data-quota-remaining]")?.textContent).toContain("5%");
+    expect(claudeChip.querySelector("[data-quota-remaining]")?.textContent).toContain("45%");
 
     codexChip.click();
     const popup = await vi.waitFor(() => {
@@ -533,7 +517,7 @@ it("implements V9 Plan A Apple quiet mode, focused-row switch, and active-chip t
 });
 
 describe("the workbench capsule", () => {
-  it("follows one active login, shows its speed, and keeps every source reachable", async () => {
+  it("puts the thread's login first, shows its speed, and keeps every source reachable", async () => {
     applyThemePalette("stardust", "light");
     // A long name must shrink before the percentage, even with the Fast warning.
     const many: readonly QuotaAccount[] = accounts.map((account, index) => ({
@@ -552,7 +536,7 @@ describe("the workbench capsule", () => {
       pins: ["0", "1", "2", "3"],
     };
     await using _screen = await render(
-      <div data-capsule-slot="" style={{ display: "flex", width: "196px" }}>
+      <div data-capsule-slot="" style={{ display: "flex", width: "192px" }}>
         <div style={{ flex: "1 1 auto", minWidth: 0 }}>
           <QuotaTopbarView
             accounts={many}
@@ -578,23 +562,21 @@ describe("the workbench capsule", () => {
     expect(box.right).toBeLessThanOrEqual(slot.right + 0.5);
     expect(capsule.scrollWidth).toBeLessThanOrEqual(capsule.clientWidth);
     const chips = [...capsule.querySelectorAll<HTMLElement>("[data-quota-id]")];
-    expect(chips).toHaveLength(1);
+    expect(chips).toHaveLength(3);
     expect(chips[0]?.dataset.quotaId).toBe("1");
     expect(chips[0]?.querySelector("[data-quota-fast]")).not.toBeNull();
+    expect(capsule.querySelectorAll("[data-quota-fast]")).toHaveLength(1);
     for (const chip of chips) {
       const rect = chip.getBoundingClientRect();
       expect(rect.left).toBeGreaterThanOrEqual(box.left - 0.5);
       expect(rect.right).toBeLessThanOrEqual(box.right + 0.5);
-      // The ring, account and weekly balance must all stay within the available width.
-      expect(chip.querySelector("[data-small] svg, [data-small] img")).not.toBeNull();
-      expect(chip.querySelector("[data-quota-remaining]")?.textContent).toContain("62%");
-      const name = chip.querySelector<HTMLElement>("[data-quota-name]")!;
-      expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
-      expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right + 0.5);
-    }
-    // Rings are grey while the quota is healthy.
-    for (const ring of capsule.querySelectorAll<HTMLElement>("[data-small]")) {
-      expect(getComputedStyle(ring).backgroundImage).not.toMatch(/rgb\((52, 199, 89|48, 209, 88)/);
+      // Ring, brand and weekly balance all stay within the chip's share.
+      const ring = chip.querySelector<HTMLElement>("[data-quota-ring]")!;
+      expect(ring.querySelector("svg, img")).not.toBeNull();
+      const value = chip.querySelector<HTMLElement>("[data-quota-remaining]")!;
+      expect(value.textContent).toContain("62%");
+      expect(ring.getBoundingClientRect().left).toBeGreaterThanOrEqual(rect.left - 0.5);
+      expect(value.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right + 0.5);
     }
     await userEvent.click(chips[0]!);
     await vi.waitFor(() => {

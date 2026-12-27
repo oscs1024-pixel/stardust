@@ -1,3 +1,12 @@
+import * as ServerConfig from "../config.ts";
+import * as ToolkitAccess from "../mcp/McpToolAccess.ts";
+import * as Handlers from "../mcp/toolkits/orchestrator/handlers.ts";
+import { OrchestratorToolkit } from "../mcp/toolkits/orchestrator/tools.ts";
+import { liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
+import { digest } from "./ArticleFiles.ts";
+import type { ArticleLocator } from "./ArticleSource.ts";
+import type { OrgResultCard, OrgResultCardInput } from "@t3tools/contracts";
+import { artwork, html, example, exampleDirectory } from "./ArticleFixture.ts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
@@ -72,6 +81,12 @@ function fixture(
   const launches: Launch.ThreadLaunchInput[] = [];
   const messages: Threads.ThreadManagementSendInput[] = [];
   const transcript: object[] = [];
+  const chiefId = ThreadId.make("chief-fixture");
+  const chiefShell = {
+    ...liveThreadShell(chiefId, { activeRunId: RunId.make("chief-run") }),
+    projectId,
+  };
+  const chiefMessages: object[] = [];
   const stops: ThreadId[] = [];
   const unavailable = new Set<string>();
   const interrupted = new Set<string>();
@@ -91,6 +106,7 @@ function fixture(
   }));
   const services = Layer.mergeAll(
     storeLayer,
+    workspaceRoot ? ServerConfig.layerTest(workspaceRoot, workspaceRoot) : Layer.empty,
     Layer.mock(Providers.ProviderInstanceRegistry)({
       listInstances: Effect.succeed(instances as never),
     }),
@@ -115,44 +131,69 @@ function fixture(
         }),
     }),
     Layer.mock(Threads.ThreadManagementService)({
-      getThreadShell: () =>
-        Effect.succeed({
-          projectId,
-          archivedAt: null,
-          lineage: { relationshipToParent: null, parentThreadId: null },
-        } as never),
+      getThreadShell: (id) =>
+        Effect.succeed(
+          id === chiefId
+            ? chiefShell
+            : ({
+                projectId,
+                archivedAt: null,
+                lineage: { relationshipToParent: null, parentThreadId: null },
+              } as never),
+        ),
       isProviderInstanceEnabledForProject: () => Effect.succeed(true),
       getThreadRecords: (threadId) =>
-        Effect.succeed({
-          thread: { title: "Test", projectId },
-          messages: transcript.length
-            ? transcript
-            : active
-              ? [{ id: "msg-" + active.id, createdBy: active.id === "manual" ? "user" : "system" }]
-              : [],
-          runs: recovered.has(threadId)
-            ? [
-                {
-                  id: recovered.get(threadId),
-                  ordinal: 1,
-                  status: interrupted.has(threadId) ? "interrupted" : "completed",
-                  completedAt: DateTime.makeUnsafe(completedAt),
-                },
-              ]
-            : active
-              ? [
+        Effect.succeed(
+          threadId === chiefId
+            ? ({
+                thread: chiefShell,
+                messages: chiefMessages,
+                runs: [
                   {
-                    id: active.id,
-                    userMessageId: "msg-" + active.id,
-                    restartContinuationOfRunId: active.restartContinuationOfRunId,
+                    id: chiefShell.activeRunId,
                     ordinal: 1,
                     status: "running",
-                    providerInstanceId: active.model.instanceId,
-                    modelSelection: active.model,
+                    userMessageId: "chief-input",
+                    providerInstanceId: chiefShell.providerInstanceId,
                   },
-                ]
-              : [],
-        } as never),
+                ],
+              } as never)
+            : ({
+                thread: { title: "Test", projectId },
+                messages: transcript.length
+                  ? transcript
+                  : active
+                    ? [
+                        {
+                          id: "msg-" + active.id,
+                          createdBy: active.id === "manual" ? "user" : "system",
+                        },
+                      ]
+                    : [],
+                runs: recovered.has(threadId)
+                  ? [
+                      {
+                        id: recovered.get(threadId),
+                        ordinal: 1,
+                        status: interrupted.has(threadId) ? "interrupted" : "completed",
+                        completedAt: DateTime.makeUnsafe(completedAt),
+                      },
+                    ]
+                  : active
+                    ? [
+                        {
+                          id: active.id,
+                          userMessageId: "msg-" + active.id,
+                          restartContinuationOfRunId: active.restartContinuationOfRunId,
+                          ordinal: 1,
+                          status: "running",
+                          providerInstanceId: active.model.instanceId,
+                          modelSelection: active.model,
+                        },
+                      ]
+                    : [],
+              } as never),
+        ),
       sendToThread: (input) =>
         Effect.sync(() => {
           messages.push(input);
@@ -208,6 +249,9 @@ function fixture(
   });
   return {
     layer,
+    chiefId,
+    chiefMessages,
+    chiefShell,
     transcript,
     launches,
     messages,
@@ -1275,4 +1319,573 @@ it.effect(
       expect((yield* store.read).decisions[0]?.status).toBe("open");
     }).pipe(Effect.provide(f.layer));
   },
+);
+
+function action(card: OrgResultCard, kind: OrgResultCardInput["action"]): OrgResultCardInput {
+  return {
+    itemId: card.itemId,
+    action: kind,
+    ...(card.receipt?.currentSourceSha256
+      ? { currentSourceSha256: card.receipt.currentSourceSha256 }
+      : {}),
+    sequence: card.sequence,
+    hash: card.versions.find((v) => v.version === card.version)!.hash,
+  };
+}
+function articleRound(f: ReturnType<typeof fixture>) {
+  return Effect.fn(function* (id: string, label: string, changeDuringReview?: Effect.Effect<void>) {
+    const store = yield* Store.OrganizationStore;
+    const worker = (yield* store.read).workItems.find((w) => w.id === id)!;
+    yield* f.report(worker, label, { ...submitted, evidence: "我已检查，五项全过，包括封面文字" });
+    yield* f.end(worker, label);
+    const review = (yield* store.read).workItems.at(-1)!;
+    expect(review.reviewForRunId).toBe(label);
+    if (changeDuringReview) yield* changeDuringReview;
+    yield* f.report(review, label + "-review", passed);
+    yield* f.end(review, label + "-review");
+  });
+}
+it.effect(
+  "runs the article chain with dishonest reports, durable decisions, reconnect, undo and new versions",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+      const db = yield* fs.makeTempFileScoped();
+      const create = () => fixture(root, undefined, Store.layerFile(db));
+      const old = create();
+      yield* Effect.gen(function* () {
+        const store = yield* Store.OrganizationStore;
+        expect((yield* store.read).articles).toBeUndefined();
+      }).pipe(Effect.provide(old.layer), Effect.scoped);
+      const f = create();
+      const art = artwork();
+      const before = yield* Effect.gen(function* () {
+        const org = yield* Org.OrganizationService;
+        const store = yield* Store.OrganizationStore;
+        const request = { ...job, dispatchKey: "card-test", article: art.brief };
+        const { workItem: worker } = yield* org.dispatch(request);
+        const itemId = worker.id;
+        expect((yield* org.dispatch(request)).workItem.id).toBe(itemId);
+        expect(
+          yield* Effect.flip(
+            org.dispatch({ ...request, article: { ...art.brief, body: "偷换正文" } }),
+          ),
+        ).toMatchObject({ reason: "invalid" });
+        const dir = root + "/result-" + itemId;
+        expect(f.launches[0]?.initialMessage?.text).toContain("result-" + itemId + "/v1");
+        const round = articleRound(f);
+        art.write(dir + "/v1", html.replace("，", "。"));
+        yield* round(itemId, "bad");
+        expect(f.messages).toHaveLength(1);
+        expect(f.messages[0]?.text).toContain("正文没改");
+        expect((yield* store.read).decisions).toHaveLength(0);
+        art.write(dir + "/v1");
+        yield* round(itemId, "fixed");
+        const ready = yield* org.resultCard({ itemId, action: "get", preview: true });
+        expect(ready.preview?.images).toHaveLength(2);
+        expect(ready.preview?.layout).toContainEqual({ kind: "image", value: "cover.png" });
+        expect(ready.preview?.body).toBe(art.brief.body);
+        expect(example("01-全过", ready)).toContain("ready · 第 1 版");
+        expect(ready.receipt?.checks.map((c) => c.status)).toEqual(Array(5).fill("pass"));
+        const decisionId = (yield* store.read).decisions[0]!.id;
+        expect(
+          yield* Effect.flip(org.answerDecision({ decisionId, optionId: "accept", text: null })),
+        ).toMatchObject({ reason: "invalid" });
+        const adopt = action(ready, "adopt");
+        yield* fs.writeFileString(dir + "/v1/article.html", html + " ");
+        const stale = yield* org.resultCard({ itemId, action: "get" });
+        expect(example("04-文件作废", stale)).toContain("stale");
+        expect(stale.receipt).toBeNull();
+        expect(yield* Effect.flip(org.resultCard(adopt))).toMatchObject({ reason: "invalid" });
+        yield* fs.writeFileString(dir + "/v1/article.html", html);
+        expect((yield* org.resultCard({ itemId, action: "get" })).status).toBe("ready");
+        const rechecked = yield* org.resultCard(action(ready, "recheck"));
+        const command = action(rechecked, "adopt");
+        yield* fs.makeDirectory(dir + "/采用版");
+        yield* fs.writeFileString(dir + "/采用版/unknown.txt", "保留原文件");
+        expect(yield* Effect.flip(org.resultCard(command))).toMatchObject({ reason: "invalid" });
+        expect((yield* store.read).workItems[0]?.status).toBe("waiting_user");
+        expect(yield* fs.readFileString(dir + "/采用版/unknown.txt")).toBe("保留原文件");
+        yield* fs.rename(dir + "/采用版", dir + "/unknown");
+        const adopted = yield* org.resultCard(command);
+        expect(example("05-已采用", adopted)).toContain("adopted");
+        expect(adopted.adoptedHash).toBe(ready.receipt!.hash);
+        expect(yield* org.resultCard(command)).toEqual(adopted);
+        expect(yield* fs.readFileString(dir + "/采用版/article.html")).toBe(html);
+        expect((yield* store.read).workItems[0]?.status).toBe("done");
+        expect(yield* fs.readFileString(dir + "/v1/original.txt")).toBe(
+          art.brief.title + "\n" + art.brief.body,
+        );
+        // Simulate a crash after the SQLite commit but before the atomic rename.
+        const key = (yield* store.read).articles![0]!.copy!.key;
+        yield* fs.rename(dir + "/采用版", dir + "/.copy-" + key);
+        return { adopted, command, itemId, dir };
+      }).pipe(Effect.provide(f.layer), Effect.scoped);
+      const second = create();
+      yield* Effect.gen(function* () {
+        const org = yield* Org.OrganizationService;
+        const store = yield* Store.OrganizationStore;
+        const { itemId, adopted, command, dir } = before;
+        expect(yield* org.resultCard(command)).toEqual(adopted);
+        expect(yield* fs.exists(dir + "/采用版/cover.png")).toBe(true);
+        const undo = action(adopted, "undo");
+        const undone = yield* org.resultCard(undo);
+        expect(example("06-已退回", undone)).toContain("undone");
+        expect(yield* org.resultCard(undo)).toEqual(undone);
+        expect(yield* fs.exists(dir + "/采用版")).toBe(false);
+        expect((yield* store.read).workItems[0]?.status).toBe("waiting_user");
+        expect(yield* Effect.flip(org.resultCard(command))).toMatchObject({ reason: "invalid" });
+        const again = yield* org.resultCard(action(undone, "adopt"));
+        expect(again.adoptedHash).toBe(adopted.adoptedHash);
+        const back = yield* org.resultCard(action(again, "undo"));
+        expect(
+          yield* Effect.flip(org.resultCard({ ...action(back, "revise"), text: "帮我发布" })),
+        ).toMatchObject({ reason: "invalid" });
+        const revision = { ...action(back, "revise"), text: "正文分成两段" };
+        const working = yield* org.resultCard(revision);
+        expect(working).toMatchObject({ status: "working", version: 2 });
+        expect(yield* org.resultCard(revision)).toEqual(working);
+        expect(second.messages).toHaveLength(1);
+        expect(second.messages[0]?.text).toContain("正文分成两段");
+        expect(second.messages[0]?.text).toContain("result-" + itemId + "/v2");
+        art.write(dir + "/v2", html.replace("，", "，</p><p>"));
+        yield* articleRound(second)(itemId, "v2");
+        const v2 = yield* org.resultCard({ itemId, action: "get" });
+        expect(example("07-第2版", v2)).toContain("ready · 第 2 版");
+        expect(v2.receipt?.hash).not.toBe(adopted.adoptedHash);
+        expect(yield* fs.readFileString(dir + "/v1/article.html")).toBe(html);
+        const first = yield* org.resultCard({ ...action(v2, "select"), version: 1 });
+        expect(first.receipt?.hash).toBe(adopted.adoptedHash);
+        expect((yield* org.resultCard(action(first, "adopt"))).adoptedHash).toBe(
+          adopted.adoptedHash,
+        );
+      }).pipe(Effect.provide(second.layer), Effect.scoped);
+    }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "permits an unknown crop without a green check and caps automatic returns at two, including review-time file edits",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+      const f = fixture(root);
+      yield* Effect.gen(function* () {
+        const org = yield* Org.OrganizationService;
+        const art = artwork();
+        const round = articleRound(f);
+        const { title, body } = art.brief;
+        const a = (yield* org.dispatch({ ...job, article: { title, body } })).workItem.id;
+        art.write(root + "/result-" + a + "/v1");
+        yield* round(a, "no-crop");
+        const unchecked = yield* org.resultCard({ itemId: a, action: "get" });
+        expect(unchecked.status).toBe("ready");
+        expect(unchecked.receipt?.checks).toHaveLength(4);
+        expect(unchecked.receipt?.unchecked).toContain("小图里的标题全不全，要你看一眼");
+        expect((yield* org.resultCard(action(unchecked, "adopt"))).status).toBe("adopted");
+        const b = (yield* org.dispatch({ ...job, article: art.brief })).workItem.id;
+        const dir = root + "/result-" + b + "/v1";
+        art.write(dir);
+        yield* round(
+          b,
+          "changed",
+          Effect.sync(() => art.write(dir, html + " ")),
+        );
+        expect(f.messages[0]?.text).toContain("文件已变化");
+        art.write(dir, html.replace("，", "。"));
+        yield* round(b, "again");
+        yield* round(b, "last");
+        const failed = yield* org.resultCard({ itemId: b, action: "get" });
+        expect(example("02-一项未过", failed)).toContain("failed");
+        expect(failed.receipt?.differences).toEqual([{ at: 4, removed: 1, added: 1 }]);
+        expect(f.messages).toHaveLength(2);
+        expect(yield* Effect.flip(org.resultCard(action(failed, "adopt")))).toMatchObject({
+          reason: "invalid",
+        });
+      }).pipe(Effect.provide(f.layer));
+    }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+function invokeChief(f: ReturnType<typeof fixture>, locator: ArticleLocator) {
+  return Effect.gen(function* () {
+    const toolkit = yield* OrchestratorToolkit.pipe(
+      Effect.provide(ToolkitAccess.HandlersLayer.layer(Handlers.layer)),
+    );
+    const replies = yield* toolkit
+      .handle("chief_article", locator)
+      .pipe(Stream.unwrap, Stream.runCollect);
+    return replies.at(-1)!.result;
+  }).pipe(
+    Effect.provideService(Scope.McpInvocationContext, {
+      environmentId: EnvironmentId.make("fixture"),
+      capabilities: new Set(["orchestration"] as const),
+      issuedAt: 0,
+      requestNamespace: "chief-fixture",
+      thread: {
+        threadId: f.chiefId,
+        providerInstanceId: workerModel.instanceId,
+        providerSessionId: "fixture",
+      },
+      client: undefined,
+    }),
+  );
+}
+function chiefMessage(f: ReturnType<typeof fixture>, text: string) {
+  return {
+    id: "chief-input",
+    threadId: f.chiefId,
+    role: "user",
+    createdBy: "user",
+    creationSource: "web",
+    text,
+    context: { chiefConversation: true },
+    attachments: [],
+  };
+}
+
+it.effect(
+  "dispatches a user message through the real chief tool, verifies and adopts styled bytes",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+      const f = fixture(root);
+      const text = "给下文做公众号封面和排版\n# 下雨天\n雨停了，去散步。";
+      f.chiefMessages.push(chiefMessage(f, text));
+      yield* Effect.gen(function* () {
+        const org = yield* Org.OrganizationService;
+        const request = { kind: "message", messageId: "current" } as const;
+        const result = yield* invokeChief(f, request);
+        expect(result).toMatchObject({ version: 1 });
+        if (!("itemId" in result)) throw new Error("unexpected failure");
+        const { itemId } = result;
+        expect(yield* invokeChief(f, request)).toEqual(result);
+        expect(f.launches).toHaveLength(1);
+        const dir = root + "/result-" + itemId;
+        expect(yield* fs.readFileString(dir + "/v1/original.txt")).toBe("下雨天\n雨停了，去散步。");
+        artwork().write(dir + "/v1");
+        yield* articleRound(f)(itemId, "from-chief");
+        const ready = yield* org.resultCard({ itemId, action: "get", preview: true });
+        expect(ready.status).toBe("ready");
+        expect(ready.receipt?.sourceSha256).toBe(digest(text));
+        expect(ready.receipt?.checks.map((c) => c.status)).toEqual(Array(4).fill("pass"));
+        expect(ready.copy?.html).toContain("line-height:1.75");
+        expect(ready.copy?.plainText).toContain("雨停了，去散步。");
+        expect(ready.receipt?.layoutVersion).toBe("wechat-v1");
+        expect(ready.receipt?.files.find((x) => x.name === "wechat.html")?.sha256).toBe(
+          digest(ready.copy!.html),
+        );
+        const adopted = yield* org.resultCard(action(ready, "adopt"));
+        expect(adopted.status).toBe("adopted");
+        expect(yield* fs.readFileString(dir + "/采用版/wechat.html")).toBe(ready.copy!.html);
+        example("08-小图未检查可采用", ready);
+      }).pipe(Effect.provide(f.layer));
+    }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "keeps the frozen version adoptable when the source changes, and rebuilds from the new original",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+      const db = yield* fs.makeTempFileScoped();
+      const f = fixture(root, undefined, Store.layerFile(db));
+      f.chiefMessages.push(chiefMessage(f, "请用 原稿.md 做公众号封面和排版"));
+      yield* Effect.gen(function* () {
+        const org = yield* Org.OrganizationService;
+        const input = { kind: "file", messageId: "current", location: "原稿.md" } as const;
+        const error = yield* invokeChief(f, input);
+        expect(error).toMatchObject({
+          code: "invalid_request",
+          message: expect.stringContaining("没读到原稿"),
+        });
+        const examples = exampleDirectory();
+        if (examples && "code" in error)
+          yield* fs.writeFileString(
+            examples + "/09-原稿读不到.json",
+            JSON.stringify({ code: error.code, message: error.message }, null, 2),
+          );
+        expect(f.launches).toHaveLength(0);
+        yield* fs.writeFileString(root + "/原稿.md", "# 下雨天\n雨停了，去散步。");
+        const result = yield* invokeChief(f, input);
+        if (!("itemId" in result)) throw new Error("unexpected failure");
+        const { itemId } = result;
+        artwork().write(root + "/result-" + itemId + "/v1");
+        yield* fs.writeFileString(root + "/原稿.md", "# 下雨天\n内容变了。");
+        yield* articleRound(f)(itemId, "source-changed");
+        const card = yield* org.resultCard({ itemId, action: "get", preview: true });
+        expect(card.status).toBe("ready");
+        expect(card.receipt?.sourceChanged).toBe(true);
+        expect(card.receipt?.checks[3]?.status).toBe("pass");
+        expect(card.copy?.plainText).toContain("雨停了，去散步。");
+        expect(f.messages).toHaveLength(0);
+        example("10-执行期间原稿变化", card);
+        const adopted = yield* org.resultCard(action(card, "adopt"));
+        expect(adopted.status).toBe("adopted");
+        const back = yield* org.resultCard(action(adopted, "undo"));
+        yield* fs.writeFileString(root + "/原稿.md", "# 放晴了\n新的正文。");
+        yield* Effect.flip(org.resultCard(action(back, "redoOriginal")));
+        const refreshed = yield* org.resultCard({ itemId, action: "get" });
+        const cmd = action(refreshed, "redoOriginal");
+        const working = yield* org.resultCard(cmd);
+        expect(working).toMatchObject({ itemId, version: 2, status: "working" });
+        expect(yield* org.resultCard(cmd)).toEqual(working);
+        expect(f.messages.at(-1)?.text).toContain("/v2/");
+        const dir = root + "/result-" + itemId;
+        expect(yield* fs.readFileString(dir + "/v2/original.txt")).toBe("放晴了\n新的正文。");
+        artwork().write(dir + "/v2", "<article><h1>放晴了</h1><p>新的正文。</p></article>");
+        yield* articleRound(f)(itemId, "updated");
+        const second = yield* org.resultCard({ itemId, action: "get", preview: true });
+        expect(second).toMatchObject({
+          status: "ready",
+          version: 2,
+          receipt: { sourceChanged: false },
+          preview: { title: "放晴了" },
+        });
+        example("11-按新原稿重做", second);
+        const store = yield* Store.OrganizationStore;
+        expect((yield* store.read).workItems[0]?.title).toBe("放晴了 · 封面和排版");
+        const old = yield* org.resultCard({
+          ...action(second, "select"),
+          version: 1,
+          preview: true,
+        });
+        expect(old).toMatchObject({
+          status: "undone",
+          version: 1,
+          receipt: { sourceChanged: true },
+          preview: { title: "下雨天" },
+        });
+        expect((yield* store.read).workItems[0]?.title).toBe("下雨天 · 封面和排版");
+        expect((yield* org.resultCard(action(old, "adopt"))).adoptedHash).toBe(card.receipt?.hash);
+      }).pipe(Effect.provide(f.layer), Effect.scoped);
+      const restarted = fixture(root, undefined, Store.layerFile(db));
+      yield* Effect.gen(function* () {
+        const org = yield* Org.OrganizationService;
+        const store = yield* Store.OrganizationStore;
+        const itemId = (yield* store.read).workItems[0]!.id;
+        const restored = yield* org.resultCard({ itemId, action: "get", preview: true });
+        expect(restored).toMatchObject({
+          status: "adopted",
+          version: 1,
+          receipt: { sourceChanged: true },
+          preview: { title: "下雨天" },
+        });
+        const back = yield* org.resultCard(action(restored, "undo"));
+        const newer = yield* org.resultCard({
+          ...action(back, "select"),
+          version: 2,
+          preview: true,
+        });
+        expect(newer).toMatchObject({
+          status: "ready",
+          preview: { title: "放晴了" },
+          receipt: { sourceChanged: false },
+        });
+      }).pipe(Effect.provide(restarted.layer), Effect.scoped);
+    }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "accepts only a live personal chief request and a real attachment of the named message",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+      const f = fixture(root);
+      const text = "下雨天\n雨停了，去散步。";
+      const stored = Buffer.from(text);
+      const attachment = {
+        id: "fixture-00000000-0000-0000-0000-000000000001-txt",
+        type: "file",
+        name: "投稿.txt",
+        sizeBytes: stored.length,
+        mimeType: "text/plain",
+      };
+      yield* fs.makeDirectory(root + "/userdata/attachments", { recursive: true });
+      yield* fs.writeFile(root + "/userdata/attachments/" + attachment.id + ".txt", stored);
+      const user = {
+        ...chiefMessage(f, "给这个附件配公众号封面和排版"),
+        attachments: [attachment],
+      };
+      const locator = {
+        kind: "attachment",
+        messageId: "chief-input",
+        location: attachment.name,
+      } as const;
+      yield* Effect.gen(function* () {
+        for (const bad of [
+          { ...user, context: {} },
+          { ...user, createdBy: "agent" },
+          { ...user, scheduledTaskId: "scheduled" },
+          { ...user, context: { chiefConversation: true, guest: true } },
+          { ...user, attachments: [] },
+        ]) {
+          f.chiefMessages.splice(0, 1, bad);
+          expect(yield* invokeChief(f, locator)).toMatchObject({ code: "invalid_request" });
+        }
+        f.chiefMessages.splice(0, 1, user);
+        expect(yield* invokeChief(f, { ...locator, messageId: "other" })).toMatchObject({
+          code: "invalid_request",
+        });
+        expect(yield* invokeChief(f, { ...locator, location: "not-attached.txt" })).toMatchObject({
+          code: "invalid_request",
+        });
+        expect(f.launches).toHaveLength(0);
+        const result = yield* invokeChief(f, {
+          ...locator,
+          ...{ body: "伪造正文", title: "假标题", titleBox: { x: 0 } },
+        });
+        if (!("itemId" in result)) throw new Error("attachment dispatch failed");
+        const path = root + "/result-" + result.itemId + "/v1/";
+        expect(yield* fs.readFileString(path + "original.txt")).toBe(text);
+        const org = yield* Org.OrganizationService;
+        artwork().write(path);
+        yield* articleRound(f)(result.itemId, "attachment");
+        const card = yield* org.resultCard({ itemId: result.itemId, action: "get" });
+        expect(card.status).toBe("ready");
+        expect(card.receipt?.sourceSha256).toBe(digest(stored));
+        expect(card.receipt?.checks).toHaveLength(4);
+        yield* fs.writeFileString(
+          root + "/userdata/attachments/" + attachment.id + ".txt",
+          "外部修改",
+        );
+        expect(yield* Effect.flip(org.resultCard(action(card, "adopt")))).toMatchObject({
+          reason: "invalid",
+        });
+      }).pipe(Effect.provide(f.layer));
+    }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "returns an actionable size error, blocks invalid markup and fails a known clipped title",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+      const f = fixture(root);
+      yield* Effect.gen(function* () {
+        const org = yield* Org.OrganizationService;
+        const art = artwork();
+        const { workItem } = yield* org.dispatch({ ...job, article: art.brief });
+        const dir = root + "/result-" + workItem.id + "/v1";
+        art.write(dir);
+        yield* fs.writeFile(dir + "/square.png", yield* fs.readFile(dir + "/cover.png"));
+        const round = articleRound(f);
+        yield* round(workItem.id, "bad-size");
+        expect(f.messages[0]?.text).toContain("请把封面裁成 900×383、方形小图裁成 383×383");
+        art.write(dir, "<article><script>alert(1)</script></article>");
+        yield* round(workItem.id, "unsafe");
+        yield* round(workItem.id, "unsafe-again");
+        const unchecked = yield* org.resultCard({
+          itemId: workItem.id,
+          action: "get",
+          preview: true,
+        });
+        expect(example("03-无法执行", unchecked)).toContain("unchecked");
+        expect(unchecked.copy).toBeUndefined();
+        expect(yield* Effect.flip(org.resultCard(action(unchecked, "adopt")))).toMatchObject({
+          reason: "invalid",
+        });
+        const clipped = (yield* org.dispatch({
+          ...job,
+          article: { ...art.brief, titleBox: { ...art.brief.titleBox!, x: 0 } },
+        })).workItem;
+        art.write(root + "/result-" + clipped.id + "/v1");
+        for (const run of ["clip-1", "clip-2", "clip-3"]) yield* round(clipped.id, run);
+        const failed = yield* org.resultCard({ itemId: clipped.id, action: "get" });
+        expect(failed.status).toBe("failed");
+        expect(failed.receipt?.checks[4]?.status).toBe("fail");
+        expect(yield* Effect.flip(org.resultCard(action(failed, "adopt")))).toMatchObject({
+          reason: "invalid",
+        });
+      }).pipe(Effect.provide(f.layer));
+    }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("resolves only a unique article title and keeps identical atomic saves valid", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+    const f = fixture(root, [
+      { ...workerModel, driver: "claudeAgent", model: "claude-sonnet-5-5" },
+    ]);
+    f.chiefMessages.push(chiefMessage(f, "给《下雨天》做公众号封面和排版"));
+    yield* Effect.gen(function* () {
+      const org = yield* Org.OrganizationService;
+      const input = { kind: "title", messageId: "current", location: "下雨天" } as const;
+      const file = root + "/稿件.md",
+        content = "# 下雨天\n雨停了，去散步。";
+      yield* fs.writeFileString(file, "# 其他\n下雨天");
+      expect(yield* invokeChief(f, input)).toMatchObject({
+        status: "choose",
+        candidates: ["稿件.md"],
+      });
+      yield* fs.writeFileString(file, content);
+      yield* fs.writeFileString(root + "/下雨天.txt", "另一篇\n另一份正文");
+      expect(yield* invokeChief(f, input)).toMatchObject({
+        status: "choose",
+        candidates: ["下雨天.txt", "稿件.md"],
+      });
+      expect(yield* invokeChief(f, { ...input, location: "稿件" })).toMatchObject({
+        code: "invalid_request",
+      });
+      expect(f.launches).toHaveLength(0);
+      yield* fs.remove(root + "/下雨天.txt");
+      const result = yield* invokeChief(f, input);
+      if (!("itemId" in result)) throw new Error(JSON.stringify(result));
+      const { itemId } = result;
+      const store = yield* Store.OrganizationStore;
+      const task = (yield* store.read).workItems[0]!;
+      expect(task.title).toBe("下雨天 · 封面和排版");
+      expect(task.originRunId).toBe("chief-run");
+      expect(f.launches[0]?.title).toBe(task.title);
+      expect(task.workerModel?.model).toBe("claude-sonnet-5-5");
+      expect(f.launches[0]?.initialMessage?.text).toContain("缺少可用的生图工具");
+      const dir = root + "/result-" + itemId + "/v1";
+      const art = artwork();
+      art.write(dir);
+      yield* articleRound(f)(
+        itemId,
+        "same",
+        Effect.gen(function* () {
+          yield* fs.writeFileString(file + ".new", content);
+          yield* fs.rename(file + ".new", file);
+          art.write(dir);
+        }).pipe(Effect.orDie),
+      );
+      const ready = yield* org.resultCard({ itemId, action: "get" });
+      expect(ready).toMatchObject({ status: "ready", receipt: { sourceChanged: false } });
+      yield* fs.writeFileString(file, "前言\r\n" + content.replace("\n", "\r\n"));
+      yield* fs.writeFileString(dir + "/article.tmp", html);
+      yield* fs.rename(dir + "/article.tmp", dir + "/article.html");
+      expect((yield* org.resultCard({ itemId, action: "get" })).receipt).toEqual(ready.receipt);
+      yield* fs.rename(file, file + ".bak");
+      yield* fs.symlink(file + ".bak", file);
+      expect((yield* org.resultCard({ itemId, action: "get" })).status).toBe("stale");
+      yield* Effect.flip(org.resultCard(action(ready, "adopt")));
+      yield* fs.remove(file);
+      yield* fs.rename(file + ".bak", file);
+      expect((yield* org.resultCard(action(ready, "adopt"))).status).toBe("adopted");
+    }).pipe(Effect.provide(f.layer));
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("explains a missing cover worker instead of silently losing the task", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+    const f = fixture(root, []);
+    f.chiefMessages.push(chiefMessage(f, "# 下雨天\n雨停了，去散步。"));
+    const result = yield* invokeChief(f, { kind: "message", messageId: "current" }).pipe(
+      Effect.provide(f.layer),
+    );
+    expect(result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("生图"),
+    });
+    expect(f.launches).toHaveLength(0);
+  }).pipe(Effect.provide(NodeServices.layer)),
 );

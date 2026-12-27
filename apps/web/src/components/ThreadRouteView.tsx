@@ -19,6 +19,9 @@ import {
   useEnvironmentThreadRefs,
   useAnyEnvironmentHiding,
   useQuietThreadShell,
+  useQuietThreadProjection,
+  useThreadError,
+  useThreadStatus,
 } from "../state/entities";
 import { environmentUnreachableAtom } from "../state/presentation";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -162,6 +165,50 @@ export function ThreadRouteView({
     }
   }, [background, bootstrapComplete, environmentHasAnyThreads, navigate, renderState, target]);
 
+  // The loader has a short deadline so routing and the sidebar remain responsive.
+  // A deadline is not a paint signal. Keep the mounted, already measured list for
+  // cold sibling reads. Switching its rows in place lets its layout effect restore
+  // the target position before paint instead of mounting an empty LegendList.
+  const eligible =
+    target.kind === "server" &&
+    !background &&
+    !environmentUnreachable &&
+    !hiddenByTagFilter &&
+    serverThreadShell !== null &&
+    serverThreadShell.deletedAt == null &&
+    nextHandoffKey === null &&
+    (renderState === "ready" || renderState === "loading")
+      ? target.threadRef
+      : null;
+  const [shown, setShown] = useState(eligible);
+  const switching =
+    eligible &&
+    shown &&
+    shown.environmentId === eligible.environmentId &&
+    shown.threadId !== eligible.threadId;
+  const previous = useQuietThreadShell(switching ? shown : null);
+  const incoming = switching ? eligible : null;
+  const projection = useQuietThreadProjection(incoming);
+  const error = useThreadError(incoming);
+  const status = useThreadStatus(incoming);
+  const holding = Boolean(
+    switching &&
+    shown &&
+    previous &&
+    previous.deletedAt == null &&
+    !hiddenKeys.has(threadKey(shown)) &&
+    !projection &&
+    !error &&
+    status !== "deleted" &&
+    status !== "live",
+  );
+  if (
+    !holding &&
+    (shown?.threadId !== eligible?.threadId || shown?.environmentId !== eligible?.environmentId)
+  ) {
+    setShown(eligible);
+  }
+
   let view: React.ReactNode = null;
   let redirect: React.ReactNode = null;
   if (target.kind === "draft") {
@@ -224,11 +271,12 @@ export function ThreadRouteView({
     // Before the shell bootstraps, a listed visible thread can still look off-shell.
     if (bootstrapComplete && unlistedThread !== null) redirect = <Navigate to="/" replace />;
   } else if (renderState === "ready" || (renderState === "loading" && serverThreadShell !== null)) {
+    const displayed = holding && shown ? shown : target.threadRef;
     view = (
       <ChatView
         key={nextHandoffKey?.key}
-        environmentId={target.threadRef.environmentId}
-        threadId={target.threadRef.threadId}
+        environmentId={displayed.environmentId}
+        threadId={displayed.threadId}
         routeKind="server"
       />
     );
@@ -237,7 +285,8 @@ export function ThreadRouteView({
   return (
     <SidebarInset
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
-      inert={background}
+      inert={background || holding}
+      data-timeline-hold={holding || undefined}
     >
       <BackgroundThreadContext value={background}>
         <HiddenThreadContext value={background}>{view}</HiddenThreadContext>

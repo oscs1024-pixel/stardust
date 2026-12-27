@@ -1,3 +1,4 @@
+import { type StoreApi, useStore } from "zustand";
 import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { T, useGT, useMessages } from "gt-react";
@@ -279,6 +280,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
  * every ChatComposer render.
  */
 export function ComposerModelPicker({
+  modelPicker,
   multipleModelsEnabled,
   multipleModelSelections,
   onMultipleModelSelectionsChange,
@@ -287,8 +289,9 @@ export function ComposerModelPicker({
   ...pickerProps
 }: Omit<
   ComponentProps<typeof ProviderModelPicker>,
-  "selectedModels" | "onToggleModel" | "onInstanceModelChange"
+  "selectedModels" | "onToggleModel" | "onInstanceModelChange" | "open" | "onOpenChange"
 > & {
+  readonly modelPicker: StoreApi<boolean>;
   readonly multipleModelsEnabled: boolean;
   readonly multipleModelSelections: ReadonlyArray<ModelSelection> | null;
   readonly onMultipleModelSelectionsChange: (
@@ -301,6 +304,7 @@ export function ComposerModelPicker({
     options?: { focusComposer?: boolean; routed?: boolean },
   ) => void;
 }) {
+  const open = useStore(modelPicker);
   const { instanceEntries, modelOptionsByInstance } = pickerProps;
   const toggleModel = (instanceId: ProviderInstanceId, model: string) => {
     const current = multipleModelSelections ?? [selectedModelSelection];
@@ -331,6 +335,8 @@ export function ComposerModelPicker({
   return (
     <ProviderModelPicker
       {...pickerProps}
+      open={open}
+      onOpenChange={modelPicker.setState}
       {...(multipleModelsEnabled
         ? {
             ...(multipleModelSelections !== null

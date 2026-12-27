@@ -136,6 +136,22 @@ it("shows only child task rows and navigates into the child conversation", async
   expect(doneRow?.textContent).not.toContain("Claude");
   await screen.getByRole("button", { name: "Sync failed", exact: true }).click();
   expect(screen.router?.state.location.pathname).toBe("/c64-local/failed");
+  // One child that ran twice owns two rows. Only the newest reads as current.
+  await screen.rerender(
+    <SubtaskList
+      environmentId={env}
+      tasks={[
+        { ...task, id: NodeId.make("first-run"), status: "completed", title: "First run" },
+        { ...task, id: NodeId.make("second-run"), status: "running", title: "Second run" },
+      ]}
+      selectedThread={child}
+    />,
+  );
+  const current = [...screen.container.querySelectorAll("[data-subtask-selected]")];
+  expect(current).toHaveLength(1);
+  expect(current[0]!.textContent).toContain("Second run");
+  expect(screen.container.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+  expect(getComputedStyle(current[0]!, "::after").content).toBe("none");
   await screen.rerender(<SubtaskList tasks={[]} environmentId={env} />);
   expect(screen.container.querySelector("section")).toBeNull();
 });

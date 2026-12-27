@@ -87,12 +87,9 @@ import type { SidebarRouteReveal } from "../sidebar/routeReveal";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarTrigger, useSidebarMobileActions } from "../ui/sidebar";
-import { useSnoozeWakeClock } from "../Sidebar.logic";
 import { WORKDESK_ICON } from "./WorkdeskPanelChrome";
 import {
-  buildWorkRows,
   isWorking,
-  workdeskAttentionInput,
   groupRowsByProject,
   isStale,
   recencyMs,
@@ -112,7 +109,7 @@ import {
 } from "./workdeskActions";
 import {
   useBotThreadOwners,
-  useDeskInbox,
+  useSidebarInbox,
   useOpenInboxEntry,
   useOpenBotThread,
   useOpenWorkThread,
@@ -627,24 +624,19 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
       ),
     [projects],
   );
-  const inbox = useDeskInbox();
+  const { inbox, rows } = useSidebarInbox();
   const openInbox = useOpenInboxEntry();
   const [folds, setFolds] = useState<Record<string, boolean>>({ running: true });
   const toggleFold = (key: string) => setFolds((prev) => ({ ...prev, [key]: !prev[key] }));
-  const attentionNowMs = Math.max(nowMs, useSnoozeWakeClock(threads));
-  const rows = buildWorkRows({
-    ...workdeskAttentionInput(threads, org.snapshot, attentionNowMs),
-    localVisits,
-    nowMs: attentionNowMs,
-    includeHistory: true,
-  });
-  const { running, project } = splitSidebarRows(rows);
-  const projectRows = project.filter((row) => !botOwners.has(row.key));
-  const groups = groupRowsByProject(
-    projectRows,
-    (thread) => scopedProjectKey(scopeProjectRef(thread.environmentId, thread.projectId)),
-    [...projectByKey].flatMap(([key, project]) => (project.archivedAt == null ? [key] : [])),
-  );
+  const { running, groups } = useMemo(() => {
+    const { running, project } = splitSidebarRows(rows);
+    const groups = groupRowsByProject(
+      project.filter((row) => !botOwners.has(row.key)),
+      (thread) => scopedProjectKey(scopeProjectRef(thread.environmentId, thread.projectId)),
+      [...projectByKey].flatMap(([key, project]) => (project.archivedAt == null ? [key] : [])),
+    );
+    return { running, groups };
+  }, [rows, botOwners, projectByKey]);
 
   const historyProjects = new Map<EnvironmentId, ProjectId[]>();
   for (const { projectKey, unfinished } of groups) {
@@ -1230,6 +1222,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
     <div data-workdesk-sidebar="" className="relative flex h-full min-h-0 w-full flex-col">
       {/* The top row: the window's traffic lights, 星宝 + Stardust, then the toggle and search. */}
       <div
+        ref={markWorkdeskHeader}
         data-workdesk-top-row=""
         className={cn(
           "flex h-[54px] shrink-0 items-center gap-1 pr-2.5 pl-3",
@@ -1240,7 +1233,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         <span data-workdesk-brand="" className="flex min-w-0 flex-1 items-center gap-1.5 pl-1">
           <StardustMark className="size-[26px] shrink-0" />
           <span className="truncate text-[15px] font-semibold tracking-[-0.01em] text-sidebar-foreground">
-            Stardust
+            {uiText("Stardust")}
           </span>
         </span>
         <SharedTooltipTrigger
@@ -1595,4 +1588,11 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
       </nav>
     </div>
   );
+}
+
+function markWorkdeskHeader(header: HTMLDivElement | null) {
+  const wrapper = header?.closest('[data-slot="sidebar-wrapper"]');
+  if (!wrapper) return;
+  wrapper.setAttribute("data-workdesk-header", "");
+  return () => wrapper.removeAttribute("data-workdesk-header");
 }

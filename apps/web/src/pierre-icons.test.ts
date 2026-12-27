@@ -100,3 +100,9 @@ describe("Pierre file icons", () => {
     );
   });
 });
+
+it.each(Object.getOwnPropertyNames(Object.prototype))("handles file %s", (name) => {
+  for (const path of [name, "folder/" + name, "file." + name]) {
+    assert.equal(resolvePierreIconForEntry(path, "file")?.token, "default");
+  }
+});

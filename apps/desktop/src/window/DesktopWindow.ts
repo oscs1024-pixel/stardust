@@ -54,6 +54,10 @@ import { serveQaWindowCapture } from "./QaWindowCapture.ts";
 import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
+import {
+  keepWindowGlass,
+  solidWindowColor as getInitialWindowBackgroundColor,
+} from "./WindowGlass.ts";
 import { WINDOWS_MICA_ARGUMENT, windowsMicaSupported } from "./WindowsWindowProfile.ts";
 
 const TITLEBAR_HEIGHT = 40;
@@ -183,10 +187,6 @@ function getIconOption(
     onNone: () => ({}),
     onSome: (icon) => ({ icon }),
   });
-}
-
-function getInitialWindowBackgroundColor(shouldUseDarkColors: boolean): string {
-  return shouldUseDarkColors ? "#000000" : "#ffffff";
 }
 
 type DisplayBounds = Pick<Electron.Rectangle, "x" | "y" | "width" | "height">;
@@ -401,9 +401,12 @@ function syncWindowAppearance(
     }
 
     const useMica = micaSupported && hasTitleBarOverlay && micaAllowedByTheme();
-    window.setBackgroundColor(
-      useMica ? "#00000000" : getInitialWindowBackgroundColor(shouldUseDarkColors),
-    );
+    // A theme change must not paint an opaque colour over a see-through window.
+    if (!keepWindowGlass(window, platform, getInitialWindowBackgroundColor(shouldUseDarkColors))) {
+      window.setBackgroundColor(
+        useMica ? "#00000000" : getInitialWindowBackgroundColor(shouldUseDarkColors),
+      );
+    }
     if (micaSupported && hasTitleBarOverlay) {
       window.setBackgroundMaterial(useMica ? "mica" : "none");
     }
@@ -530,16 +533,26 @@ export const make = Effect.gen(function* () {
     }
     if (yield* Ref.get(desktopState.quitting)) return Option.none();
     const useMica = micaSupported && micaAllowedByTheme();
+    const mac = environment.platform === "darwin";
+    const solidColor = getInitialWindowBackgroundColor(shouldUseDarkColors);
     const window = yield* electronWindow.create({
       ...initialBounds,
       minWidth: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.width,
       minHeight: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.height,
       show: false,
       autoHideMenuBar: true,
-      ...(environment.platform === "darwin" ? { disableAutoHideCursor: true } : {}),
-      ...(useMica
-        ? { backgroundMaterial: "mica" as const, backgroundColor: "#00000000" }
-        : { backgroundColor: getInitialWindowBackgroundColor(shouldUseDarkColors) }),
+      // Electron needs a material at construction for transparent partial repaints.
+      // Adding it later to an opaque surface can blend the ground over old tiles.
+      ...(mac
+        ? {
+            disableAutoHideCursor: true,
+            visualEffectState: "active" as const,
+            vibrancy: "under-window" as const,
+            backgroundColor: "#00000000",
+          }
+        : useMica
+          ? { backgroundMaterial: "mica" as const, backgroundColor: "#00000000" }
+          : { backgroundColor: solidColor }),
       ...iconOption,
       title: environment.displayName,
       ...getWindowTitleBarOptions(shouldUseDarkColors, environment.platform),
@@ -562,6 +575,12 @@ export const make = Effect.gen(function* () {
       return Option.none();
     }
 
+    // Still hidden, before navigation or first reveal. Only an allowed page request
+    // can turn the material back on. The separate connecting splash stays opaque.
+    if (mac) {
+      window.setBackgroundColor(solidColor);
+      window.setVibrancy(null);
+    }
     pendingMainReveals.set(window, Effect.void);
     yield* rendererHistory.register(window.webContents, { surface: "main" });
     if (environment.platform === "darwin") {

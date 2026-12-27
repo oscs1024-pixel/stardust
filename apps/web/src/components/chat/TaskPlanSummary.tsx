@@ -3,8 +3,9 @@ import { CheckIcon, ChevronDownIcon } from "~/components/stardust-icons";
 
 import { useUiText } from "~/i18n/useUiText";
 import type { TaskProgressSnapshot } from "../../taskProgress";
-import { TaskPlanStages, completedTitle } from "./TaskPlanStages";
+import { TaskPlanStages } from "./TaskPlanStages";
 import { currentMilestoneIndex, deriveMilestones } from "./taskMilestones";
+import { endedTitle } from "./taskStateText";
 import type { TrailDetails } from "./taskTrailModel";
 
 /** What the floating capsule leaves in the conversation once it has faded: one row to reopen. */
@@ -21,10 +22,18 @@ export function TaskPlanSummary({
   const bodyId = useId();
   const [open, setOpen] = useState(false);
   const [openStage, setOpenStage] = useState<string | null>(null);
-  const milestones = deriveMilestones({
+  const rows = deriveMilestones({
     steps: progress.steps,
     activities: details?.activities ?? {},
+    live: false,
+    perStep: true,
   });
+  const tone =
+    progress.state === "failed"
+      ? "problem"
+      : progress.completed === progress.total
+        ? "done"
+        : "idle";
   return (
     <div className="chat-content-lane pb-3" data-task-plan-summary="true">
       <section aria-label={uiText("Task progress")} className="plan-summary" data-open={open}>
@@ -35,11 +44,11 @@ export function TaskPlanSummary({
           aria-controls={bodyId}
           onClick={() => setOpen(!open)}
         >
-          <span className="plan-summary-check" aria-hidden>
-            <CheckIcon />
+          <span className="plan-summary-check" data-tone={tone} aria-hidden>
+            {tone === "done" ? <CheckIcon /> : null}
           </span>
           <span className="plan-summary-title">
-            {completedTitle(milestones.length, details?.durationMs, uiText)}
+            {endedTitle(progress, details?.durationMs, uiText)}
           </span>
           <ChevronDownIcon className="plan-summary-chevron" aria-hidden />
         </button>
@@ -47,12 +56,13 @@ export function TaskPlanSummary({
           <div className="plan-summary-clip">
             <div className="plan-summary-scroll">
               <TaskPlanStages
-                milestones={milestones}
-                currentIndex={currentMilestoneIndex(milestones)}
+                rows={rows}
+                currentIndex={currentMilestoneIndex(rows)}
                 openId={openStage}
                 onToggle={(id) => setOpenStage(openStage === id ? null : id)}
                 onOpenFile={onOpenFile}
                 label={uiText("Reported task steps")}
+                ended
               />
             </div>
           </div>

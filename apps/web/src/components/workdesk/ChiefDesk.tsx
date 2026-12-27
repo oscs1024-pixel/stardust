@@ -1,3 +1,4 @@
+import { chiefSurface } from "~/lib/documentSurface";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { ThreadId } from "@t3tools/contracts";
 import { ConnectedThreadPane } from "../workflows/WorkflowThreadPane";
@@ -466,7 +467,7 @@ export function ChiefDesk({ panel }: { panel: Desk }) {
             {uiText("Task requirements")} · v{n + 1}
             {n ? " · " + uiText("Task history count").replace("{n}", String(n)) : ""}
           </summary>
-          <Clamp text={current} lines={6} />
+          <Clamp text={j.resultVersion ? j.title : current} lines={6} />
           {j.priorVersions?.map((v, i) => (
             <div key={v.threadId} className="my-2 border-t pt-2">
               <div className="mb-2 whitespace-pre-wrap wrap-anywhere">
@@ -805,6 +806,7 @@ export function ChiefDesk({ panel }: { panel: Desk }) {
     <div
       className={styles["chief-desk"]}
       data-orca-command-overlay=""
+      ref={chiefSurface}
       data-workdesk-page="chief"
       data-inspect={inspect}
       data-chief-owner={owner?.id}

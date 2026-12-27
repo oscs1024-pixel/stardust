@@ -8,7 +8,12 @@ import {
 } from "@t3tools/client-runtime/state/thread-execution";
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { taskProgressSnapshot, type TaskProgressSnapshot } from "../../taskProgress";
+import {
+  taskProgressSnapshot,
+  waitsOnBackgroundWork,
+  type TaskProgressSnapshot,
+} from "../../taskProgress";
+import { nowPhrase, plainSummary, workKind } from "./taskPlainSummary";
 
 export type TrailTool = "read" | "write" | "command" | "image" | "search" | "delegate";
 export interface TrailActivity {
@@ -187,16 +192,19 @@ export function trailActivity(item: ThreadStructure["turnItems"][number]): Trail
       if (/(^|[_.])(invoke_subagent|delegate_task|spawn_agent)$/.test(name)) {
         const role =
           field(item.input, ["Role", "role", "title", "TypeName"]) ?? item.title ?? uiText("Agent");
-        return [{ ...base, kind: "delegate", label: uiText("Delegate {driver}", { driver: role }) }];
+        return [
+          { ...base, kind: "delegate", label: uiText("Delegate {driver}", { driver: role }) },
+        ];
       }
-      if (/(^|[_.])(search_web|web_search|grep_search|find_by_name)$/.test(name)) {
+      if (/(^|[_.])(search_web|web_search|grep_search|find_by_name|grep|glob)$/.test(name)) {
         const query =
           field(item.input, ["query", "Query", "Pattern", "pattern"]) ??
           item.title ??
           uiText("Search");
         return [{ ...base, kind: "search", label: uiText("Search for {query}", { query }) }];
       }
-      const summary = field(item.input, ["toolSummary", "description", "Description"]) ?? item.title;
+      const summary =
+        field(item.input, ["toolSummary", "description", "Description"]) ?? item.title;
       if (summary) {
         return [{ ...base, kind: "command", label: summary }];
       }
@@ -227,10 +235,42 @@ export function taskTrailDetails(
       ),
     0,
   );
+  // The list and the file count below read the same calls; translate each one once.
+  const read = new Map<string, TrailActivity[]>();
+  const callsOf = (item: (typeof items)[number]) => {
+    let calls = read.get(item.id);
+    if (!calls) read.set(item.id, (calls = trailActivity(item)));
+    return calls;
+  };
   const history = items
     .filter((item) => item.type === "todo_list" && item.planId === plan.id)
     .toSorted((a, b) => a.ordinal - b.ordinal);
-  for (const step of progress.steps) {
+  // Claude writes a new list on every update and stamps no time anchor on it; there the order of
+  // the turn says which step was running when each call came in.
+  const anchored = items.some(
+    (item) => item.type === "todo_list" && item.steps.some((step) => step.durationAnchorAt),
+  );
+  if (!anchored) {
+    let running: string | undefined;
+    for (const item of items.toSorted((a, b) => a.ordinal - b.ordinal)) {
+      if (item.type === "todo_list") {
+        const entry = item.steps.find((step) => step.status === "running");
+        // Text first, so a step keeps its work when others are inserted before it; then the id,
+        // so it keeps its work when it is reworded.
+        running =
+          entry &&
+          (
+            progress.steps.find((step) => step.text === entry.text) ??
+            progress.steps.find((step) => step.id === entry.id)
+          )?.id;
+        continue;
+      }
+      if (running === undefined) continue;
+      const calls = callsOf(item);
+      if (calls.length > 0) (result.activities[running] ??= []).push(...calls);
+    }
+  }
+  for (const step of anchored ? progress.steps : []) {
     const windows: { start: number; end: number }[] = [];
     for (let index = 0; index < history.length; index++) {
       const snapshot = history[index]!;
@@ -265,15 +305,13 @@ export function taskTrailDetails(
     result.activities[step.id] = items.flatMap((item) => {
       if (!item.startedAt) return [];
       const time = DateTime.toEpochMillis(item.startedAt);
-      return windows.some(({ start, end }) => time >= start && time < end)
-        ? trailActivity(item)
-        : [];
+      return windows.some(({ start, end }) => time >= start && time < end) ? callsOf(item) : [];
     });
   }
   const files = new Set(
     items.flatMap((item) =>
       item.status === "completed"
-        ? trailActivity(item)
+        ? callsOf(item)
             .filter((entry) => entry.kind === "write" || entry.kind === "image")
             .flatMap((entry) => (entry.path ? [entry.path] : []))
         : [],
@@ -302,14 +340,6 @@ export function primaryTrailTool(activities: readonly TrailActivity[]): TrailToo
   for (const activity of activities)
     counts.set(activity.kind, (counts.get(activity.kind) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
-}
-
-function activityStepTitle(activity: TrailActivity): string {
-  if (activity.path) {
-    const base = activity.path.split(/[\\/]/).at(-1) || activity.path;
-    return `${activity.label} ${base}`;
-  }
-  return activity.label;
 }
 
 /**
@@ -353,6 +383,7 @@ export function liveActivityTrailSnapshot(
     status === "waiting" ||
     status === "starting" ||
     status === "preparing" ||
+    waitsOnBackgroundWork(status, shell, run?.status) ||
     shell?.hasPendingApprovals === true ||
     shell?.hasPendingUserInput === true ||
     shell?.blockedOnThreadWait === true;
@@ -377,18 +408,10 @@ export function liveActivityTrailSnapshot(
   // raw repetitive grep/search calls as fake multi-stage plan steps.
   type SemanticPhase = "explore" | "edit" | "verify" | "delegate";
   const phaseOf = (act: TrailActivity): SemanticPhase => {
-    if (act.kind === "delegate") return "delegate";
-    if (act.kind === "write" || act.kind === "image") return "edit";
-    if (act.kind === "search" || act.kind === "read") return "explore";
-    if (
-      act.command &&
-      /^\s*(?:cd\s+\S+\s*&&\s*)?(?:rg|grep|git\s+grep|fd|find|ls|cat|head|tail|sed)\b/.test(
-        act.command,
-      )
-    ) {
-      return "explore";
-    }
-    return "verify";
+    const kind = workKind(act);
+    if (kind === "delegate") return "delegate";
+    if (kind === "write" || kind === "image") return "edit";
+    return kind === "read" || kind === "lookup" ? "explore" : "verify";
   };
 
   const groups: { phase: SemanticPhase; items: TrailActivity[] }[] = [];
@@ -406,20 +429,14 @@ export function liveActivityTrailSnapshot(
   const steps: OrchestrationV2PlanStep[] = visibleGroups.map((group, index) => {
     const id = `live-step-${index}`;
     activitiesByStep[id] = group.items;
-    const latest = group.items.at(-1)!;
     const anyRunning = group.items.some(
       (entry) => entry.status === "running" || entry.status === "waiting",
     );
-    const stepStatus: OrchestrationV2PlanStep["status"] =
-      anyRunning || (isLive && index === visibleGroups.length - 1 && status === "running")
-        ? "running"
-        : "completed";
-    const title =
-      group.phase === "explore" && group.items.length > 1
-        ? uiText("Inspect & search workspace ({count})", { count: group.items.length })
-        : group.phase === "edit" && group.items.length > 1
-          ? uiText("Update {count} files", { count: group.items.length })
-          : activityStepTitle(latest);
+    const current =
+      anyRunning || (isLive && index === visibleGroups.length - 1 && status === "running");
+    const stepStatus: OrchestrationV2PlanStep["status"] = current ? "running" : "completed";
+    // The phase in hand says what is happening; a finished one says what it did.
+    const title = current ? nowPhrase(group.items, uiText) : plainSummary(group.items, uiText);
     return {
       id,
       text: title,
@@ -433,15 +450,24 @@ export function liveActivityTrailSnapshot(
   else if (status === "cancelled" || status === "interrupted") state = "stopped";
   else if (shell?.hasPendingApprovals) state = "approval";
   else if (shell?.hasPendingUserInput) state = "input";
-  else if (shell?.blockedOnThreadWait || status === "waiting") state = "waiting";
+  else if (
+    shell?.blockedOnThreadWait ||
+    status === "waiting" ||
+    waitsOnBackgroundWork(status, shell, run?.status)
+  )
+    state = "waiting";
   else if (status === "queued" || status === "preparing" || status === "starting") state = "queued";
-  else if (completed === steps.length) state = "complete";
+  // Between two tool calls every phase reads finished while the turn is still going.
   else if (status === "running") state = "running";
+  else if (completed === steps.length) state = "complete";
   else state = "incomplete";
 
   const files = new Set(
     collected
-      .filter((entry) => entry.status === "completed" && (entry.kind === "write" || entry.kind === "image"))
+      .filter(
+        (entry) =>
+          entry.status === "completed" && (entry.kind === "write" || entry.kind === "image"),
+      )
       .flatMap((entry) => (entry.path ? [entry.path] : [])),
   );
   let durationMs: number | undefined;

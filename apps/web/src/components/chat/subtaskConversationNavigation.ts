@@ -5,5 +5,3 @@ declare module "@tanstack/react-router" {
     subtaskConversationParent?: ScopedThreadRef;
   }
 }
-
-export const subtaskConversationTransition = { types: ["subtask-conversation"] };

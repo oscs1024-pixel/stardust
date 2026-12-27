@@ -1,7 +1,8 @@
+import { containsChat } from "~/lib/documentSurface";
 import { usePhoneShell } from "./workdesk/phoneContext";
-import { subtaskConversationTransition } from "./chat/subtaskConversationNavigation";
 import { ComposerContextPermissions } from "./ComposerContextPermissions";
 import { createPortal } from "react-dom";
+import { hasResultCardForTurn } from "./organization/resultCard/resultCardModel";
 import { hasOrgThreadCards, OrgThreadCards, useOrgThreadContext } from "./organization/OrgThread";
 import { StardustParticles } from "./chat/StardustParticles";
 import { uiText } from "~/i18n";
@@ -18,6 +19,7 @@ import { ContextHandoffNotice } from "./chat/ContextHandoffNotice";
 import { SessionStatsBar } from "./chat/SessionStatsBar";
 import { TaskTrailHost } from "./chat/TaskTrailHost";
 import { TaskPlanSummary } from "./chat/TaskPlanSummary";
+import { isOver } from "./chat/taskStateText";
 import { liveActivityTrailSnapshot, taskTrailDetails } from "./chat/taskTrailModel";
 import { taskProgressSnapshot } from "../taskProgress";
 import { onToggleThreadPanelRequest } from "../threadPanelBus";
@@ -85,6 +87,7 @@ import { ChiefReceipts } from "./workdesk/ChiefIntake";
 import { taskTitle } from "./workdesk/chiefDeskLogic";
 import { WorkdeskChiefJudgments } from "./workdesk/WorkdeskChiefJudgments";
 import { useBotOfThread, useBotThreadOwners } from "./workdesk/useWorkdesk";
+import { useLiteGlassActive } from "../liteGlassActive";
 import { QuotaTopbar } from "./usage/QuotaTopbar";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
 import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
@@ -405,6 +408,7 @@ import {
   type ComposerBannerStackItem,
 } from "./chat/ComposerBannerStack";
 import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
+import { ComposerPerch } from "./chat/ComposerPerch";
 import { ComposerSurface } from "./chat/ComposerSurface";
 import { resolveThreadSyncPhase } from "../threadSync";
 import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
@@ -488,6 +492,9 @@ const EMPTY_COMPOSER_BANNER_ITEMS: ReadonlyArray<ComposerBannerStackItem> = [];
 const EMPTY_PENDING_FILE_SURFACE_IDS: ReadonlySet<string> = new Set();
 /** Keep the inspector flush with the chat canvas, including its scroll area. */
 const WORKDESK_DETAILS_CARD = { width: 302, gap: 0 } as const;
+// Lite glass floats a 312px card with 8px on both sides of it; the classic card takes its own gap.
+const LITE_WORKDESK_DETAILS_CARD = { width: 328, gap: 0 } as const;
+const LITE_DETAILS_CARD = { width: 312, gap: 8 } as const;
 
 type ChatViewProps =
   | {
@@ -822,6 +829,8 @@ export default function ChatView(props: ChatViewProps) {
   // Focusing the composer without a tap raises the on-screen keyboard on touch devices.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const [workspaceLayoutElement, setWorkspaceLayoutElement] = useState<HTMLDivElement | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scope the reading sheet to mounted chat layouts
+  useLayoutEffect(() => containsChat(workspaceLayoutElement?.closest('[data-slot="sidebar-inset"]')), [workspaceLayoutElement]);
   const threadPanelPopoverAnchorRef = useRef<HTMLElement | null>(null);
   const [terminalUiLaunchContext, setTerminalUiLaunchContext] =
     useState<TerminalLaunchContext | null>(null);
@@ -1019,7 +1028,6 @@ export default function ChatView(props: ChatViewProps) {
       params: buildThreadRouteParams(
         resolveThreadOpenRoute(subtaskParent, subtaskNavigationParent),
       ),
-      viewTransition: subtaskConversationTransition,
     });
   };
   const openSubtaskParentStable = useStableCallback(openSubtaskParent);
@@ -1274,7 +1282,19 @@ export default function ChatView(props: ChatViewProps) {
   const previewPanelOpen = activeRightPanelKind === "preview" && browserAvailable;
   const phone = usePhoneShell();
   const workbenchMode = useWorkbenchMode((state) => (phone ? "orca" : state.mode));
-  const rightPanelOpen = !phone && rightPanelState.isOpen && workbenchMode !== "focus";
+  // Remember the docked choice without turning a resize into a request for a modal.
+  const sheetKey = shouldUsePlanSidebarSheet ? activeThreadKey : null;
+  const [sheetEntry, setSheetEntry] = useState(() => ({
+    key: sheetKey,
+    hidden: sheetKey !== null && rightPanelState.isOpen,
+  }));
+  const entering = sheetKey !== sheetEntry.key;
+  const suppressSheet = sheetKey !== null && rightPanelState.isOpen && (entering || sheetEntry.hidden);
+  if (entering || (sheetEntry.hidden && !rightPanelState.isOpen)) {
+    setSheetEntry({ key: sheetKey, hidden: suppressSheet });
+  }
+  const rightPanelOpen =
+    !phone && rightPanelState.isOpen && !suppressSheet && workbenchMode !== "focus";
   const { active: panelAnimationsActive, durationMs: panelAnimationDurationMs } =
     usePanelAnimationSettings();
   const rightPanelPresenceValue = useMemo(
@@ -1869,6 +1889,14 @@ export default function ChatView(props: ChatViewProps) {
   });
   const onCancelWorktreeSetupStable = useStableCallback(() => void cancelWorktreeSetup());
   const workdeskCanvas = workbenchMode === "orca" && (!embedded || parentPanel.deskTask === true);
+  const liteGlass = useLiteGlassActive();
+  const detailsCardSize = workdeskCanvas
+    ? liteGlass
+      ? LITE_WORKDESK_DETAILS_CARD
+      : WORKDESK_DETAILS_CARD
+    : liteGlass
+      ? LITE_DETAILS_CARD
+      : null;
   useImperativeHandle(
     parentPanel?.taskComposer,
     () => (prompt?: string) => {
@@ -2321,7 +2349,7 @@ export default function ChatView(props: ChatViewProps) {
         threadRef: activeThreadRef,
         preview: canvasPreview,
         detailsCardInlineOpen: threadPanelInlineOpen,
-        detailsCardSize: workdeskCanvas ? WORKDESK_DETAILS_CARD : null,
+        detailsCardSize,
       }).detailsCardMode,
   );
   const threadPanelOpen = useRightPanelStore(
@@ -2741,7 +2769,7 @@ export default function ChatView(props: ChatViewProps) {
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
-    toggleRightPanelStable,
+    toggleRightPanelStable: toggleStoredPanel,
     toggleThreadPanelStable,
     shortcuts: rightPanelShortcuts,
   } = useRightPanelActions({
@@ -2772,7 +2800,29 @@ export default function ChatView(props: ChatViewProps) {
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Route-owned inspector responds to explicit toolbar and artifact strip actions.
   useEffect(() => onToggleThreadPanelRequest(toggleThreadPanelStable), [toggleThreadPanelStable]);
+  const lastOpenPanel = useRef<string | null>(null);
+  // Only return focus when the same conversation loses its panel. Let dialogs,
+  // keyboard navigation and other editors retain their own focus.
+  useEffect(() => {
+    const previous = lastOpenPanel.current;
+    lastOpenPanel.current = rightPanelOpen ? activeThreadKey : null;
+    if (!previous || previous !== activeThreadKey || rightPanelOpen || embedded || phone || isCoarsePointer) return;
+    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active === document.body || active?.closest("[data-right-panel-toggle]")) {
+        if (document.getSelection()?.isCollapsed !== false) focusComposerStable();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeThreadKey, rightPanelOpen, embedded, phone, isCoarsePointer, focusComposerStable]);
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
+  const toggleRightPanelStable = useStableCallback(() => {
+    if (suppressSheet) {
+      setSheetEntry({ key: sheetKey, hidden: false });
+    } else {
+      toggleStoredPanel();
+    }
+  });
   const {
     acknowledgeActiveThreadWoke,
     activeBranchMismatchKey,
@@ -3564,7 +3614,13 @@ export default function ChatView(props: ChatViewProps) {
     workLocallyResendReady,
   ]);
 
-  const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
+  // A newly opened task has no previous timeline behind it. Show the existing
+  // loading line immediately, but keep background sync hints debounced.
+  const shownThreadSyncPhase = activeEnvironmentUnavailable
+    ? null
+    : embedded && sideThreadKind !== "side-chat" && threadDetailLoading
+      ? threadSyncPhase
+      : delayedThreadSyncPhase;
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -3611,12 +3667,16 @@ export default function ChatView(props: ChatViewProps) {
       ? taskTrailDetails(explicitTaskTrailProgress, serverProjection)
       : liveActivityTrail?.details;
   const planKey = `${routeThreadKey}:${serverLatestRun?.runId ?? ""}`;
-  // The capsule floats above the composer while the plan is live. Once a finished plan has
+  // The capsule floats above the composer while the plan is live. Once a finished turn has
   // faded, a one-line summary stays in the conversation in its place.
   const [dismissedPlanKey, setDismissedPlanKey] = useState<string | null>(null);
   const dismissPlan = useStableCallback(() => setDismissedPlanKey(planKey));
-  const planComplete = taskTrailProgress?.state === "complete";
-  const planSettled = planComplete && dismissedPlanKey === planKey;
+  const planEnded =
+    taskTrailProgress !== null &&
+    (isOver(taskTrailProgress.state) || taskTrailProgress.state === "failed");
+  // A turn that picks up again floats again, and lingers again when it ends.
+  if (taskTrailProgress && !planEnded && dismissedPlanKey === planKey) setDismissedPlanKey(null);
+  const planSettled = planEnded && dismissedPlanKey === planKey;
   const taskTrail =
     taskTrailProgress &&
     taskTrailProgress.total > 0 &&
@@ -3648,7 +3708,10 @@ export default function ChatView(props: ChatViewProps) {
       />
     ) : null;
   const taskSummary =
-    taskTrailProgress && planSettled ? (
+    taskTrailProgress?.planId !== undefined &&
+    planSettled &&
+    (activeThreadId === null ||
+      !hasResultCardForTurn(orgThread.snapshot.workItems, activeThreadId, serverLatestRun?.runId)) ? (
       <TaskPlanSummary
         key={planKey}
         progress={taskTrailProgress}
@@ -3925,6 +3988,7 @@ export default function ChatView(props: ChatViewProps) {
       }}
     />
   ) : null;
+  const dockedGlass = liteGlass && workdeskCanvas && inlineRightPanelOwnsTitleBar && !rightPanelMaximized;
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
@@ -3967,7 +4031,9 @@ export default function ChatView(props: ChatViewProps) {
   const content = (
     <div
       ref={setWorkspaceLayoutElement}
+      data-chat-layout=""
       data-desk-window={workdeskCanvas || undefined}
+      data-glass-docked={dockedGlass || undefined}
       className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
     >
       {embedded ? null : (
@@ -3978,10 +4044,10 @@ export default function ChatView(props: ChatViewProps) {
         />
       )}
       {!phone && rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
-      {!phone && workdeskCanvas && !embedded && !rightPanelInLayout && !rightPanelMaximized
+      {!phone && workdeskCanvas && !embedded && (!rightPanelInLayout || dockedGlass) && !rightPanelMaximized
         ? // Electron subtracts the capsule's no-drag region after the window's drag strips.
           createPortal(
-            <div data-workdesk-quota-slot="floating">
+            <div data-workdesk-quota-slot="floating" data-glass-dock-quota={dockedGlass || undefined}>
               <QuotaTopbar variant="workdesk" />
             </div>,
             document.body,
@@ -3994,7 +4060,6 @@ export default function ChatView(props: ChatViewProps) {
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
         data-chat-column
-        data-subtask-transition-column={embedded ? undefined : ""}
         style={
           {
             "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
@@ -4046,7 +4111,7 @@ export default function ChatView(props: ChatViewProps) {
               workdesk={workbenchMode === "orca" && isServerThread}
               workdeskModel={activeUsageModel}
             />
-            {workdeskCanvas && !embedded && rightPanelInLayout && !rightPanelMaximized ? (
+            {workdeskCanvas && !embedded && !dockedGlass && rightPanelInLayout && !rightPanelMaximized ? (
               <div data-workdesk-quota-slot="header">
                 <QuotaTopbar variant="workdesk" />
               </div>
@@ -4067,7 +4132,7 @@ export default function ChatView(props: ChatViewProps) {
             threadRef={activeThreadRef}
             preview={canvasPreview}
             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
-            detailsCardSize={workdeskCanvas ? WORKDESK_DETAILS_CARD : null}
+            detailsCardSize={detailsCardSize}
             composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
             data-chat-workspace-drop-target="true"
             onDragEnter={workspaceFileDropHandlers.onDragEnter}
@@ -4338,6 +4403,7 @@ export default function ChatView(props: ChatViewProps) {
                           inert={queuedRunEdit.isSaving}
                           aria-busy={queuedRunEdit.isSaving}
                         >
+                          {ownerBot && !isDraftHeroState ? <ComposerPerch bot={ownerBot} /> : null}
                           <div className="relative z-10">
                             {showProviderSubagentBar ? (
                               <ProviderSubagentBar

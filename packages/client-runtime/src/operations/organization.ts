@@ -1,5 +1,6 @@
 import {
   ORG_WS_METHODS,
+  type OrgResultCardInput,
   type OrgDispatchInput,
   type OrgAnswerDecisionInput,
   type OrgDeleteBotInput,
@@ -18,6 +19,7 @@ export const organization = {
   previewAssignment: (input: OrgDispatchInput) =>
     requestGuarded(ORG_WS_METHODS.previewAssignment, input),
   dispatch: (input: OrgDispatchInput) => requestGuarded(ORG_WS_METHODS.dispatch, input),
+  resultCard: (input: OrgResultCardInput) => requestGuarded(ORG_WS_METHODS.resultCard, input),
   answerDecision: (input: OrgAnswerDecisionInput) =>
     requestGuarded(ORG_WS_METHODS.answerDecision, input),
   deleteBot: (input: OrgDeleteBotInput) => requestGuarded(ORG_WS_METHODS.deleteBot, input),

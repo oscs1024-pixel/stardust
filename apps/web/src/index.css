@@ -25,37 +25,6 @@
   }
 }
 
-html:active-view-transition-type(subtask-conversation) [data-subtask-transition-column] {
-  view-transition-name: subtask-conversation;
-}
-
-html:active-view-transition-type(subtask-conversation)::view-transition-old(root) {
-  display: none;
-}
-
-html:active-view-transition-type(subtask-conversation)::view-transition-new(root),
-html:active-view-transition-type(
-    subtask-conversation
-  )::view-transition-group(subtask-conversation) {
-  animation: none;
-}
-
-html:active-view-transition-type(subtask-conversation)::view-transition-old(subtask-conversation),
-html:active-view-transition-type(subtask-conversation)::view-transition-new(subtask-conversation) {
-  animation-duration: var(--motion-enter);
-  animation-timing-function: var(--motion-ease-standard);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:active-view-transition-type(subtask-conversation)::view-transition-old(subtask-conversation),
-  html:active-view-transition-type(
-      subtask-conversation
-    )::view-transition-new(subtask-conversation) {
-    animation-duration: 0ms;
-    animation-timing-function: linear;
-  }
-}
-
 /* On mobile, morph the expanded hero composer into the compact docked
    composer while it moves; the rest of the app remains visually stationary. */
 html[data-mobile-composer-route-transition="true"]::view-transition-old(root),
@@ -295,7 +264,7 @@ html.dark {
 
 /* AppKit slides its fullscreen chrome over WebContents, where Electron exposes no
    reveal geometry. Scale the 32pt title bar like the 90pt traffic-light inset. */
-:root:has([data-macos-native-fullscreen]) {
+:root[data-native-fullscreen] {
   --workspace-fullscreen-top-inset: calc(var(--desktop-window-controls-inset, 90px) * 32 / 90);
 }
 
@@ -313,7 +282,7 @@ html.dark {
   }
 }
 
-:root:has([data-macos-native-fullscreen])
+:root[data-native-fullscreen]
   [data-slot="sheet-viewport"]:has(> [data-sidebar="sidebar"], [data-preview-panel-mode="sheet"]) {
   top: var(--workspace-fullscreen-top-inset);
 }
@@ -2946,6 +2915,12 @@ code {
 
 .composer-tiptap li[data-checked] > div > p {
   margin: 0;
+}
+
+@property --chat-timeline-gutter {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
 @layer components {

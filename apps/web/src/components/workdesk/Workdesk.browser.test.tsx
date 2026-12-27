@@ -33,6 +33,7 @@ import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
 import { useOrgSnapshotOverride } from "~/state/organization";
 import { applyLiquidGlassOpacity } from "~/liquidGlassOpacity";
+import { useLiteGlassActive } from "~/liteGlassActive";
 import { setAppearanceMode } from "~/hooks/useTheme";
 import { applyThemePalette } from "~/themePalette";
 import { startI18n, whenLocaleReady } from "~/i18n/runtime";
@@ -817,7 +818,7 @@ it("runs the workbench sidebar: new sessions, the chief judgment card and unfini
 
   // ── The sidebar, top to bottom (DESIGN.md 版面) ─────────────────────────────────────────
   // 星宝 (no tile) + Stardust, the toggle and search; no T3 mark, no 工作 / 团队 rows.
-  expect(q("[data-workdesk-brand]")?.textContent).toBe("Stardust");
+  expect(q("[data-workdesk-brand]")?.textContent).toBe("星尘");
   expect(q("[data-workdesk-brand] [data-stardust-mark]")).not.toBeNull();
   expect(
     q(
@@ -939,9 +940,9 @@ it("runs the workbench sidebar: new sessions, the chief judgment card and unfini
     applyLiquidGlassOpacity(document.documentElement, 80);
   }
 
-  // Only the active login is on the capsule, never under the controls.
+  // The pinned logins sit side by side on the capsule (three at most), never under the controls.
   const capsule = q('[data-quota-topbar][data-variant="workdesk"]')!;
-  await vi.waitFor(() => expect(capsule.querySelectorAll("[data-quota-id]")).toHaveLength(1));
+  await vi.waitFor(() => expect(capsule.querySelectorAll("[data-quota-id]")).toHaveLength(3));
   const controls = q("[data-workspace-titlebar-controls]")!.getBoundingClientRect();
   const capsuleBox = capsule.getBoundingClientRect();
   expect(capsuleBox.right).toBeLessThanOrEqual(controls.left);
@@ -970,6 +971,36 @@ it("runs the workbench sidebar: new sessions, the chief judgment card and unfini
     capsule.closest<HTMLElement>("[data-workdesk-quota-slot]")!,
     "v3-capsule-4-accounts-crop",
   );
+
+  // ── Lite glass: capsule plus buttons span the right panel; one sheet down to its bottom edge ──
+  const root = document.documentElement;
+  root.dataset.glass = "lite";
+  useLiteGlassActive.setState(true, true);
+  try {
+    await vi.waitFor(() => {
+      const card = q("[data-thread-details-card]")!.getBoundingClientRect();
+      const quota = capsule.getBoundingClientRect();
+      const buttons = q("[data-panel-layout-controls]")!.getBoundingClientRect();
+      expect(quota.left).toBeCloseTo(card.left, 0);
+      expect(buttons.right).toBeCloseTo(card.right, 0);
+      expect(buttons.left - quota.right).toBeCloseTo(8, 0);
+      const canvas = q("[data-chat-canvas]")!;
+      const sheetBottom =
+        canvas.getBoundingClientRect().bottom -
+        parseFloat(getComputedStyle(canvas, "::before").bottom);
+      expect(sheetBottom).toBeCloseTo(card.bottom, 0);
+      // The composer is a solid field set into the sheet, 16px above its bottom edge.
+      const composer = q('[data-slot="composer-host"]')!;
+      expect(sheetBottom - composer.getBoundingClientRect().bottom).toBeCloseTo(16, 0);
+      expect(getComputedStyle(composer).backgroundColor).toBe("rgb(243, 244, 248)");
+      expect(getComputedStyle(composer).boxShadow).toBe("none");
+      expect(getComputedStyle(composer).backdropFilter).toBe("none");
+      expect(getComputedStyle(q(".messages-timeline-scroll")!).maskImage).toContain("gradient");
+    });
+  } finally {
+    delete root.dataset.glass;
+    useLiteGlassActive.setState(false, true);
+  }
 
   // ── 新会话 ⌘N: a plain new session in the current project, no goal draft ────────────────
   await userEvent.click(q("[data-workdesk-new-thread]")!);
@@ -2378,7 +2409,7 @@ it("keeps the quota and the side-thread tabs and controls clickable at 1280, 144
       const star = q("[data-workdesk-run-ring]")!;
       expect(star.getAttribute("data-star-activity")).toBe("run");
       expect(star.querySelector('[data-star-part="dash"]')).not.toBeNull();
-      expect(accountIds).toHaveLength(1);
+      expect(accountIds).toHaveLength(2);
 
       if (validationDir) {
         await page.viewport(1440, 1000);

@@ -33,6 +33,9 @@ const {
 
 vi.mock("electron", () => ({
   app: {
+    on: vi.fn(),
+    off: vi.fn(),
+    getGPUInfo: vi.fn(),
     setDesktopName: setDesktopNameMock,
     getVersion: () => "0.0.37",
     isPackaged: true,
@@ -60,6 +63,7 @@ vi.mock("node:child_process", () => ({
   execFileSync: execFileSyncMock,
 }));
 
+import { app } from "electron";
 import * as DesktopConfig from "./DesktopConfig.ts";
 import * as DesktopPreReadyPlatform from "./DesktopPreReadyPlatform.ts";
 
@@ -304,3 +308,28 @@ describe("DesktopPreReadyPlatform", () => {
       }),
   );
 });
+
+it.effect("preserves software fallback until GPU access is lost", () =>
+  Effect.gen(function* () {
+    appendSwitchMock.mockClear();
+    yield* DesktopPreReadyPlatform.make;
+    const handler = vi.mocked(app.on).mock.calls.findLast(([event]) =>
+      String(event) === "child-process-gone")?.[1] as unknown as
+      (event: object, details: { type: string }) => void;
+    const probe = vi.mocked(app.getGPUInfo).mockReset();
+    handler({}, { type: "Utility" });
+    assert.equal(probe.mock.calls.length, 0);
+    probe.mockResolvedValueOnce({});
+    handler({}, { type: "GPU" });
+    yield* Effect.promise(() => Promise.resolve());
+    const limited = () => appendSwitchMock.mock.calls.some(
+      ([flag]) => flag === "disable-gpu-process-crash-limit",
+    );
+    assert.isFalse(limited());
+    probe.mockRejectedValueOnce(new Error("no fallback"));
+    handler({}, { type: "GPU" });
+    yield* Effect.promise(() => Promise.resolve());
+    assert.isTrue(limited());
+    assert.isTrue(vi.mocked(app.off).mock.calls.some((args) => args[1] === handler));
+  }).pipe(Effect.provideService(HostProcess.Platform, "darwin")),
+);

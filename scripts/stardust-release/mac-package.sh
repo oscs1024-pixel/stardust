@@ -52,7 +52,7 @@ node -e '
     sourceCommit: process.argv[1],
     releaseChannel: "stable",
   };
-  for (const f of ["stardust-build.json", "t3-custom-build.json"]) {
+  for (const f of ["stardust-build.json"]) {
     fs.writeFileSync(process.argv[2] + "/Contents/Resources/" + f, JSON.stringify(meta, null, 2) + "\n");
   }
 ' "$commit" "$staged"

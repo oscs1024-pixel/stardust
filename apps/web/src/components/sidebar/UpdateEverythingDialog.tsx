@@ -1,3 +1,4 @@
+import { uiText as brandText } from "~/i18n";
 import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
@@ -176,7 +177,7 @@ function UpdateEverythingDialogContent({
               <span role="columnheader">
                 <T>Machine</T>
               </span>
-              <span role="columnheader">Stardust</span>
+              <span role="columnheader">{brandText("Stardust")}</span>
               <span role="columnheader">
                 <T>Providers</T>
               </span>

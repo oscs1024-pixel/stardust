@@ -2226,7 +2226,11 @@ export const copyDirectoryPreservingSymlinks = Effect.fn("copyDirectoryPreservin
 );
 
 export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBundleIsSelfContained")(
-  function* (input: { readonly asarPath: string; readonly verbose: boolean }) {
+  function* (input: {
+    readonly asarPath: string;
+    readonly verbose: boolean;
+    readonly expectedPackageName?: string;
+  }) {
     // A PR preview's bundle is untrusted and this job may hold signing secrets, so never run it.
     if (yield* Config.Boolean("T3CODE_DESKTOP_UNTRUSTED_BUNDLE").pipe(Config.withDefault(false))) {
       yield* Effect.log(
@@ -2250,6 +2254,17 @@ export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBund
           output: `Could not extract ${input.asarPath} for the bundle self-containment check: ${String(cause)}`,
         }),
     });
+    if (input.expectedPackageName !== undefined) {
+      const manifest = yield* decodeReleasePackageManifest(
+        yield* fs.readFileString(path.join(extractedApp, "package.json")),
+      );
+      if (manifest.name !== input.expectedPackageName) {
+        return yield* new BundleNotSelfContainedError({
+          exitCode: -1,
+          output: `Expected packaged name ${input.expectedPackageName} for macOS Safe Storage.`,
+        });
+      }
+    }
     yield* copyDirectoryPreservingSymlinks(extractedApp, probeApp);
 
     // Ancestor node_modules could satisfy missing packaged dependencies and hide a broken stage.
@@ -2842,11 +2857,11 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         }),
     appId: DESKTOP_APP_ID,
     productName:
-      platform === "win" ? STARDUST_WINDOWS_BRAND.displayName : resolveDesktopProductName(version),
+      platform === "win" ? STARDUST_WINDOWS_BRAND.displayName : platform === "mac" ? "Stardust" : resolveDesktopProductName(version),
     artifactName:
       platform === "win"
         ? "Stardust-v${version}-Windows-${arch}-Setup.${ext}"
-        : "T3-Code-${version}-${arch}.${ext}",
+        : "Stardust-${version}-${arch}.${ext}",
     ...(platform === "win" ? { copyright: STARDUST_WINDOWS_BRAND.publisher } : {}),
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
@@ -3667,7 +3682,11 @@ export const validateMacPackagedPayload = Effect.fn("desktopArtifact.validateMac
       return yield* new MacPackagedAppMissingError({ stageDistDir: input.stageDistDir });
     }
     for (const asarPath of asarPaths) {
-      yield* verifyPackagedBundleIsSelfContained({ asarPath, verbose: input.verbose ?? false });
+      yield* verifyPackagedBundleIsSelfContained({
+        asarPath,
+        verbose: input.verbose ?? false,
+        expectedPackageName: "stardust",
+      });
     }
     yield* Effect.log(
       `[desktop-artifact] Validated macOS payload (${String(asarPaths.length)} app bundle(s)).`,

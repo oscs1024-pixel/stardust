@@ -32,7 +32,7 @@ type ShortcutInput = {
   speech: SpeechActions;
   disabled: boolean;
   terminalOpen: boolean;
-  modelPickerOpen: boolean;
+  modelPickerOpen: boolean | (() => boolean);
   /** Resolve the chord as if the preview had focus; the keys arrive relayed from its guest. */
   previewFocus?: boolean;
   /** When set, the chord targets this editor only while it has focus. */
@@ -152,7 +152,7 @@ export function useDictationShortcut(input: ShortcutInput) {
         context: {
           terminalFocus: getTerminalFocusOwner() !== null,
           terminalOpen,
-          modelPickerOpen,
+          modelPickerOpen: typeof modelPickerOpen === "function" ? modelPickerOpen() : modelPickerOpen,
           previewFocus,
           previewOpen: previewFocus,
           ...(previewFocus ? { editableFocus: true } : {}),

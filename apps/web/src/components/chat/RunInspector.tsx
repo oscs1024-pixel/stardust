@@ -45,8 +45,8 @@ import { useEnvironmentProviders } from "../../state/environments";
 import { accountAlias, quotaSnapshot } from "./runInspectorModel";
 import { InlineButton } from "../ui/button";
 import { useNavigate } from "@tanstack/react-router";
+import { useRightPanelStore } from "../../rightPanelStore";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { subtaskConversationTransition } from "./subtaskConversationNavigation";
 
 export function RunQuota({
   limits,
@@ -181,6 +181,7 @@ function SubtaskRow({
   approval,
   parent,
   selected,
+  highlighted,
   now,
 }: {
   readonly entry: ReturnType<typeof groupSubtasks>["running"][number];
@@ -190,6 +191,8 @@ function SubtaskRow({
   readonly approval: ChildThreadApproval["approval"] | undefined;
   readonly parent: ScopedThreadRef | undefined;
   readonly selected: boolean;
+  /** One child can own several rows, one per task; only the newest reads as current. */
+  readonly highlighted: boolean;
   readonly now: number;
 }) {
   const uiText = useUiText();
@@ -213,11 +216,13 @@ function SubtaskRow({
   const open = () => {
     if (!thread) return;
     if (selected) return;
+    // This route inherits the parent's task list, even if the same child had
+    // an empty inspector when opened on its own. Preserve manual choices.
+    if (parent) useRightPanelStore.getState().setThreadPanelEmpty(thread, false);
     void navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(thread),
       state: parent ? { subtaskConversationParent: parent } : {},
-      viewTransition: subtaskConversationTransition,
     });
   };
   const activity = detail?.turnItems.findLast(
@@ -275,7 +280,7 @@ function SubtaskRow({
       data-subtask-phase={entry.phase}
       data-subtask-attention={attention ? (failed ? "failed" : "approval") : undefined}
       data-subtask-openable={thread ? "" : undefined}
-      data-subtask-selected={selected ? "" : undefined}
+      data-subtask-selected={highlighted ? "" : undefined}
     >
       {attention || done ? (
         <svg
@@ -295,7 +300,7 @@ function SubtaskRow({
         <div className={styles.heading}>
           <Title
             {...(thread
-              ? { type: "button" as const, onClick: open, "aria-current": selected || undefined }
+              ? { type: "button" as const, onClick: open, "aria-current": highlighted || undefined }
               : {})}
             title={thread ? uiText("Enter conversation") : undefined}
             className={styles.title}
@@ -478,6 +483,13 @@ export function SubtaskList({
       .slice(0, visible)
       .map((entry) => entry.key),
   );
+  const isSelected = (entry: (typeof rows)[number]) =>
+    selectedThread !== undefined &&
+    entry.thread?.environmentId === selectedThread.environmentId &&
+    entry.thread.threadId === selectedThread.threadId;
+  const highlightedKey = [...groups.attention, ...groups.running, ...groups.done].find(
+    isSelected,
+  )?.key;
   const renderGroup = (entries: readonly (typeof rows)[number][]) =>
     entries
       .filter((entry) => included.has(entry.key))
@@ -490,11 +502,8 @@ export function SubtaskList({
           provider={entry.provider}
           approval={entry.approval}
           parent={parent}
-          selected={
-            selectedThread !== undefined &&
-            entry.thread?.environmentId === selectedThread.environmentId &&
-            entry.thread.threadId === selectedThread.threadId
-          }
+          selected={isSelected(entry)}
+          highlighted={entry.key === highlightedKey}
           now={now}
         />
       ));

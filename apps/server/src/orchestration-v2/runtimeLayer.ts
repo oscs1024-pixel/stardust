@@ -127,6 +127,7 @@ export const layerProjectService = ProjectService.layer.pipe(
 );
 
 const layerProviderEventIngestorProvided = ProviderEventIngestor.layer.pipe(
+  Layer.provide(ProjectStore.layer),
   Layer.provide(
     Layer.mergeAll(
       layerEventSink,

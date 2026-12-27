@@ -17,6 +17,7 @@ import {
 } from "./orgLogic";
 import { LiveAssistantAvatar } from "../workdesk/AssistantAvatar";
 import { DecisionCard, ORG_CARD_CLASS, OrgPill } from "./OrgUi";
+import { resultItemForDecision } from "./resultCard/resultCardModel";
 
 /** The Bot work a thread belongs to, or null for the user's own threads. */
 export function useOrgThreadContext(threadId: string | null | undefined): {
@@ -163,13 +164,21 @@ export function OrgThreadCards({
   const { context, snapshot } = useOrgThreadContext(threadId);
   const { answer, busyId } = useAnswerDecision();
   if (!context) return null;
+  // In the conversation that shows a task's result card, that card is the only place for it.
+  const onCard = (decision: OrgDecision) =>
+    resultItemForDecision(decision, snapshot)?.originThreadId === threadId;
   const looseRounds = context.rounds.filter((round) => round.runId === null);
   const latestLoose = looseRounds.at(-1);
   const open = showOpenDecisions
-    ? context.decisions.filter((decision) => decision.status === "open").slice(0, 3)
+    ? context.decisions
+        .filter((decision) => decision.status === "open" && !onCard(decision))
+        .slice(0, 3)
     : [];
   const decided = context.decisions
-    .filter((decision) => decision.status === "answered" && decision.answer !== null)
+    .filter(
+      (decision) =>
+        decision.status === "answered" && decision.answer !== null && !onCard(decision),
+    )
     .toSorted((a, b) => Date.parse(a.answer!.at) - Date.parse(b.answer!.at))
     .slice(-3);
   if (!latestLoose && open.length === 0 && decided.length === 0) return null;

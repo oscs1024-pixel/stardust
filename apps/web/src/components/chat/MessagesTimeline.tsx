@@ -7,6 +7,7 @@ import { threadErrorText } from "@t3tools/client-runtime/state/threads";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { OrgRunRoundCards } from "../organization/OrgThread";
+import { ResultCardSlot, useResultCardAnchors } from "../organization/resultCard/ResultCardSlot";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 
 import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -790,6 +791,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
     revealedMessageId,
   });
   const rows = useStableRows(rawRows, listIdentityKey);
+  const resultCards = useResultCardAnchors(
+    parseScopedThreadKey(routeThreadKey)?.threadId,
+    rows,
+    resultCardAnchorRow,
+  );
   const matchedApprovalRequestIds = new Set<string>();
   for (const row of pendingApprovalRequestIds.size > 0 ? rows : []) {
     const entries =
@@ -902,6 +908,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const firstMessageRow = rows.find(isMessageRow);
   const lastMessageRow = rows.findLast(isMessageRow);
   const alwaysRenderKeys = [
+    // A card stays mounted off screen, so it can be scrolled to and never comes back blank.
+    ...resultCards.keys(),
     ...(firstMessageRow ? [firstMessageRow.id] : []),
     ...(lastMessageRow && lastMessageRow !== firstMessageRow ? [lastMessageRow.id] : []),
     ...(citationAlwaysRender?.keys ?? []),
@@ -1074,9 +1082,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
 
   const measureTimelineGutter = (viewportElement: HTMLElement) => {
     const lane = viewportElement.querySelector<HTMLElement>("[data-timeline-root]");
-    // ChatCanvas can shift the lane off center, so measure the gutter the minimap sits in.
+    // The minimap is outside the moving scrollport. ResizeObserver runs
+    // at layout time, before its entry translation has settled, and does
+    // not fire again for the end of a compositor-only animation.
+    const scrollport = lane?.closest<HTMLElement>(".messages-timeline-scroll");
+    const shift = scrollport ? Number.parseFloat(getComputedStyle(scrollport).translate) : 0;
     const sideGutter = lane
-      ? lane.getBoundingClientRect().left - viewportElement.getBoundingClientRect().left
+      ? lane.getBoundingClientRect().left -
+        viewportElement.getBoundingClientRect().left -
+        (Number.isFinite(shift) ? shift : 0)
       : 0;
     const nextHasPersistentGutter = resolveTimelineMinimapHasPersistentGutter(sideGutter);
     setMinimapHasPersistentGutter((current) =>
@@ -1431,11 +1445,17 @@ const ConversationTimeline = memo(function ConversationTimeline({
               <TimelineRowContent row={item} />
             )}
           </AudioPreviewUnmountContext>
+          {resultCards.has(item.id) ? <ResultCardSlot itemIds={resultCards.get(item.id)!} /> : null}
         </div>
       </div>
     </TimelineRowCtx>
   );
-  const listExtraData = { identity: listIdentityKey, rowCount: rows.length, sharedState };
+  const listExtraData = {
+    identity: listIdentityKey,
+    rowCount: rows.length,
+    sharedState,
+    resultCards,
+  };
   const timelineListFooter = (
     <TimelineListFooter
       composerInset={anchoredEndSpace ? 0 : contentInsetEndAdjustment}
@@ -1673,6 +1693,22 @@ function RunRoundSlot({ runId }: { runId: string }) {
   const threadId = ctx.threadRef?.threadId;
   if (!threadId) return null;
   return <OrgRunRoundCards threadId={threadId} runId={runId} />;
+}
+
+const LIVE_ROW_KINDS = new Set<MessagesTimelineRow["kind"]>([
+  "working",
+  "thinking",
+  "work-live",
+  "worktree-setup",
+]);
+
+function resultCardAnchorRow(row: MessagesTimelineRow) {
+  return {
+    id: row.id,
+    createdAt: row.createdAt,
+    userMessage: row.kind === "message" && row.message.role === "user",
+    live: LIVE_ROW_KINDS.has(row.kind),
+  };
 }
 
 function keyExtractor(item: MessagesTimelineRow) {

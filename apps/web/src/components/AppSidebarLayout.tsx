@@ -1,3 +1,4 @@
+import { fullscreenSurface } from "~/lib/documentSurface";
 import { MobileConnectDialog } from "./workdesk/MobileConnectDialog";
 import { PhoneShell } from "./workdesk/PhoneShell";
 import { routeHasComposer } from "./workdesk/workdeskActions";
@@ -15,6 +16,7 @@ import { useGT } from "gt-react";
 import * as Schema from "effect/Schema";
 import {
   useEffect,
+  useLayoutEffect,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -25,6 +27,7 @@ import { useLocation, useRouter, type AnyRouter } from "@tanstack/react-router";
 import { moveWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { isElectron } from "../env";
+import { useLiteGlass } from "../liteGlass";
 import {
   releaseThreadUndoShortcut,
   threadUndoClaimsShortcut,
@@ -456,6 +459,7 @@ export function AppSidebarLayout({
   const phone =
     viewportWidth < 640 && routeHasComposer(pathname) && (!isElectron || workbenchMode === "orca");
   const isMacosDesktop = isElectron && isMacPlatform(platformProfile.platform);
+  useLiteGlass(phone);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- marks <html> so workdeskGrid.css lays out the workbench's one grid (header row, controls, quota capsule) only while it is on
   useEffect(() => {
     if (!phone && workbenchMode !== "orca") return;
@@ -502,6 +506,10 @@ export function AppSidebarLayout({
     subscribeToWindowFullscreen,
     readWindowFullscreen,
   );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- portaled sheets share the native window inset
+  useLayoutEffect(() => {
+    if (isMacosDesktop && isWindowFullscreen) return fullscreenSurface(document.documentElement);
+  }, [isMacosDesktop, isWindowFullscreen]);
   const windowControlsInsetStyle = (
     isMacosDesktop ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET } : {}
   ) as CSSProperties;

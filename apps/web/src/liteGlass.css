@@ -1,0 +1,585 @@
+/*
+ * Lite glass: the macOS window material shows through the window ground, the sidebar, the right
+ * panel and the top capsules. The system blurs the desktop, so none of those surfaces blurs
+ * anything itself; backdrop-filter stays on popups that open over page content. In the middle, the
+ * conversation and the composer share one near-opaque sheet, the composer a solid field set into
+ * it. liteGlass.ts sets data-glass only once the window is see-through; without it nothing here
+ * applies.
+ *
+ * Panel tints are heavy enough for labels to read over a black or white desktop with no help
+ * from the system material.
+ */
+html:root:not(#_)[data-glass="lite"]:is(
+    [data-theme-id="apple"],
+    [data-theme-id="stardust"],
+    :not([data-theme-id])
+  ) {
+  --lite-ground: rgb(243 245 251 / 0.3);
+  --lite-tint: linear-gradient(
+    170deg,
+    rgb(255 255 255 / 0.64),
+    rgb(255 255 255 / 0.56) 46%,
+    rgb(255 255 255 / 0.6)
+  );
+  --lite-field: #f3f4f8;
+  --lite-hair: rgb(30 40 70 / 0.14);
+  --lite-field-chip: #e7e9f0;
+  --lite-focus: rgb(30 40 70 / 0.18);
+  --lite-sheet: rgb(254 254 255 / 0.97);
+  --lite-solid: #eef0f4;
+  --lite-edge: rgb(30 40 70 / 0.2);
+  --lite-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 0.95), inset -1px -1px 0 rgb(255 255 255 / 0.6),
+    inset 0 0 18px rgb(255 255 255 / 0.34), 0 0 0 0.5px var(--lite-edge),
+    0 2px 4px rgb(30 40 70 / 0.08), 0 10px 26px rgb(40 52 90 / 0.18);
+  /* The top capsules sit 8px above the sheet and the right panel. Offset plus blur of every
+     layer stays within 8px, so none of their shadow reaches the panels below. */
+  --lite-capsule-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 0.95), inset -1px -1px 0 rgb(255 255 255 / 0.6),
+    inset 0 0 18px rgb(255 255 255 / 0.34), 0 0 0 0.5px var(--lite-edge),
+    0 1px 2px rgb(30 40 70 / 0.1), 0 2px 6px rgb(40 52 90 / 0.14);
+  --lite-sheet-shadow:
+    0 0 0 0.5px rgb(30 40 70 / 0.12), 0 1px 2px rgb(30 40 70 / 0.06),
+    0 10px 30px rgb(40 52 90 / 0.13), inset 0 1px 0 #fff;
+  --lite-fill: rgb(100 108 130 / 0.11);
+  --lite-fill-strong: rgb(100 108 130 / 0.2);
+  --lite-raise: rgb(255 255 255 / 0.78);
+  --lite-ink: #18181b;
+  --lite-muted: #3c404b;
+  --lite-attention: #663200;
+  --lite-link: #3a2ca0;
+
+  &.dark {
+    --lite-ground: rgb(20 21 30 / 0.48);
+    --lite-tint: linear-gradient(
+      170deg,
+      rgb(38 41 54 / 0.72),
+      rgb(24 26 37 / 0.66) 46%,
+      rgb(32 35 48 / 0.7)
+    );
+    --lite-field: #26282f;
+    --lite-hair: rgb(255 255 255 / 0.12);
+    --lite-field-chip: #363842;
+    --lite-focus: rgb(255 255 255 / 0.22);
+    --lite-sheet: rgb(23 24 29 / 0.97);
+    --lite-solid: #1f2027;
+    --lite-edge: rgb(0 0 0 / 0.65);
+    --lite-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / 0.2), inset -1px -1px 0 rgb(255 255 255 / 0.09),
+      inset 0 0 18px rgb(255 255 255 / 0.06), 0 0 0 0.5px var(--lite-edge),
+      0 3px 8px rgb(0 0 0 / 0.3), 0 14px 32px rgb(0 0 0 / 0.42);
+    --lite-capsule-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / 0.2), inset -1px -1px 0 rgb(255 255 255 / 0.09),
+      inset 0 0 18px rgb(255 255 255 / 0.06), 0 0 0 0.5px var(--lite-edge),
+      0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px rgb(0 0 0 / 0.34);
+    --lite-sheet-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.5), 0 14px 34px rgb(0 0 0 / 0.35),
+      inset 0 1px 0 rgb(255 255 255 / 0.07);
+    --lite-fill: rgb(255 255 255 / 0.085);
+    --lite-fill-strong: rgb(255 255 255 / 0.17);
+    --lite-raise: rgb(255 255 255 / 0.13);
+    --lite-ink: #f4f4f7;
+    --lite-muted: #d3d6e0;
+    --lite-attention: #ffc466;
+    --lite-link: #cdc7ff;
+  }
+
+  /* ── Window ground ──────────────────────────────────────────────────────────────────── */
+  & {
+    background: transparent !important;
+  }
+  body {
+    background: var(--lite-ground) !important;
+  }
+  [data-slot="sidebar-wrapper"] {
+    background: transparent !important;
+  }
+  /* Every other page in the main area is a reading sheet; only the conversation opens up. */
+  [data-slot="sidebar-inset"] {
+    background: var(--lite-sheet) !important;
+  }
+  [data-slot="sidebar-inset"][data-contains-chat],
+  [data-slot="sidebar-inset"] [data-chat-layout],
+  [data-chat-column],
+  [data-desk-window],
+  [data-chat-canvas],
+  [data-chat-column] [data-workspace-area="conversation"] {
+    background: transparent !important;
+  }
+
+  /* ── The reading sheet ──────────────────────────────────────────────────────────────── */
+  /* One surface for the conversation and the composer, down to the side panels' bottom edge. */
+  [data-chat-canvas]::before {
+    content: "" !important;
+    position: absolute;
+    z-index: 0;
+    top: 2px;
+    right: 8px;
+    bottom: 8px;
+    left: 0;
+    border-radius: 20px;
+    background: var(--lite-sheet);
+    box-shadow: var(--lite-sheet-shadow);
+    pointer-events: none;
+  }
+  [data-chat-canvas][data-details-visible]::before {
+    right: var(--workdesk-inline-card-clearance, 8px);
+  }
+  [data-sidebar-state="collapsed"] [data-chat-canvas]::before {
+    left: 8px;
+  }
+  [data-chat-canvas]::after {
+    content: none !important;
+  }
+  [data-chat-canvas] .messages-timeline-scroll {
+    /* Its scrollbar stays on the sheet instead of peeking through the window's edge gap. */
+    width: calc(100% - 8px);
+    clip-path: none;
+  }
+  /* Under the right panel there is no scrollbar to reach, as with the solid panel. */
+  [data-chat-canvas][data-details-visible]
+    .messages-timeline-scroll {
+    scrollbar-width: none;
+  }
+
+  /* Grey text takes its colour from these two, worked out once on the root for a solid ground. */
+  :is(
+    [data-slot="sidebar-inner"],
+    [data-chat-header],
+    [data-quota-topbar],
+    [data-panel-layout-controls],
+    [data-thread-details-card],
+    [data-inline-panel-motion],
+    [data-slot="composer-host"],
+    [data-slot="composer-context-strip"],
+    [data-session-stats-dock]:not([data-quiet], :empty)
+  ) {
+    --contrast-muted-foreground: var(--lite-muted);
+    --contrast-sidebar-muted-foreground: var(--lite-muted);
+  }
+  [data-slot="sidebar-inner"]
+    :is(
+      [data-workdesk-completed-projects],
+      [data-workdesk-all-tasks],
+      [data-workdesk-new-thread] > span
+    ) {
+    color: var(--lite-muted);
+  }
+  [data-chat-header] [data-workdesk-bot-settings] {
+    color: var(--lite-link) !important; /* the accent is set inline */
+  }
+
+  /* ── Sidebar ────────────────────────────────────────────────────────────────────────── */
+  [data-slot="sidebar-container"][data-app-sidebar] {
+    padding: 8px !important;
+    border: 0;
+  }
+  [data-slot="sidebar-container"][data-app-sidebar] [data-slot="sidebar-inner"] {
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 20px !important;
+    background: var(--lite-tint) !important;
+    box-shadow: var(--lite-shadow) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  /* The classic sidebar's footer row runs a little wider than the card; do not cut it off. */
+  &:not([data-workbench])
+    [data-slot="sidebar-container"][data-app-sidebar]
+    [data-slot="sidebar-inner"] {
+    overflow: visible;
+  }
+  [data-slot="sidebar-inner"] {
+    --muted-foreground: var(--lite-muted);
+    --sidebar-muted-foreground: var(--lite-muted);
+    --sidebar-foreground: var(--lite-ink);
+    --warning-foreground: var(--lite-attention);
+    --sidebar-row-hover: var(--lite-fill);
+    --sidebar-row-active: var(--lite-fill-strong);
+  }
+  [data-slot="sidebar-inner"] [data-workdesk-sidebar] {
+    --workdesk-sidebar-ink: var(--lite-ink);
+    --workdesk-sidebar-thread: var(--lite-ink);
+    --workdesk-sidebar-child: var(--lite-muted);
+    --workdesk-sidebar-label: var(--lite-muted);
+    --workdesk-sidebar-meta: var(--lite-muted);
+    --workdesk-sidebar-selected: var(--lite-fill-strong);
+    --workdesk-sidebar-guide: var(--lite-fill-strong);
+  }
+  [data-slot="sidebar-inner"] [data-workdesk-new-thread] {
+    background: var(--lite-raise) !important;
+  }
+  /* The card starts 8px down; its top row stays on the window buttons' midline. */
+  [data-slot="sidebar-inner"] [data-workdesk-top-row] {
+    height: 38px;
+    min-height: 38px;
+  }
+
+  /* ── Title capsule ──────────────────────────────────────────────────────────────────── */
+  [data-chat-header] {
+    border: 0 !important;
+    background: transparent !important;
+    padding-block: 8px 6px !important;
+    --muted-foreground: var(--lite-muted);
+    --warning-foreground: var(--lite-attention);
+  }
+  [data-sidebar-state="expanded"] [data-chat-header] {
+    padding-left: 0 !important;
+  }
+  [data-chat-header] [data-liquid-chat-header] {
+    min-height: 40px;
+  }
+  [data-chat-header] [data-liquid-chat-header] > :is(nav, form, [data-workdesk-bot-header]) {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+    height: 40px;
+    padding: 0 16px 0 14px;
+    border-radius: 20px;
+    background: var(--lite-tint);
+    box-shadow: var(--lite-capsule-shadow);
+  }
+
+  /* ── Capsules at the top right ──────────────────────────────────────────────────────── */
+  [data-workspace-titlebar-controls] {
+    top: 8px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    right: 8px !important;
+  }
+  [data-panel-layout-controls] {
+    height: 40px !important;
+    justify-content: space-evenly;
+    gap: 2px !important;
+    padding: 0 6px !important;
+    border: 0 !important;
+    border-radius: 20px !important;
+    background: var(--lite-tint) !important;
+    box-shadow: var(--lite-capsule-shadow) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    --muted-foreground: var(--lite-muted);
+  }
+  /* Three buttons and the 192px quota capsule with 8px between them make the panel's 312px. */
+  [data-panel-layout-controls]:has(> :nth-child(3 of :not([data-layout-thumb]))) {
+    width: 112px;
+  }
+  [data-panel-layout-controls] button {
+    width: 32px;
+    height: 28px;
+    border-radius: 14px !important;
+  }
+  [data-panel-layout-controls] button[aria-pressed="true"] {
+    background: var(--lite-fill-strong);
+  }
+  [data-panel-layout-controls] [data-layout-thumb] {
+    background: var(--lite-fill-strong);
+  }
+  [data-quota-topbar][data-quota-topbar] {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    border: 0 !important;
+    border-radius: 20px !important;
+    background: var(--lite-tint) !important;
+    box-shadow: var(--lite-capsule-shadow) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    --muted-foreground: var(--lite-muted);
+    --quota-amber: var(--lite-attention);
+  }
+  [data-liquid-quota-popup][data-slot="popover-popup"] {
+    width: min(312px, calc(100vw - 16px));
+  }
+
+  /* ── Right panel ────────────────────────────────────────────────────────────────────── */
+  [data-thread-details-panel="inline"] [data-thread-details-card] {
+    border: 0 !important;
+    border-radius: 20px !important;
+    background: var(--lite-tint) !important;
+    box-shadow: var(--lite-shadow) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    --muted-foreground: var(--lite-muted);
+    --desk-dim: var(--lite-muted);
+    --warning-foreground: var(--lite-attention);
+    --primary-foreground-muted: var(--lite-muted);
+  }
+  [data-preview-panel-mode="inline"] [data-inline-panel-motion] {
+    top: 8px;
+    bottom: 8px;
+    height: auto;
+    width: calc(var(--resizable-width) - 8px);
+    overflow: clip;
+    border: 0;
+    border-radius: 20px;
+    background: var(--lite-tint) !important;
+    box-shadow: var(--lite-shadow);
+    --muted-foreground: var(--lite-muted);
+    --desk-dim: var(--lite-muted);
+  }
+  [data-preview-panel-mode="inline"]
+    :is([data-right-panel-tabbar], [data-right-panel-surface-content]) {
+    border: 0;
+    background: transparent !important;
+  }
+
+  /* ── Composer ───────────────────────────────────────────────────────────────────────── */
+  [data-chat-composer-stack] [data-slot="composer-shell"]::before {
+    display: none;
+  }
+  /* A quiet solid field set into the sheet: no rim, shadow, blur or transparency. */
+  [data-chat-composer-stack] [data-slot="composer-host"],
+  [data-chat-composer-stack] [data-slot="composer-host"]:focus-within {
+    border: 0 !important;
+    background: var(--lite-field) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    outline: none !important;
+    transform: none !important;
+    --muted-foreground: var(--lite-muted);
+    --warning-foreground: var(--lite-attention);
+  }
+  /* While tabbing, where the keyboard is: a hairline around the field and its drop. */
+  &[data-lite-keyboard] [data-chat-composer-stack] [data-slot="composer-host"]:focus-within {
+    box-shadow: inset 0 0 0 1px var(--lite-focus) !important;
+  }
+  &[data-lite-keyboard]
+    [data-slot="composer-host"]:focus-within
+    [data-composer-perch]
+    > svg
+    > path:last-child {
+    stroke: var(--lite-focus);
+  }
+  [data-chat-composer-stack] [data-stardust-model-chip] {
+    background: var(--lite-field-chip);
+  }
+  /* Messages dissolve before they reach the composer; none show under or beside it. */
+  [data-chat-canvas] .messages-timeline-scroll {
+    -webkit-mask-image: linear-gradient(
+      transparent 2px,
+      #000 18px,
+      #000 calc(100% - var(--chat-composer-height, 0px) - 30px),
+      transparent calc(100% - var(--chat-composer-height, 0px))
+    );
+    mask-image: linear-gradient(
+      transparent 2px,
+      #000 18px,
+      #000 calc(100% - var(--chat-composer-height, 0px) - 30px),
+      transparent calc(100% - var(--chat-composer-height, 0px))
+    );
+  }
+  [data-chat-composer-stack] [data-slot="composer-host"]::before {
+    display: none;
+  }
+  [data-chat-composer-stack] [data-slot="composer-host"]::after,
+  [data-chat-composer-stack] [data-chat-composer-main-surface]::after {
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-chat-composer-stack] [data-chat-composer-main-surface] {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  [data-chat-composer-stack] [data-composer-banner-surface]::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--lite-sheet) !important;
+  }
+  [data-chat-composer-stack] [data-chat-composer-body] [data-placeholder]::before,
+  [data-chat-composer-stack] [data-composer-placeholder] {
+    color: var(--lite-muted);
+  }
+  /* The theme's white fade behind the stats line melts into a canvas that is no longer there. */
+  [data-session-stats-dock]::before {
+    content: none;
+  }
+  /* The session-stats handle is a faint line meant for a white canvas. */
+  [data-desk-stats-toggle]::before {
+    background: var(--lite-ink);
+    opacity: 0.4;
+  }
+  /* The text under the composer sits straight on the sheet: one surface, no card of its own. */
+  [data-slot="composer-context-strip"],
+  [data-session-stats-dock]:not([data-quiet], :empty) {
+    background: transparent;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    --muted-foreground: var(--lite-muted);
+  }
+
+  /* In the workbench the send button is purple once there is something to send; its own style
+     paints it in the text colour. */
+  &[data-workbench="orca"]
+    [data-chat-composer-stack]
+    [data-chat-composer-form]
+    button[type="submit"][data-workdesk-send]:not(:disabled) {
+    background: var(--composer-send-accent, #5b4be0);
+    color: #fff;
+  }
+
+  /* The assistant sits in a drop of the composer's own fill. The writing area gives up what
+     the drop takes, so the card stays as tall as it was. */
+  [data-slot="composer-host"]:has(> [data-composer-perch]) [data-chat-composer-body] {
+    padding-top: 26px;
+  }
+  [data-slot="composer-host"]:has(> [data-composer-perch]) [data-testid="composer-editor"] {
+    min-height: calc(2lh - 2px);
+  }
+
+  /* ── Terminal drawer: the bottom of the same sheet ──────────────────────────────────── */
+  [data-chat-column][data-drawer-present]
+    [data-chat-canvas]::before {
+    bottom: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  [data-thread-terminal-drawer][data-terminal-owner="drawer"] {
+    margin: 0 8px 8px 0;
+    border-top: 0.5px solid var(--lite-hair);
+    border-radius: 0 0 20px 20px;
+    background: var(--lite-sheet);
+    box-shadow: var(--lite-sheet-shadow);
+  }
+  /* Under the right panel's card it has a top corner of its own. */
+  [data-chat-column][data-details-visible]
+    [data-thread-terminal-drawer][data-terminal-owner="drawer"] {
+    border-top-right-radius: 20px;
+  }
+  [data-sidebar-state="collapsed"] [data-thread-terminal-drawer][data-terminal-owner="drawer"] {
+    margin-left: 8px;
+  }
+
+  /* ── A conversation beside the conversation (side chat) is its own single sheet ────── */
+  [data-preview-panel-mode="inline"] [data-inline-panel-motion]:has([data-side-chat-pane]) {
+    background: var(--lite-sheet) !important;
+    box-shadow: var(--lite-sheet-shadow);
+  }
+  [data-side-chat-pane] [data-chat-canvas]::before {
+    content: none !important;
+  }
+
+  /* ── Workbench grid ─────────────────────────────────────────────────────────────────── */
+  &[data-workbench="orca"]:not(.wco) {
+    --workdesk-pad: 8px;
+    --workdesk-card-width: 312px;
+
+    /* Keep both actions inside the capsule when the floating quota leaves no model room. */
+    @container quota-header (width < 212px) {
+      [data-chat-header] [data-liquid-chat-header] > [data-workdesk-bot-header]:has([data-workdesk-open-tasks]) {
+        padding-inline: 10px;
+        > [data-assistant-mascot],
+        [data-workdesk-bot-model],
+        [data-workdesk-bot-model] + span {
+          display: none;
+        }
+        > span.truncate {
+          flex-shrink: 1;
+        }
+        > span:has([data-workdesk-bot-settings]) {
+          flex-shrink: 0;
+        }
+      }
+    }
+
+    [data-workdesk-quota-slot="floating"] {
+      top: 8px !important;
+      right: 8px !important;
+      width: 312px !important;
+      height: 40px;
+      /* The layout buttons' 112px and the gap. */
+      padding-right: 120px !important;
+    }
+    /* Anchor to the actual resizable panel. The header stays free for the tab strip. */
+    [data-glass-docked] > [data-preview-panel-mode="inline"] > [data-inline-panel-motion] {
+      anchor-name: --glass-tools;
+      top: 56px;
+    }
+    [data-workdesk-quota-slot="floating"][data-glass-dock-quota] {
+      position-anchor: --glass-tools;
+      left: anchor(left);
+      width: auto !important;
+      justify-content: flex-start;
+      padding-right: 0 !important;
+    }
+    [data-glass-docked] [data-liquid-chat-header] {
+      padding-right: 56px;
+    }
+    [data-workdesk-quota-slot="floating"]::after {
+      content: none !important;
+    }
+    [data-thread-details-panel="inline"] [data-thread-details-card] {
+      height: calc(100% - 10px) !important;
+      margin: 2px 8px 8px;
+    }
+  }
+  /* The classic header carries the quota capsule itself, beside the fixed buttons. */
+  &:not([data-workbench])
+    [data-chat-header]
+    [data-liquid-chat-header]
+    > :last-child:has([data-quota-topbar]) {
+    margin-inline-start: auto;
+    /* Level with the right panel's left edge, clear of the layout buttons. */
+    margin-inline-end: 7px;
+  }
+}
+
+[data-composer-perch] {
+  position: absolute;
+  z-index: 2;
+  top: -19px;
+  left: 27px;
+  width: 64px;
+  height: 20px;
+  pointer-events: none;
+}
+[data-composer-perch] > svg {
+  display: block;
+  overflow: visible;
+}
+[data-composer-perch] > svg > path:first-child {
+  fill: var(--lite-field);
+}
+[data-composer-perch] > svg > path:last-child {
+  fill: none;
+  stroke: none;
+  stroke-width: 1;
+}
+[data-composer-perch] > [data-composer-perch-figure] {
+  position: absolute;
+  top: 8px;
+  left: 15px;
+  width: 34px;
+  height: 34px;
+}
+/* Banners attached to the top of the card take the drop's place. */
+[data-slot="composer-host"]:has([data-composer-banner-surface="attached"]) [data-composer-perch] {
+  display: none;
+}
+
+/* With zoom and attachments a tall draft must scroll inside the composer, below the title bar. */
+@media (max-height: 440px) {
+  html:root:not(#_) [data-chat-composer-stack] [data-chat-composer-body] {
+    max-height: max(60px, calc(100dvh - 208px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-height: 440px) {
+  html:root [data-stardust-newchat] {
+    padding-block: 4px;
+    pointer-events: auto;
+  }
+  html:root [data-stardust-heading] > :is(:first-child, p) {
+    display: none;
+  }
+  html:root [data-stardust-heading] > h1 {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+}

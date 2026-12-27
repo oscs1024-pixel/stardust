@@ -1,6 +1,8 @@
 /* oxlint-disable shadcn/no-unknown-classes -- The slider is styled by the local galaxyEffort.css stylesheet. */
 import { LightbulbIcon } from "~/components/stardust-icons";
-import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { isElectron } from "../../env";
+import { useEffect, useState, useRef, type CSSProperties, type PointerEvent } from "react";
 import { useUiText } from "~/i18n/useUiText";
 import { useRenderedAppearance } from "../../hooks/useTheme";
 import type { CosmicEffortOption } from "./CosmicEffortSlider";
@@ -170,22 +172,85 @@ export function GalaxyEffortSlider({
             bindEffortFace(event.currentTarget)(position);
           }}
         >
-          <div className="gx-ch" aria-hidden>
-            <div className="gx-fill">
-              <span className="gx-stars" data-layer="far" />
-              <span className="gx-stars" data-layer="near" />
-              <span className="gx-sheen" />
-            </div>
-            <div className="gx-rest" />
-          </div>
-          <div className="gx-thumb" aria-hidden>
-            <div className="gx-mascot">
-              <GalaxyEffortFace />
-            </div>
-          </div>
+          <EffortArtwork />
         </div>
         <b className="gx-v">{text}</b>
       </div>
     </div>
+  );
+}
+
+function EffortArtwork() {
+  return (
+    <>
+      <div className="gx-ch" aria-hidden>
+        <div className="gx-fill">
+          <span className="gx-stars" data-layer="far" />
+          <span className="gx-stars" data-layer="near" />
+          <span className="gx-sheen" />
+        </div>
+        <div className="gx-rest" />
+      </div>
+      <div className="gx-thumb" aria-hidden>
+        <div className="gx-mascot">
+          <GalaxyEffortFace />
+        </div>
+      </div>
+    </>
+  );
+}
+
+// A fresh Metal cache compiles the star layers synchronously on their first draw.
+// Draw just the artwork once after startup, without focus, providers or slider events.
+let artworkPainted = false;
+export function IdleEffortArtwork({ open }: { open: boolean }) {
+  const [painting, setPainting] = useState(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mount the transient paint surface only for the idle callback
+  useEffect(() => {
+    if (open) artworkPainted = true;
+    if (artworkPainted || !isElectron || !window.requestIdleCallback) return;
+    let idle: number | undefined;
+    const delay = window.setTimeout(() => {
+      idle = window.requestIdleCallback(() => {
+        if (artworkPainted || document.hidden) return;
+        artworkPainted = true;
+        setPainting(true);
+      });
+    }, 2000);
+    return () => {
+      window.clearTimeout(delay);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+    };
+  }, [open]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discard the animated layers after the first paint
+  useEffect(() => {
+    if (!painting) return;
+    const timer = window.setTimeout(() => setPainting(false), 350);
+    return () => window.clearTimeout(timer);
+  }, [painting]);
+  if (!painting || open) return null;
+  return createPortal(
+    <div
+      inert
+      aria-hidden
+      className="gx"
+      style={{
+        position: "fixed",
+        top: "50%",
+        left: "50%",
+        opacity: 0.001,
+        pointerEvents: "none",
+        willChange: "transform, opacity",
+        zIndex: 100,
+      }}
+    >
+      <div
+        className="gx-stage"
+        style={{ "--gx-stop": 0.75, "--gx-inset": effortThumbInset + "px" } as CSSProperties}
+      >
+        <EffortArtwork />
+      </div>
+    </div>,
+    document.body,
   );
 }

@@ -32,7 +32,7 @@ export function choicesFitButtons(choices: readonly JudgmentChoice[]): boolean {
  * Neither a held Return nor the second press of a double click may answer: both would land on
  * whatever card just took the last one's place.
  */
-const guard = {
+export const judgmentGuard = {
   onKeyDownCapture: (event: KeyboardEvent) => {
     if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
   },
@@ -61,7 +61,7 @@ export function JudgmentCard({
 }) {
   const move = pager?.move;
   return (
-    <section className="jc" aria-label={title} {...guard} {...props}>
+    <section className="jc" aria-label={title} {...judgmentGuard} {...props}>
       <div className="jc-top">
         <span className="jc-tag">{tag}</span>
         {snooze && (

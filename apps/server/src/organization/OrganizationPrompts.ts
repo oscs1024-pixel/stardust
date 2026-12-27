@@ -163,6 +163,22 @@ export function deliveryInstructions(item: OrgWorkItem, bots: readonly OrgBot[],
             JSON.stringify(item.acceptedSummary),
         ]
       : []),
+    ...(item.resultVersion
+      ? [
+          "本轮产物限项目下 result-" +
+            item.id +
+            "/v" +
+            item.resultVersion +
+            "/。original.txt 第一行是标题，后面是原文，只读。只在本版目录交付，保留旧版。",
+          ...(!review
+            ? [
+                "如没有可用的生图工具或底图，请报 blocked 并说明「缺少可用的生图工具，请提供底图或启用能生图的助手」。",
+              ]
+            : []),
+          "请把主角画在封面中间，确保裁成方形小图后仍能看见主角。请自行将封面裁成 900×383 的 cover.png，再从 x=258 起裁出 383×383 的 square.png。非交错 RGB 或 RGBA 8 位 PNG。article.html 用 <article><h1>标题</h1><p>正文</p></article>，仅用 p、section、strong、em、span、br、h2、h3、blockquote、ol、ul、li、img。空标签自闭合。只允许 img 的 src 属性，指向本目录 PNG 文件名。",
+          'sources.json 按图片名逐张记录来源，含封面和小图，如 {"cover.png":{"generation":"真实生成编号"},"square.png":{"file":"cover.png"}}。禁止虚构来源。',
+        ]
+      : []),
     "验收要求：" + item.acceptance,
     review
       ? "核对所附本轮答复和原始材料，不重新执行任务，不向用户复述原问题。"

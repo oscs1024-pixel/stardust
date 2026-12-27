@@ -93,7 +93,7 @@ export function BranchNamingSettings() {
           title={gt("Branch prefix")}
           description={gt(
             "For example, t3 or t3/ produces t3/add-search. Leave empty for no prefix.",
-          )}
+          ).replace(/\bt3\b/g, "feature")}
           resetAction={
             prefixMixed ||
             settings.branchNamePrefix !== DEFAULT_SERVER_SETTINGS.branchNamePrefix ? (

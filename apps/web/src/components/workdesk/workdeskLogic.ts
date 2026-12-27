@@ -271,6 +271,12 @@ export interface BuildWorkRowsInput<T extends WorkThread> {
   readonly includeHistory?: boolean;
 }
 
+/** The inbox excludes old, quiet history even when the sidebar displays it. */
+export function inWorkWindow(row: WorkRow, nowMs: number): boolean {
+  return row.unfinished || row.badge.kind !== "idle" || Boolean(row.thread.pinnedAt) ||
+    !Number.isFinite(nowMs) || !(nowMs - row.recencyMs > RECENT_WINDOW_MS);
+}
+
 /** Every top-level piece of work with its folded sub-tasks and status, newest first. */
 export function buildWorkRows<T extends WorkThread>(input: BuildWorkRowsInput<T>): WorkRow<T>[] {
   const index = indexWork(input.threads, input.snapshot);
@@ -333,18 +339,8 @@ export function buildWorkRows<T extends WorkThread>(input: BuildWorkRowsInput<T>
       visited: input.localVisits[key],
     });
     const rowRecency = Math.max(recencyMs(thread), ...children.map(recencyMs));
-    const attention = unfinished || badge.kind !== "idle";
-    if (
-      !input.includeHistory &&
-      !attention &&
-      !thread.pinnedAt &&
-      Number.isFinite(input.nowMs) &&
-      input.nowMs - rowRecency > RECENT_WINDOW_MS
-    ) {
-      continue;
-    }
     const botId = item?.botId ?? index.dutyThreadBot.get(thread.id) ?? null;
-    rows.push({
+    const row: WorkRow<T> = {
       key,
       thread,
       children,
@@ -355,7 +351,8 @@ export function buildWorkRows<T extends WorkThread>(input: BuildWorkRowsInput<T>
       bot: botId ? (botsById.get(botId) ?? null) : null,
       openDecisions: decisions,
       recencyMs: rowRecency,
-    });
+    };
+    if (input.includeHistory || inWorkWindow(row, input.nowMs)) rows.push(row);
   }
   rows.sort((a, b) => {
     const pin = Number(Boolean(b.thread.pinnedAt)) - Number(Boolean(a.thread.pinnedAt));

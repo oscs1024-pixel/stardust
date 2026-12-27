@@ -630,6 +630,32 @@ function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: bo
         child.value = expandGithubEmojiAliases(child.value);
       }
       if (inLink) continue;
+      // CommonMark leaves **标题：**正文 literal. Only reinterpret unmatched
+      // pairs in plain text, after the parser has separated code and links.
+      if (child.value.includes("**") && !walk.options.extensions.userMessage) {
+        const raw = node.type === "element" && node.position ? sourceOf(node, walk.source) : walk.source;
+        const masked = raw.replace(/\\([\\*])|&(?:#(?:x[\da-f]+|\d+)|ast|midast);/gi,
+          (token, escaped) => escaped === "*" ? "\u0000" :
+            escaped ?? decodeHTML(token).replaceAll("*", "\u0000"));
+        const offset = masked.replaceAll("\u0000", "*").indexOf(child.value);
+        const parts: ElementContent[] = [];
+        let start = 0;
+        for (const match of child.value.matchAll(/(?<!\*)\*\*([^*\s][^*\n]*?[：，。！？；、）】》」』])\*\*(?=\p{Script=Han})/gu)) {
+          if (masked.includes("\u0000") &&
+              (offset < 0 || !masked.startsWith(match[0], offset + match.index))) continue;
+          const prefix = child.value.slice(start, match.index);
+          if (prefix) parts.push(...(linkText(prefix, walk) ?? [{ type: "text" as const, value: prefix }]));
+          parts.push({ type: "element", tagName: "strong", properties: {}, children: [{ type: "text", value: match[1]! }] });
+          start = match.index + match[0].length;
+        }
+        if (start) {
+          const suffix = child.value.slice(start);
+          parts.push(...(linkText(suffix, walk) ?? [{ type: "text" as const, value: suffix }]));
+          children.splice(index, 1, ...parts);
+          index += parts.length - 1;
+          continue;
+        }
+      }
       const parts = linkText(child.value, walk);
       if (!parts) continue;
       children.splice(index, 1, ...parts);

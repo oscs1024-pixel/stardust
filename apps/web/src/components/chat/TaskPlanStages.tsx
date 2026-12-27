@@ -4,7 +4,7 @@ import { ChevronRightIcon } from "~/components/stardust-icons";
 import { useUiText } from "~/i18n/useUiText";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { middleTruncateFilename } from "./commandPresentation";
-import { formatStepDuration } from "./TaskProgressSteps";
+import { plainSummary } from "./taskPlainSummary";
 import { trailFailureKind } from "./taskTrailFailures";
 import type { Milestone } from "./taskMilestones";
 import type { TrailActivity, TrailTool } from "./taskTrailModel";
@@ -44,47 +44,6 @@ export function groupStageOperations(
   return buckets;
 }
 
-/** "Completed · 4 stages · Took 6m 00s", shared by the finished capsule and its history row. */
-export function completedTitle(count: number, durationMs: number | undefined, uiText: UiText) {
-  return [
-    uiText(count === 1 ? "Completed · {count} stage" : "Completed · {count} stages", { count }),
-    ...(durationMs === undefined
-      ? []
-      : [uiText("Took {duration}", { duration: formatStepDuration(durationMs) })]),
-  ].join(" · ");
-}
-
-export function operationSummary(milestone: Milestone, uiText: UiText): string {
-  const count = milestone.operations.length;
-  if (count === 0) return "";
-  return [
-    uiText(count === 1 ? "{count} operation" : "{count} operations", { count }),
-    ...(milestone.retries > 0
-      ? [
-          uiText(milestone.retries === 1 ? "{count} retry" : "{count} retries", {
-            count: milestone.retries,
-          }),
-        ]
-      : []),
-  ].join(" · ");
-}
-
-function stageSummary(milestone: Milestone, uiText: UiText) {
-  const operations = operationSummary(milestone, uiText);
-  switch (milestone.status) {
-    case "need":
-      return { text: uiText("Needs confirmation"), tone: "need" };
-    case "problem":
-      return { text: [uiText("Problem"), operations].filter(Boolean).join(" · "), tone: "problem" };
-    case "run":
-      return { text: [uiText("In progress"), operations].filter(Boolean).join(" · "), tone: "run" };
-    case "done":
-      return { text: operations || uiText("Completed"), tone: "done" };
-    default:
-      return { text: uiText("Not started"), tone: "todo" };
-  }
-}
-
 function StageMark({ status }: { status: Milestone["status"] }) {
   return (
     <span className="plan-stage-mark" data-status={status} aria-hidden>
@@ -110,8 +69,7 @@ function GroupedToolChips({
     <div className="plan-step-sub">
       {groups.map((group) => {
         const kindLabel = uiText(TOOL_KIND_LABELS[group.kind]);
-        const tag =
-          group.items.length > 1 ? `${kindLabel} ×${group.items.length}` : kindLabel;
+        const tag = group.items.length > 1 ? `${kindLabel} ×${group.items.length}` : kindLabel;
         const separator = group.kind === "search" ? " / " : " · ";
         return (
           <div className="plan-tool-chip" key={group.kind} data-tool-kind={group.kind}>
@@ -161,27 +119,33 @@ function GroupedToolChips({
 }
 
 /**
- * The milestone list. Operations stay out of sight: a stage shows one summary line, and a click
- * opens its grouped tool chips, which mount on first open and then stays so closing can animate.
+ * The step list. A row says its state once: the mark, plus a word only where the mark cannot.
+ * Under its name is what was done in plain words; a click opens the commands and files behind it.
  */
 export function TaskPlanStages({
-  milestones,
+  rows,
   currentIndex,
   openId,
   onToggle,
   extras,
   onOpenFile,
   label,
-  liveFallback = false,
+  ended = false,
+  summaries = true,
+  needLabel,
 }: {
-  readonly milestones: readonly Milestone[];
+  readonly rows: readonly Milestone[];
   readonly currentIndex: number;
   readonly openId: string | null;
   readonly onToggle: (id: string) => void;
-  readonly extras?: (milestone: Milestone) => ReactNode;
+  readonly extras?: (row: Milestone) => ReactNode;
   readonly onOpenFile?: ((path: string) => void) | undefined;
   readonly label: string;
-  readonly liveFallback?: boolean;
+  /** The turn is over, so an unticked step is neither waiting its turn nor running. */
+  readonly ended?: boolean;
+  /** Off where the row's name already is the summary. */
+  readonly summaries?: boolean;
+  readonly needLabel?: string | undefined;
 }) {
   const uiText = useUiText();
   const idPrefix = useId();
@@ -189,53 +153,52 @@ export function TaskPlanStages({
   if (openId !== null && !mounted.has(openId)) setMounted(new Set(mounted).add(openId));
   return (
     <ol className="plan-stages" aria-label={label}>
-      {milestones.map((milestone, index) => {
-        const summary = stageSummary(milestone, uiText);
-        const groups = groupStageOperations(milestone.operations);
-        const extra = extras?.(milestone) ?? null;
-        const hasDetail = milestone.operations.length > 0 || extra !== null;
-        const open = openId === milestone.id;
+      {rows.map((row, index) => {
+        const groups = groupStageOperations(row.operations);
+        const extra = extras?.(row) ?? null;
+        const hasDetail = row.operations.length > 0 || extra !== null;
+        const open = openId === row.id;
         const detailId = `${idPrefix}-${index}`;
-        const badgeText = liveFallback
-          ? milestone.status === "run"
-            ? uiText("In progress")
-            : milestone.operations.length > 1
-              ? uiText("{count} calls folded", { count: milestone.operations.length })
-              : milestone.operations.length === 1
-                ? uiText("{count} item", { count: 1 })
-                : uiText("Completed")
-          : groups.length > 0
-            ? `${uiText(groups.length === 1 ? "{count} item" : "{count} items", { count: groups.length })} ${open ? "▴" : "▾"}`
-            : milestone.status === "need"
-              ? uiText("Needs confirmation")
-              : milestone.status === "problem"
-                ? uiText("Problem")
-                : milestone.status === "run"
-                  ? uiText("In progress")
-                  : milestone.status === "todo"
-                    ? uiText("Not started")
-                    : uiText("Completed");
+        const did = summaries ? plainSummary(row.operations, uiText) : "";
+        const note =
+          row.status === "need"
+            ? (needLabel ?? uiText("Needs confirmation"))
+            : row.status === "problem"
+              ? uiText("Stopped here")
+              : ended && row.status !== "done"
+                ? uiText("Not ticked")
+                : null;
+        const spoken =
+          row.status === "done"
+            ? uiText("Completed")
+            : row.status === "run"
+              ? uiText("In progress")
+              : uiText("Not started");
         const content = (
           <>
-            <StageMark status={milestone.status} />
-            <span className="plan-stage-name">{milestone.name}</span>
-            <span className="plan-stage-summary" data-tone={summary.tone}>
-              {summary.text}
+            <StageMark status={row.status} />
+            <span className="plan-stage-text">
+              <span className="plan-stage-name">{row.name}</span>
+              {did ? <span className="plan-stage-did">{did}</span> : null}
             </span>
-            <span className="plan-stage-badge" data-tone={milestone.status}>
-              {badgeText}
-            </span>
+            {note === null ? (
+              <span className="sr-only">{spoken}</span>
+            ) : (
+              <span className="plan-stage-note" data-tone={row.status}>
+                {note}
+              </span>
+            )}
             {hasDetail ? <ChevronRightIcon className="plan-stage-chevron" aria-hidden /> : null}
           </>
         );
         return (
           <li
-            key={milestone.id}
+            key={row.id}
             className="plan-stage"
-            data-status={milestone.status}
+            data-status={row.status}
             data-open={open}
             data-current={index === currentIndex}
-            data-stage-id={milestone.id}
+            data-stage-id={row.id}
           >
             {hasDetail ? (
               <button
@@ -244,7 +207,7 @@ export function TaskPlanStages({
                 aria-expanded={open}
                 aria-controls={detailId}
                 aria-current={index === currentIndex ? "step" : undefined}
-                onClick={() => onToggle(milestone.id)}
+                onClick={() => onToggle(row.id)}
               >
                 {content}
               </button>
@@ -259,10 +222,12 @@ export function TaskPlanStages({
             {hasDetail ? (
               <div id={detailId} className="plan-detail" inert={!open}>
                 <div className="plan-detail-clip">
-                  {mounted.has(milestone.id) ? (
+                  {mounted.has(row.id) ? (
                     <div className="plan-detail-body">
+                      {extra}
                       {groups.length > 0 ? (
-                        <div className="plan-operations" data-stage-operations={milestone.id}>
+                        <div className="plan-operations" data-stage-operations={row.id}>
+                          <div className="plan-tech-title">{uiText("Technical detail")}</div>
                           <GroupedToolChips
                             groups={groups}
                             onOpenFile={onOpenFile}
@@ -270,7 +235,6 @@ export function TaskPlanStages({
                           />
                         </div>
                       ) : null}
-                      {extra}
                     </div>
                   ) : null}
                 </div>

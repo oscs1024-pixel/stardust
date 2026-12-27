@@ -517,6 +517,7 @@ export function workEntriesViewedImagePaths(
 }
 
 export interface ViewedImage {
+  readonly historyId?: string;
   readonly path: string;
   /** Only running Reads opened it, so its file may not exist yet; show a placeholder, not a request. */
   readonly pending: boolean;
@@ -527,14 +528,21 @@ export function workEntriesViewedImages(
   entries: ReadonlyArray<WorkLogPresentationEntry>,
 ): ViewedImage[] {
   const pendingByPath = new Map<string, boolean>();
+  const ids = new Map<string, string>();
   for (const entry of entries) {
     if (entry.toolLifecycleStatus === "failed") continue;
     const path = viewedImagePathOf(entry);
     if (path === null) continue;
     const pending = entry.toolLifecycleStatus === "inProgress";
+    if (!pending && entry.structuredPayload?.type === "dynamic_tool")
+      ids.set(path, "tool:" + entry.structuredPayload.id);
     pendingByPath.set(path, (pendingByPath.get(path) ?? true) && pending);
   }
-  return [...pendingByPath].map(([path, pending]) => ({ path, pending }));
+  return [...pendingByPath].map(([path, pending]) => ({
+    path,
+    pending,
+    ...(ids.has(path) ? { historyId: ids.get(path)! } : {}),
+  }));
 }
 
 export interface ViewedImageAsset {
@@ -554,6 +562,7 @@ export function viewedImageMarkdownSource(path: string): string {
 export function resolveViewedImageAsset(
   path: string,
   input: {
+    readonly historyId?: string | undefined;
     readonly threadId: ThreadId;
     readonly workspaceRoot?: string | null | undefined;
   },
@@ -572,7 +581,11 @@ export function resolveViewedImageAsset(
     resolvedFilePath,
   });
   if (media === null || media.access !== "environment") return null;
-  return { resource: media.resource, alt: media.name, srcFragment: media.srcFragment };
+  return {
+    resource: input.historyId ? { ...media.resource, historyId: input.historyId } : media.resource,
+    alt: media.name,
+    srcFragment: media.srcFragment,
+  };
 }
 
 function toolGroupActionCount(

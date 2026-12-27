@@ -1,3 +1,4 @@
+import { uiText as brandText } from "~/i18n";
 import { useUiText } from "~/i18n/useUiText";
 import { mentionsInternalBrand } from "~/lib/mentionsInternalBrand";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
@@ -66,7 +67,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   return (
     <>
       <div className="relative min-w-0 px-1 py-0.5">
-        <MessageAuthorHeading>Stardust</MessageAuthorHeading>
+        <MessageAuthorHeading>{brandText("Stardust")}</MessageAuthorHeading>
         <div data-thread-find-text="true">
           <AssistantCitationSource
             messageId={row.message.id}
@@ -132,7 +133,7 @@ export function SentMessageTimelineRow({
 
   return (
     <div className="min-w-0 px-1 py-0.5">
-      <MessageAuthorHeading>Stardust</MessageAuthorHeading>
+      <MessageAuthorHeading>{brandText("Stardust")}</MessageAuthorHeading>
       {/* Sent messages have no message id; citations name their turn item instead. */}
       <AssistantCitationSource
         messageId={MessageId.make(row.id)}

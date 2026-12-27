@@ -1,3 +1,4 @@
+import type { StoreApi } from "zustand";
 import { useWorkbenchMode } from "../../workbenchMode";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { usePublishComposerQuotaSource } from "./composerQuotaSource";
@@ -89,8 +90,7 @@ export function ComposerControlsBar(props: {
   keybindings: ChatComposerProps["keybindings"];
   modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<AppModelOption>>;
   terminalOpen: boolean;
-  modelPickerOpen: boolean;
-  onModelPickerOpenChange: (open: boolean) => void;
+  modelPicker: StoreApi<boolean>;
   modelPickerIconClassName: string | undefined;
   getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
 }) {
@@ -135,8 +135,7 @@ export function ComposerControlsBar(props: {
     keybindings,
     modelOptionsByInstance,
     terminalOpen,
-    modelPickerOpen,
-    onModelPickerOpenChange,
+    modelPicker,
     modelPickerIconClassName,
     getModelDisabledReason,
   } = props;
@@ -275,7 +274,7 @@ export function ComposerControlsBar(props: {
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
       terminalOpen={terminalOpen}
-      open={modelPickerOpen}
+      modelPicker={modelPicker}
       instanceIndicatorBackground={
         composerControlsCollapsed
           ? "color-mix(in srgb, var(--chat-composer-glass-surface) var(--glass-opacity), transparent)"
@@ -284,7 +283,6 @@ export function ComposerControlsBar(props: {
       {...(modelPickerIconClassName
         ? { activeProviderIconClassName: modelPickerIconClassName }
         : {})}
-      onOpenChange={onModelPickerOpenChange}
       getModelDisabledReason={getModelDisabledReason}
       onOpenProviderSetup={onOpenProviderSetup}
     />

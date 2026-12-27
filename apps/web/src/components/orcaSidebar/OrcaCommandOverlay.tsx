@@ -970,11 +970,11 @@ export function OrcaCommandOverlay() {
             onOpenChange={(open) => setActivePanel({ kind: "team", create: open })}
             initialBot={null}
             projects={projects}
-            onSubmit={(input) => {
+            onSubmit={(input, org) => {
               // The local copy shows at once; the server copy is the one Bots run from.
               const created = createLocalBot(input);
               void orgCommands
-                .upsertBot(legacyBotToOrgBot(created, new Date().toISOString()))
+                .upsertBot({ ...legacyBotToOrgBot(created, new Date().toISOString()), ...org })
                 .then((result) => {
                   if (result.ok) useWorkdeskStore.getState().selectBot(created.id);
                 });

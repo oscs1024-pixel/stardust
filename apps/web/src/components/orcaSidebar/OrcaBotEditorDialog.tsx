@@ -5,6 +5,7 @@ import type { ModelSelection, OrgBot } from "@t3tools/contracts";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { OrgModelChip } from "../organization/OrgDispatch";
+import { AssistantAvatar } from "../workdesk/AssistantAvatar";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import {
@@ -22,18 +23,6 @@ import { cn } from "../../lib/utils";
 import type { BotAccent, OrcaBot } from "./orcaBotLogic";
 import type { NewBotInput } from "./orcaBotStore";
 
-const ACCENTS: readonly {
-  readonly id: BotAccent;
-  readonly label: string;
-  readonly swatch: string;
-}[] = [
-  { id: "blue", label: "海蓝", swatch: "bg-sky-500" },
-  { id: "amber", label: "琥珀", swatch: "bg-amber-500" },
-  { id: "emerald", label: "翡翠", swatch: "bg-emerald-500" },
-  { id: "violet", label: "星紫", swatch: "bg-violet-500" },
-  { id: "rose", label: "绯红", swatch: "bg-rose-500" },
-];
-
 export function botAccentClasses(accent: BotAccent): string {
   switch (accent) {
     case "amber":
@@ -49,16 +38,47 @@ export function botAccentClasses(accent: BotAccent): string {
   }
 }
 
-export interface OrgBotSettingsPatch {
-  readonly name: string;
-  readonly avatar: string;
-  readonly role: string;
-  readonly soul: string;
-  readonly memory: string;
+/** Stands in for the server copy while a new assistant has none; only the model chip reads it. */
+const NEW_ORG_BOT: OrgBot = {
+  id: "",
+  name: "新助手",
+  avatar: "",
+  accent: "blue",
+  isChief: false,
+  role: "",
+  soul: "",
+  memory: "",
+  modelSelection: null,
+  authority: "",
+  dailyBudgetUsd: null,
+  projectIds: [],
+  createdAt: "",
+  updatedAt: "",
+};
+
+/** What the server keeps for a Bot and this dialog can change. */
+export interface OrgBotSettings {
   readonly modelSelection: ModelSelection | null;
   readonly authority: string;
   readonly dailyBudgetUsd: number | null;
 }
+
+/** Only what was changed: a field left alone keeps the server's text, byte for byte. */
+export type OrgBotSettingsPatch = Partial<
+  OrgBotSettings & {
+    readonly name: string;
+    readonly role: string;
+    readonly soul: string;
+    readonly memory: string;
+  }
+>;
+
+/** Written into the authority text as is. They are what the assistant is asked, not a lock. */
+export const AUTHORITY_CHOICES: readonly string[] = [
+  "放手做，发布和删除前问我",
+  "每一步都先问我",
+  "只看不改",
+];
 
 export function OrcaBotEditorDialog({
   open,
@@ -74,31 +94,46 @@ export function OrcaBotEditorDialog({
   readonly onOpenChange: (open: boolean) => void;
   readonly initialBot: OrcaBot | null;
   readonly projects: readonly EnvironmentProject[];
-  readonly onSubmit: (input: NewBotInput) => void;
+  /** `org` comes with a new assistant only, for the server copy the caller creates. */
+  readonly onSubmit: (input: NewBotInput, org?: OrgBotSettings) => void;
   readonly onDelete?: (() => void) | undefined;
   /** The server's copy of this Bot; adds model, authority and budget to the form. */
   readonly orgBot?: OrgBot | null;
   readonly onSubmitOrg?: (patch: OrgBotSettingsPatch) => void;
 }) {
-  const [modelSelection, setModelSelection] = useState<ModelSelection | null>(
-    orgBot?.modelSelection ?? null,
-  );
-  const [authority, setAuthority] = useState(orgBot?.authority ?? "");
-  const [budgetText, setBudgetText] = useState(
-    orgBot?.dailyBudgetUsd == null ? "" : String(orgBot.dailyBudgetUsd),
-  );
-  const [name, setName] = useState(initialBot?.name ?? "");
-  const [avatar, setAvatar] = useState(initialBot?.avatar ?? "");
-  const [accent, setAccent] = useState<BotAccent>(initialBot?.accent ?? "blue");
-  const [role, setRole] = useState(initialBot?.role ?? "");
-  const [soul, setSoul] = useState(initialBot?.soul ?? "");
-  const [memory, setMemory] = useState(initialBot?.memory ?? "");
-  const [keywordsText, setKeywordsText] = useState((initialBot?.keywords ?? []).join("，"));
+  // What the form opened with. The server's text wins: it is what the assistant runs with.
+  const [start] = useState(() => {
+    const text = orgBot ?? initialBot;
+    return {
+      name: text?.name ?? "",
+      role: text?.role ?? "",
+      soul: text?.soul ?? "",
+      memory: text?.memory ?? "",
+      modelSelection: orgBot?.modelSelection ?? null,
+      authority: orgBot?.authority ?? "",
+      budgetText: orgBot?.dailyBudgetUsd == null ? "" : String(orgBot.dailyBudgetUsd),
+      keywordsText: (initialBot?.keywords ?? []).join("，"),
+    };
+  });
+  const [modelSelection, setModelSelection] = useState<ModelSelection | null>(start.modelSelection);
+  const ownAuthority =
+    start.authority.trim() !== "" && !AUTHORITY_CHOICES.includes(start.authority);
+  // null picks the written-by-hand text.
+  const [choice, setChoice] = useState<string | null>(ownAuthority ? null : start.authority);
+  const [customAuthority, setCustomAuthority] = useState(start.authority);
+  const authority = choice ?? customAuthority;
+  const [budgetText, setBudgetText] = useState(start.budgetText);
+  const [name, setName] = useState(start.name);
+  const [role, setRole] = useState(start.role);
+  const [soul, setSoul] = useState(start.soul);
+  const [memory, setMemory] = useState(start.memory);
+  const [keywordsText, setKeywordsText] = useState(start.keywordsText);
   const [projectKeys, setProjectKeys] = useState<string[]>([...(initialBot?.projectKeys ?? [])]);
-  // A new assistant needs a name and a job; editing one shows everything it already has.
-  const [more, setMore] = useState(initialBot !== null);
+  const [more, setMore] = useState(false);
 
   const liveProjects = projects.filter((project) => project.archivedAt == null);
+  // Model, authority and budget live on the server: a new assistant sends them along.
+  const serverFields = orgBot != null || initialBot === null;
 
   const toggleProject = (projectKey: string) => {
     setProjectKeys((prev) =>
@@ -109,42 +144,75 @@ export function OrcaBotEditorDialog({
   const handleSave = () => {
     const trimmedName = name.trim();
     if (!trimmedName) return;
-    const parsedKeywords = keywordsText
-      .split(/[,，、\n]+/)
-      .map((item) => item.trim())
-      .filter(Boolean);
-    const badge = avatar.trim().slice(0, 2) || trimmedName.slice(0, 1);
-    onSubmit({
-      name: trimmedName,
-      avatar: badge,
-      accent,
-      role,
-      soul,
-      memory,
-      projectKeys,
-      keywords: parsedKeywords,
-    });
-    if (orgBot && onSubmitOrg) {
-      const budget = Number.parseFloat(budgetText);
-      onSubmitOrg({
-        name: trimmedName,
-        avatar: badge,
-        role,
-        soul,
-        memory,
-        modelSelection,
-        authority: authority.trim(),
-        dailyBudgetUsd: Number.isFinite(budget) && budget > 0 ? budget : null,
+    const keywords =
+      initialBot && keywordsText === start.keywordsText
+        ? [...initialBot.keywords]
+        : keywordsText
+            .split(/[,，、\n]+/)
+            .map((item) => item.trim())
+            .filter(Boolean);
+    const budget = Number.parseFloat(budgetText);
+    const dailyBudgetUsd = Number.isFinite(budget) && budget > 0 ? budget : null;
+    // Both copies only take the fields that were edited; the rest stay exactly as each had them.
+    const edited = {
+      ...(name !== start.name ? { name: trimmedName } : {}),
+      ...(role !== start.role ? { role } : {}),
+      ...(soul !== start.soul ? { soul } : {}),
+      ...(memory !== start.memory ? { memory } : {}),
+    };
+    if (initialBot) {
+      onSubmit({
+        name: initialBot.name,
+        avatar: initialBot.avatar,
+        accent: initialBot.accent,
+        role: initialBot.role,
+        soul: initialBot.soul,
+        memory: initialBot.memory,
+        ...edited,
+        projectKeys,
+        keywords,
       });
+    } else {
+      onSubmit(
+        {
+          name: trimmedName,
+          avatar: trimmedName.slice(0, 1),
+          accent: "blue",
+          role,
+          soul,
+          memory,
+          projectKeys,
+          keywords,
+        },
+        { modelSelection, authority: authority.trim(), dailyBudgetUsd },
+      );
+    }
+    if (orgBot && onSubmitOrg) {
+      const patch: OrgBotSettingsPatch = {
+        ...edited,
+        ...(modelSelection !== start.modelSelection ? { modelSelection } : {}),
+        ...(authority !== start.authority ? { authority: authority.trim() } : {}),
+        ...(budgetText !== start.budgetText ? { dailyBudgetUsd } : {}),
+      };
+      if (Object.keys(patch).length > 0) onSubmitOrg(patch);
     }
     onOpenChange(false);
   };
 
+  const chip = (selected: boolean) =>
+    cn(
+      "cursor-pointer rounded-md border px-2.5 py-1 text-xs transition-colors",
+      selected
+        ? "border-foreground/50 bg-accent font-medium text-foreground"
+        : "border-border bg-background text-muted-foreground hover:text-foreground",
+    );
+  const label = "block text-xs text-muted-foreground";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className={more ? "max-w-lg" : "max-w-[400px]"} showCloseButton={false}>
+      <DialogPopup className="max-w-[420px]" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>{initialBot ? `编辑助手 · ${initialBot.name}` : "新建助手"}</DialogTitle>
+          <DialogTitle>{initialBot ? "编辑助手" : "新建助手"}</DialogTitle>
           {initialBot ? null : (
             <DialogDescription>给一类长期的活找个固定负责人。</DialogDescription>
           )}
@@ -158,36 +226,52 @@ export function OrcaBotEditorDialog({
             handleSave();
           }}
         >
-          <div className="space-y-1">
-            <label htmlFor="assistant-name" className="text-xs text-muted-foreground">
-              名称
-            </label>
+          <div className="flex items-center gap-3">
+            <AssistantAvatar
+              bot={{ id: initialBot?.id ?? "", isChief: orgBot?.isChief ?? false, name }}
+              size={36}
+            />
             <Input
-              id="assistant-name"
+              aria-label="名称"
+              className="min-w-0 flex-1"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="例如：视觉总监"
+              placeholder="起个名字，例如：视觉总监"
               autoFocus
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="assistant-role" className="text-xs text-muted-foreground">
+            <label htmlFor="assistant-role" className={label}>
               负责什么
             </label>
             <Input
               id="assistant-role"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              placeholder="例如：界面和配图，发布前先问我"
+              placeholder="例如：做界面和配图"
             />
           </div>
+          {serverFields ? (
+            <div data-assistant-model="" className="flex items-center justify-between gap-3">
+              <span className={label}>用哪个模型</span>
+              <OrgModelChip
+                bot={{
+                  ...(orgBot ?? NEW_ORG_BOT),
+                  modelSelection: null,
+                }}
+                value={modelSelection}
+                onChange={setModelSelection}
+                compact
+              />
+            </div>
+          ) : null}
 
           <Collapsible open={more} onOpenChange={setMore}>
             <CollapsibleTrigger
               data-assistant-more=""
               className="flex cursor-pointer items-center gap-0.5 rounded-sm text-xs text-muted-foreground hover:text-foreground"
             >
-              更多设置
+              更多
               <ChevronRight
                 aria-hidden
                 className={cn("size-3.5 transition-transform", more && "rotate-90")}
@@ -195,117 +279,97 @@ export function OrcaBotEditorDialog({
             </CollapsibleTrigger>
             <CollapsiblePanel>
               <div className="space-y-3 pt-3">
-                {orgBot ? (
-                  <div
-                    data-org-bot-settings=""
-                    className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-lg bg-muted/40 p-3"
-                  >
-                    <span className="text-xs font-medium text-muted-foreground">模型</span>
-                    <span>
-                      <OrgModelChip
-                        bot={{ ...orgBot, modelSelection: null }}
-                        value={modelSelection}
-                        onChange={setModelSelection}
-                      />
+                {serverFields ? (
+                  <div className="space-y-1.5">
+                    <span id="assistant-authority" className={label}>
+                      让它做到哪一步
                     </span>
-                    <label
-                      htmlFor="org-bot-authority"
-                      className="text-xs font-medium text-muted-foreground"
+                    <div
+                      role="group"
+                      aria-labelledby="assistant-authority"
+                      className="flex flex-wrap gap-1.5"
                     >
-                      授权
-                    </label>
-                    <Input
-                      id="org-bot-authority"
-                      value={authority}
-                      onChange={(e) => setAuthority(e.target.value)}
-                      placeholder="例如：可改代码、本地提交；不发布、不删数据"
-                    />
-                    <label
-                      htmlFor="org-bot-budget"
-                      className="text-xs font-medium text-muted-foreground"
-                    >
-                      每日预算
-                    </label>
-                    <Input
-                      id="org-bot-budget"
-                      inputMode="decimal"
-                      value={budgetText}
-                      onChange={(e) => setBudgetText(e.target.value.replace(/[^0-9.]/g, ""))}
-                      placeholder="美元，留空表示不设上限"
-                    />
+                      {AUTHORITY_CHOICES.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          aria-pressed={choice === item}
+                          onClick={() => setChoice(choice === item ? "" : item)}
+                          className={chip(choice === item)}
+                        >
+                          {item}
+                        </button>
+                      ))}
+                      {ownAuthority ? (
+                        <button
+                          type="button"
+                          aria-pressed={choice === null}
+                          onClick={() => setChoice(null)}
+                          className={chip(choice === null)}
+                        >
+                          自定义
+                        </button>
+                      ) : null}
+                    </div>
+                    {ownAuthority && choice === null ? (
+                      <Textarea
+                        aria-label="自定义的内容"
+                        value={customAuthority}
+                        onChange={(e) => setCustomAuthority(e.target.value)}
+                        rows={2}
+                      />
+                    ) : null}
+                    {ownAuthority && choice !== null ? (
+                      <p className={label}>保存后会替换原来的自定义内容。</p>
+                    ) : null}
                   </div>
                 ) : null}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">徽章字</label>
-                  <Input
-                    value={avatar}
-                    onChange={(e) => setAvatar(e.target.value.slice(0, 2))}
-                    placeholder="发"
-                    maxLength={2}
-                  />
-                </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">色标</label>
-                  <div className="flex flex-wrap gap-2">
-                    {ACCENTS.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setAccent(item.id)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors",
-                          accent === item.id
-                            ? "border-foreground/50 bg-accent text-foreground font-medium"
-                            : "border-border bg-background text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        <span className={cn("size-2 rounded-full", item.swatch)} />
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">
-                    行为准则和红线
+                <div className="space-y-1">
+                  <label htmlFor="assistant-soul" className={label}>
+                    一直要遵守的
                   </label>
                   <Textarea
+                    id="assistant-soul"
                     value={soul}
                     onChange={(e) => setSoul(e.target.value)}
-                    rows={3}
-                    placeholder="派发任务时会自动注入，例如：修改前先核对现有实现；对外发布必须先停下来等我审批。"
+                    rows={2}
+                    placeholder="例如：发布前先停下问我"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">长期记忆</label>
+                <div className="space-y-1">
+                  <label htmlFor="assistant-memory" className={label}>
+                    它该记住的
+                  </label>
                   <Textarea
+                    id="assistant-memory"
                     value={memory}
                     onChange={(e) => setMemory(e.target.value)}
                     rows={2}
-                    placeholder="持续积累的踩坑点、目录位置、风格偏好…"
+                    placeholder="例如：常用的文件夹、喜欢的风格"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">
-                    自动收编关键词（逗号分隔，命中标题/项目名即归到这个助手）
-                  </label>
-                  <Input
-                    value={keywordsText}
-                    onChange={(e) => setKeywordsText(e.target.value)}
-                    placeholder="例如：星尘, stardust, 发版, 侧边栏"
-                  />
-                </div>
+                {serverFields ? (
+                  <div className="space-y-1">
+                    <label htmlFor="assistant-budget" className={label}>
+                      每天最多花多少（美元）
+                    </label>
+                    <Input
+                      id="assistant-budget"
+                      inputMode="decimal"
+                      value={budgetText}
+                      onChange={(e) => setBudgetText(e.target.value.replace(/[^0-9.]/g, ""))}
+                      placeholder="不填就不限"
+                    />
+                  </div>
+                ) : null}
 
                 {liveProjects.length > 0 ? (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-muted-foreground">
-                      绑定项目工作区（可选，绑定的项目会话自动归到这个助手）
-                    </label>
-                    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-border/70 bg-muted/30 p-2">
+                    <span className={label}>归它管的项目</span>
+                    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
                       {liveProjects.map((project) => {
                         const key = scopedProjectKey(
                           scopeProjectRef(project.environmentId, project.id),
@@ -315,13 +379,9 @@ export function OrcaBotEditorDialog({
                           <button
                             key={key}
                             type="button"
+                            aria-pressed={selected}
                             onClick={() => toggleProject(key)}
-                            className={cn(
-                              "rounded-md border px-2 py-0.5 text-xs transition-colors",
-                              selected
-                                ? "border-primary bg-primary/15 text-primary font-medium"
-                                : "border-border bg-background text-muted-foreground hover:text-foreground",
-                            )}
+                            className={chip(selected)}
                           >
                             {project.title}
                           </button>
@@ -330,6 +390,18 @@ export function OrcaBotEditorDialog({
                     </div>
                   </div>
                 ) : null}
+
+                <div className="space-y-1">
+                  <label htmlFor="assistant-keywords" className={label}>
+                    标题里带这些词的会话也归它
+                  </label>
+                  <Input
+                    id="assistant-keywords"
+                    value={keywordsText}
+                    onChange={(e) => setKeywordsText(e.target.value)}
+                    placeholder="用逗号隔开，例如：发版，打包"
+                  />
+                </div>
               </div>
             </CollapsiblePanel>
           </Collapsible>

@@ -1,3 +1,4 @@
+import { usageSurface } from "~/lib/documentSurface";
 import { UsageSegments } from "./UsageSegments";
 import { Toggle } from "../ui/toggle-group";
 import { useLocale } from "gt-react";
@@ -16,7 +17,7 @@ import {
   SlidersHorizontalIcon,
   ZapIcon,
 } from "~/components/stardust-icons";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { resolveThreadProviderStack } from "@t3tools/client-runtime/state/models";
 import { useQuietThreadShell } from "../../state/entities";
@@ -42,7 +43,11 @@ import {
   QUOTA_PREFERENCES_KEY,
   QUOTA_TOPBAR_FRESH_MS,
   QUOTA_TOPBAR_REFRESH_MS,
+  QUOTA_CAPSULE_MAX,
   isQuotaLow,
+  quotaCapsuleBadges,
+  quotaCapsuleHeadline,
+  quotaCapsuleLayout,
   QuotaPreferencesSchema,
   createQuotaAccountsSelector,
   reconcileQuotaPreferences,
@@ -50,7 +55,6 @@ import {
   quotaPins,
   quotaShownIds,
   quotaInstanceEnvironment,
-  workdeskQuotaAccounts,
   quotaState,
   quotaWindow,
   sortQuotaAccounts,
@@ -59,7 +63,8 @@ import {
   type QuotaProfileMigration,
 } from "./quotaTopbarModel";
 import styles from "./quotaTopbar.module.css";
-import { shortQuotaName } from "../workdesk/workdeskCardLogic";
+import { QuotaCapsuleChip } from "./QuotaCapsule";
+import { useLiteGlassActive } from "../../liteGlassActive";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { quotaPlanLabel, quotaWindowLabel } from "./usageQuotaPresentation";
 import { formatUsd, orgUsageSummary } from "../organization/orgLogic";
@@ -76,8 +81,13 @@ function windowName(window: NonNullable<ReturnType<typeof quotaWindow>>, compact
     window.windowDurationMins &&
     /^(session|5h|5 hours?|five hour)$/i.test(window.label)
   )
-    return copy("{count}h", { count: window.windowDurationMins / 60 });
-  return quotaWindowLabel(window.label, readUiLocale() === "zh-CN");
+    return readUiLocale() === "zh-CN"
+      ? `${window.windowDurationMins / 60}H`
+      : copy("{count}h", { count: window.windowDurationMins / 60 });
+  const label = quotaWindowLabel(window.label, readUiLocale() === "zh-CN");
+  return readUiLocale() === "zh-CN"
+    ? label.replace(/(?<!\d)5\s*(?:h\b|\u5c0f\u65f6)/i, "5H")
+    : label;
 }
 function NameTip({ account }: { readonly account: QuotaAccount }) {
   return (
@@ -155,38 +165,26 @@ function QuotaIcon({
   account,
   remaining,
   dim = false,
-  compact = false,
-  small = false,
 }: {
   readonly account: QuotaAccount;
   readonly remaining: number | null;
   readonly dim?: boolean;
-  readonly compact?: boolean;
-  /** The workbench capsule: the brand logo inside a 22px ring. */
-  readonly small?: boolean;
 }) {
   return (
     <span
       className={styles["quota-ring"]}
       data-dim={dim || undefined}
-      data-compact={compact || undefined}
-      data-small={small || undefined}
       data-driver={account.driver}
       data-remaining={remaining ?? undefined}
       data-apple-low={remaining !== null && remaining <= 30 ? "" : undefined}
-      aria-hidden={compact || undefined}
       style={{ "--quota-progress": `${remaining ?? 0}%` } as CSSProperties}
     >
-      {!compact ? (
-        <ProviderInstanceIcon
-          driverKind={account.driver}
-          displayName={account.title}
-          className={small ? "size-4" : "size-5"}
-          iconClassName={small ? "size-3" : "size-3.5"}
-        />
-      ) : (
-        <span />
-      )}
+      <ProviderInstanceIcon
+        driverKind={account.driver}
+        displayName={account.title}
+        className="size-5"
+        iconClassName="size-3.5"
+      />
     </span>
   );
 }
@@ -198,7 +196,9 @@ function workdeskWindowName(window: QuotaWindowRow, compact = false) {
     )
       return copy(compact ? "Weekly left" : "Weekly");
     if (window.kind === "session" && /^(session|5h|5 hours?|five hour)$/i.test(window.label))
-      return compact ? windowName(window, true) : copy("Current window");
+      return compact || window.windowDurationMins === 300
+        ? windowName(window, true)
+        : copy("Current window");
   }
   return windowName(window, compact);
 }
@@ -295,7 +295,7 @@ function WorkdeskQuotaDetail({
               {value !== null ? (
                 <div
                   className={styles["workdesk-track"]}
-                  data-low={(state === "current" && isQuotaLow(value, true)) || undefined}
+                  data-low={(state === "current" && isQuotaLow(value)) || undefined}
                   aria-hidden
                 >
                   <i style={{ width: value + "%" }} />
@@ -519,6 +519,14 @@ export function QuotaTopbarView({
   const originRef = useRef<HTMLElement | null>(null);
   const anchorRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const attachPopup = useCallback((popup: HTMLDivElement | null) => {
+    popupRef.current = popup;
+    const release = usageSurface(popup);
+    return () => {
+      popupRef.current = null;
+      release?.();
+    };
+  }, []);
   // V11 smoothness: the automatic quota probe re-renders provider state app-wide, so it starts
   // only after the 180ms open spring instead of competing with it for frames.
   const refreshTimerRef = useRef<number | null>(null);
@@ -564,17 +572,19 @@ export function QuotaTopbarView({
     now,
     shown.followedId,
   );
-  const selected = workdesk
-    ? workdeskQuotaAccounts(
-        sorted,
-        shown.followedId,
-        current !== null && preferences.followSession !== false,
-      )
-    : sorted;
-  const compact = workdesk && view === "overview" ? selected[0] : undefined;
-  const followsModel = selected[0]?.id === shown.followedId;
-  const fastBadge = workdesk && fast && followsModel;
+  // The pinned accounts side by side, the open thread's login first.
+  const selected = sorted.slice(0, QUOTA_CAPSULE_MAX);
+  // The panel is about the account whose ring opened it.
+  const compact =
+    workdesk && view === "overview"
+      ? (selected.find((account) => account.id === expanded) ?? selected[0])
+      : undefined;
+  const followsModel = compact?.id === shown.followedId;
+  const fastBadge = workdesk && fast && selected[0]?.id === shown.followedId;
   const fastHint = copy("Fast mode uses more quota");
+  const layout = quotaCapsuleLayout(selected.length);
+  const badges = quotaCapsuleBadges(selected, accounts);
+  const lite = useLiteGlassActive();
   const update = (patch: Partial<QuotaPreferences>) => onPreferences({ ...preferences, ...patch });
   const choose = (id: string, checked: boolean) => {
     if (checked && pins.length >= 4) {
@@ -592,6 +602,13 @@ export function QuotaTopbarView({
     [next[index], next[target]] = [next[target]!, next[index]!];
     update({ pins: next, pinsEdited: true, sortByRemaining: false });
   };
+  const scheduleRefresh = () => {
+    if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = window.setTimeout(() => {
+      refreshTimerRef.current = null;
+      onRefresh(true);
+    }, QUOTA_OPEN_SETTLE_MS);
+  };
   const show = (id: string | null, from: HTMLElement | null) => {
     originRef.current = from;
     if (open && expanded === id) {
@@ -608,11 +625,7 @@ export function QuotaTopbarView({
     }
     setOpen(true);
     onOpenChange?.(true);
-    if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
-    refreshTimerRef.current = window.setTimeout(() => {
-      refreshTimerRef.current = null;
-      onRefresh(true);
-    }, QUOTA_OPEN_SETTLE_MS);
+    scheduleRefresh();
   };
   const title = copy("Quotas");
   const displayAccounts =
@@ -649,7 +662,10 @@ export function QuotaTopbarView({
       >
         {selected.map((account) => {
           const window = quotaWindow(account, preferences),
-            status = quotaState(account, window, now);
+            status =
+              layout === "num"
+                ? quotaCapsuleHeadline(account, preferences, now)
+                : quotaState(account, window, now);
           const checkedAt = Date.parse(account.limits?.checkedAt ?? "");
           const readTime =
             (status.state === "stale" || status.state === "reset") && Number.isFinite(checkedAt)
@@ -658,9 +674,10 @@ export function QuotaTopbarView({
           // One short line: 「Claude 81 号 · 本周 · 剩 23%」. Name, window and state are each said
           // once; the panel behind the click has the plan and reset time.
           const stateText = stateLabel(status.state);
+          const fastChip = fastBadge && account.id === shown.followedId;
           const label = [
             account.title,
-            fastBadge ? fastHint : "",
+            fastChip ? fastHint : "",
             window ? windowParts(window).name : "",
             stateText ? `${stateText}${readTime}` : "",
             status.remaining === null || (workdesk && status.state === "reset")
@@ -678,10 +695,6 @@ export function QuotaTopbarView({
                     className={styles["quota-chip"]}
                     data-quota-id={account.id}
                     data-current={account.id === shown.followedId || undefined}
-                    data-low={
-                      (status.state === "current" && isQuotaLow(status.remaining, workdesk)) ||
-                      undefined
-                    }
                     data-stale={status.state !== "current" || undefined}
                     aria-label={label}
                     aria-expanded={open && expanded === account.id}
@@ -692,45 +705,16 @@ export function QuotaTopbarView({
                   />
                 }
               >
-                <QuotaIcon
+                <QuotaCapsuleChip
                   account={account}
-                  remaining={workdesk && status.state === "reset" ? null : status.remaining}
-                  dim={status.state !== "current"}
-                  compact={!workdesk}
-                  small={workdesk}
+                  layout={layout}
+                  preferences={preferences}
+                  now={now}
+                  badge={badges.get(account.id)}
+                  fast={fastChip}
+                  tagged={sharedWindow === null}
+                  keepAfterReset={!workdesk}
                 />
-                {workdesk || preferences.showNames ? (
-                  <span className={styles["quota-chip-name"]} data-quota-name="">
-                    {workdesk ? account.title : shortQuotaName(account.title)}
-                  </span>
-                ) : null}
-                {workdesk ? (
-                  <>
-                    <span className={styles["workdesk-remaining"]} data-quota-remaining="">
-                      {status.state === "current" && window
-                        ? workdeskWindowName(window, true)
-                        : stateLabel(status.state)}
-                      {status.remaining !== null && status.state !== "reset" ? (
-                        <b>{status.remaining}%</b>
-                      ) : null}
-                    </span>
-                    {fastBadge ? (
-                      <ZapIcon
-                        data-quota-fast=""
-                        className="size-3.5 shrink-0 fill-current text-amber-600 dark:text-amber-300"
-                        aria-hidden
-                      />
-                    ) : null}
-                    <ChevronDownIcon className="size-3 shrink-0" aria-hidden />
-                  </>
-                ) : (
-                  <span className={styles["quota-chip-value"]}>
-                    {status.remaining === null ? "–" : `${status.remaining}%`}
-                  </span>
-                )}
-                {!workdesk && !sharedWindow && window ? (
-                  <span className={styles["quota-chip-window"]}>{windowName(window, true)}</span>
-                ) : null}
               </TooltipTrigger>
               <TooltipPopup side="bottom">{label}</TooltipPopup>
             </Tooltip>
@@ -769,7 +753,7 @@ export function QuotaTopbarView({
           if (next) {
             setView("overview");
             setFeedback("");
-            onRefresh(true);
+            scheduleRefresh();
           }
         }}
       >
@@ -789,14 +773,15 @@ export function QuotaTopbarView({
           {pins.length ? <ChevronDownIcon /> : <GaugeIcon />}
         </PopoverTrigger>
         <PopoverPopup
-          ref={popupRef}
+          ref={attachPopup}
           anchor={topbarRef}
           initialFocus={popupRef}
           sideOffset={8}
           data-usage-portal
           data-liquid-quota-popup=""
           className={compact ? styles["workdesk-popup"] : undefined}
-          align="end"
+          // Lite glass: the panel spans the right panel, from the capsule's left edge.
+          align={lite && workdesk ? "start" : "end"}
           width="lg"
           padding="default"
           keepMounted

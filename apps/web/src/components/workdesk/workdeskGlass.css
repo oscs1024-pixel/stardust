@@ -35,6 +35,9 @@ html:root[data-workbench="orca"]:is(
   --lg-glass-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -0.5px 0 rgb(255 255 255 / 0.5),
     0 0 0 0.5px var(--lg-glass-edge), var(--elevation-2);
+  --lg-capsule-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -0.5px 0 rgb(255 255 255 / 0.5),
+    0 0 0 0.5px var(--lg-glass-edge), var(--elevation-1);
   --lg-plane-rgb: 250 250 252;
   --lg-plane: rgb(var(--lg-plane-rgb) / var(--lg-plane-alpha));
   /* What the plane looks like over the window, for the opaque fade above the composer. */
@@ -85,6 +88,8 @@ html:root[data-workbench="orca"]:is(
   --lg-glass-edge: rgb(255 255 255 / 0.1);
   --lg-glass-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 0.5px var(--lg-glass-edge), var(--elevation-2);
+  --lg-capsule-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 0.5px var(--lg-glass-edge), var(--elevation-1);
   --lg-plane-rgb: 24 24 27;
   --lg-plane-solid: color-mix(
     in srgb,
@@ -132,8 +137,8 @@ html:root[data-workbench="orca"]:is(
     background: var(--lg-plane-solid);
   }
   /* The layers between the window and the cards stop painting the old flat canvas. */
-  [data-slot="sidebar-inset"]:has([data-chat-column]),
-  [data-slot="sidebar-inset"] :has(> [data-chat-column]),
+  [data-slot="sidebar-inset"][data-contains-chat],
+  [data-slot="sidebar-inset"] [data-chat-layout],
   [data-chat-header],
   [data-chat-column] [data-workspace-area="conversation"] {
     background: transparent;
@@ -147,6 +152,11 @@ html:root[data-workbench="orca"]:is(
     box-shadow: var(--lg-glass-shadow);
     -webkit-backdrop-filter: var(--lg-backdrop);
     backdrop-filter: var(--lg-backdrop);
+  }
+  /* The top capsules sit just above the right panel: they rest (height 1) instead of being
+     raised, so their shadow ends in the gap and the panel's top edge stays even. */
+  :is([data-quota-topbar], [data-panel-layout-controls]) {
+    box-shadow: var(--lg-capsule-shadow);
   }
   :is([data-slot="sidebar-inner"], [data-thread-details-card]) {
     border-radius: 16px;
@@ -212,10 +222,15 @@ html:root[data-workbench="orca"]:is(
 
   /* ── The content layer: a quiet plane, not glass ─────────────────────────────────────── */
   [data-chat-canvas] {
-    --lg-plane-right: var(--workdesk-pad, 10px);
     timeline-scope: --lg-chat-scroll;
   }
-  [data-chat-canvas]:has(> [data-thread-details-panel="inline"]) {
+  /* Only the two painted edges use this value. Do not cascade it into the transcript. */
+  [data-chat-canvas]::before,
+  [data-chat-canvas]::after {
+    --lg-plane-right: var(--workdesk-pad, 10px);
+  }
+  [data-chat-canvas][data-details-present]::before,
+  [data-chat-canvas][data-details-present]::after {
     --lg-plane-right: var(--workdesk-inline-card-clearance, var(--workdesk-pad, 10px));
   }
   [data-chat-canvas]::before {

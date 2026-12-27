@@ -255,46 +255,21 @@
     opacity var(--plan-fade-in) var(--plan-ease-swap) 60ms,
     visibility 0s;
 }
-.plan-panel-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px 6px 16px;
-  font-size: 12px;
-  color: var(--plan-muted);
-}
-.plan-panel-head strong {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--foreground);
-}
-.plan-panel-spacer {
-  flex: 1;
-}
-.plan-capsule kbd {
-  font:
-    11px/1 ui-monospace,
-    "SF Mono",
-    Menlo,
-    monospace;
-  padding: 3px 5px;
-  border-radius: 8px;
-  background: var(--secondary);
-  border: 1px solid var(--border);
-  color: var(--plan-muted);
-}
+/* The last few pixels fade instead of cutting a row off; the padding keeps a short list whole. */
 .plan-panel-scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0 6px 6px;
+  padding: 6px 6px 12px;
   scrollbar-width: thin;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
 }
 
 .plan-bar {
+  --plan-bar-max: 100%;
   position: relative;
+  min-width: min(var(--plan-bar-min, 0px), var(--plan-bar-max));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -551,13 +526,30 @@ button.plan-stage-row:hover {
   border-radius: 999px;
   background: var(--destructive);
 }
-.plan-stage-name {
-  flex: none;
-  max-width: 55%;
+.plan-stage-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-block: 2px;
+}
+.plan-stage-name,
+.plan-stage-did {
+  display: -webkit-box;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.plan-stage-name {
   font-size: 13px;
+  line-height: 1.45;
+}
+.plan-stage-did {
+  color: var(--plan-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
 }
 .plan-stage[data-status="todo"] .plan-stage-name {
   color: var(--plan-muted);
@@ -565,22 +557,16 @@ button.plan-stage-row:hover {
 .plan-stage[data-current="true"] .plan-stage-name {
   font-weight: 600;
 }
-.plan-stage-summary {
-  min-width: 0;
-  margin-left: auto;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.plan-stage-note {
+  flex: none;
   color: var(--plan-muted);
   font-size: 12px;
+  white-space: nowrap;
 }
-.plan-stage-summary[data-tone="run"] {
-  color: var(--plan-accent-text);
-}
-.plan-stage-summary[data-tone="need"] {
+.plan-stage-note[data-tone="need"] {
   color: var(--plan-warn-text);
 }
-.plan-stage-summary[data-tone="problem"] {
+.plan-stage-note[data-tone="problem"] {
   color: var(--plan-err-text);
 }
 .plan-stage-chevron {
@@ -625,6 +611,11 @@ button.plan-stage-row:hover {
 }
 .plan-operations .task-command-activities {
   margin: 0 10px 0 34px;
+}
+.plan-tech-title {
+  margin: 4px 10px 0 35px;
+  color: var(--plan-muted);
+  font-size: 11px;
 }
 .plan-detail-body > :not(.plan-operations) {
   margin-inline: 4px;
@@ -791,6 +782,14 @@ html[data-theme-id="porcelain"] .plan-shadow {
   background: var(--success);
   color: #fff;
 }
+.plan-summary-check[data-tone="idle"] {
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 34%, transparent);
+  background: transparent;
+}
+.plan-summary-check[data-tone="problem"] {
+  border: 2px solid var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 12%, transparent);
+}
 .plan-summary-check svg {
   width: 12px;
   height: 12px;
@@ -849,18 +848,8 @@ html[data-theme-id="porcelain"] .plan-summary {
 }
 
 /* Grouped tool sub-items (shared structure across themes) */
-.plan-head-badge,
-.plan-stage-badge,
 .plan-bar-ico {
   display: none;
-}
-.plan-collapse-btn {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  padding: 0;
-  cursor: pointer;
 }
 .plan-step-sub {
   margin: 4px 10px 4px 25px;
@@ -959,6 +948,18 @@ html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-panel {
   width: 100%;
 }
 /*
+ * The open list floats over the conversation instead of pushing it up: opening, closing and new
+ * steps leave the text where the user is reading it. A wait that needs the user still makes room,
+ * so the card never covers what it is asking about.
+ */
+html:is([data-theme-id="apple"], [data-theme-id="stardust"])
+  .plan-capsule:not([data-mode="need"])
+  .plan-panel {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+}
+/*
  * The card's shadow belongs to the panel, not to the body inside the wipe's clip. A shadow inside
  * the clip is cut to the card's rectangle while it opens and only appears whole once the panel has
  * settled, which reads as a grey band that pops in. On the panel it follows the same height
@@ -1007,82 +1008,8 @@ html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-panel-body {
   overflow: hidden;
   pointer-events: auto;
 }
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-panel-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 14px 9px;
-  border-bottom: 0.5px solid var(--apple-hair, rgba(0, 0, 0, 0.055));
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--foreground);
-  flex-wrap: wrap;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-panel-head strong {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--foreground);
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-head-meta {
-  color: var(--muted-foreground);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-head-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 21px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-head-badge[data-tone="ok"] {
-  background: rgba(52, 199, 89, 0.13);
-  color: #1d8a3f;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-head-badge[data-tone="info"] {
-  background: rgba(0, 122, 255, 0.12);
-  color: #007aff;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]).dark .plan-head-badge[data-tone="ok"] {
-  background: rgba(48, 209, 88, 0.16);
-  color: #30d158;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]).dark
-  .plan-head-badge[data-tone="info"] {
-  background: rgba(10, 132, 255, 0.18);
-  color: #0a84ff;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-collapse-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 550;
-  background: var(--apple-fill, rgba(118, 118, 128, 0.095));
-  color: var(--foreground);
-  white-space: nowrap;
-  transition:
-    background var(--motion-exit),
-    transform var(--motion-swap) var(--motion-ease-standard);
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-collapse-btn:hover {
-  background: var(--apple-fill-hover, rgba(118, 118, 128, 0.155));
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-collapse-btn:active {
-  transform: scale(0.95);
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-esc-kbd {
-  display: none;
-}
 html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-panel-scroll {
-  padding: 6px;
+  padding: 6px 6px 12px;
 }
 html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-stages {
   display: flex;
@@ -1179,9 +1106,6 @@ html:is([data-theme-id="apple"], [data-theme-id="stardust"])
   background: var(--destructive);
 }
 html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-stage-name {
-  flex: 1;
-  min-width: 0;
-  max-width: none;
   font-size: 13.5px;
   font-weight: 520;
   color: var(--foreground);
@@ -1190,48 +1114,6 @@ html:is([data-theme-id="apple"], [data-theme-id="stardust"])
   .plan-stage[data-status="todo"]
   .plan-stage-name {
   color: var(--foreground);
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-stage-summary,
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-stage-chevron {
-  display: none;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-stage-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 21px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  flex: none;
-  background: var(--apple-fill, rgba(118, 118, 128, 0.095));
-  color: var(--muted-foreground);
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-stage-badge[data-tone="run"] {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-stage-badge[data-tone="need"] {
-  background: rgba(255, 149, 0, 0.14);
-  color: #c25400;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"])
-  .plan-stage-badge[data-tone="problem"] {
-  background: rgba(255, 59, 48, 0.12);
-  color: #d70015;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]).dark
-  .plan-stage-badge[data-tone="need"] {
-  background: rgba(255, 159, 10, 0.18);
-  color: #ff9f0a;
-}
-html:is([data-theme-id="apple"], [data-theme-id="stardust"]).dark
-  .plan-stage-badge[data-tone="problem"] {
-  background: rgba(255, 69, 58, 0.16);
-  color: #ff453a;
 }
 html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-detail-body {
   padding: 0;
@@ -1256,7 +1138,8 @@ html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-bar {
   align-items: center;
   gap: 9px;
   width: auto;
-  max-width: 100%;
+  max-width: var(--plan-bar-max);
+  justify-content: center;
   height: 36px;
   padding: 0 13px;
   border-radius: 999px;
@@ -1332,5 +1215,16 @@ html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-count {
   }
   html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-bar:hover {
     transform: none;
+  }
+}
+/* Narrow panes: the words need the room the dots take, and the scroll button keeps its own. */
+@container (max-width: 460px) {
+  html:is([data-theme-id="apple"], [data-theme-id="stardust"]) .plan-segments {
+    display: none;
+  }
+}
+@container (max-width: 599px) {
+  .plan-anchor-slot:has(.scroll-end-button[data-show="true"]) .plan-capsule .plan-bar {
+    --plan-bar-max: calc(100% - 80px);
   }
 }

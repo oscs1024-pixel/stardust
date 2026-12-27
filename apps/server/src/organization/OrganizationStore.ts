@@ -1,3 +1,4 @@
+import { ArticleRecord } from "./ArticleRecord.ts";
 import * as NodeSqlite from "node:sqlite";
 import {
   OrgBot,
@@ -38,6 +39,7 @@ const ClosureCheck = Schema.Struct({
 export type ClosureCheck = typeof ClosureCheck.Type;
 
 const State = Schema.Struct({
+  articles: Schema.optionalKey(Schema.Array(ArticleRecord)),
   closures: Schema.Array(ClosureCheck).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   bots: Schema.Array(OrgBot),
   duties: Schema.Array(OrgDuty),

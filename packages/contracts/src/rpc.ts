@@ -495,6 +495,8 @@ import {
 import {
   ORG_WS_METHODS,
   OrgAck,
+  OrgResultCard,
+  OrgResultCardInput,
   OrgAnswerDecisionInput,
   OrgCancelWorkItemInput,
   OrgConvertWorkItemInput,
@@ -2549,6 +2551,12 @@ const WsOrgDispatchRpc = Rpc.make(ORG_WS_METHODS.dispatch, {
   error: OrgRpcError,
 });
 
+const WsOrgResultCardRpc = Rpc.make(ORG_WS_METHODS.resultCard, {
+  payload: OrgResultCardInput,
+  success: OrgResultCard,
+  error: OrgRpcError,
+});
+
 const WsOrgAnswerDecisionRpc = Rpc.make(ORG_WS_METHODS.answerDecision, {
   payload: OrgAnswerDecisionInput,
   success: OrgAck,
@@ -2793,6 +2801,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrgSubscribeRpc,
   WsOrgPreviewAssignmentRpc,
   WsOrgDispatchRpc,
+  WsOrgResultCardRpc,
   WsOrgAnswerDecisionRpc,
   WsOrgDeleteBotRpc,
   WsOrgUpsertBotRpc,

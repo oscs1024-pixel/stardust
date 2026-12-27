@@ -292,3 +292,33 @@ it("recognizes Antigravity dynamic tools and synthesizes live activity steps whe
   expect(snapshot?.progress.state).toBe("running");
   expect(Object.keys(snapshot?.details.activities ?? {})).toHaveLength(2);
 });
+
+it("still knows what a finished step did when its snapshots carry no time anchor", () => {
+  const { projection, progress } = fixture();
+  // As Claude reports it: every update is its own list, and no step carries a time anchor.
+  const bare = projection.turnItems.map((item) =>
+    item.type === "todo_list"
+      ? {
+          ...item,
+          planId: item.status === "running" ? item.planId : PlanId.make(`${item.id}-list`),
+          steps: item.steps.map(({ id, text, status }) => ({ id, text, status })),
+        }
+      : item,
+  );
+  const unanchored = taskTrailDetails(progress, { ...projection, turnItems: bare });
+  const anchored = taskTrailDetails(progress, projection);
+  const done = progress.steps.find((step) => step.status === "completed")!;
+  expect(unanchored.activities[done.id]?.map((activity) => activity.id)).toEqual(
+    anchored.activities[done.id]?.map((activity) => activity.id),
+  );
+  expect(unanchored.activities[done.id]?.length).toBeGreaterThan(0);
+});
+
+it("reads the Claude search tools as searches", () => {
+  const item = fixture().projection.turnItems[1]!;
+  if (item.type !== "dynamic_tool") throw new Error("Expected dynamic-tool fixture");
+  for (const toolName of ["Grep", "Glob"])
+    expect(trailActivity({ ...item, toolName, input: { pattern: "signup" } })[0]?.kind).toBe(
+      "search",
+    );
+});

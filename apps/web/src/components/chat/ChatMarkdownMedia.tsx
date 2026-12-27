@@ -7,6 +7,8 @@ import {
   memo,
   use,
   useState,
+  useEffect,
+  useEffectEvent,
   type ComponentProps,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -100,6 +102,7 @@ const CHAT_MARKDOWN_WORKSPACE_IMAGE_CLASS_NAME = cn(
 );
 export const MarkdownLinkContext = createContext(false);
 /** The thread's workspace mutation id, so a host image the agent rewrites gets a fresh URL. */
+export const ImageMessageContext = createContext<string | undefined>(undefined);
 export const WorkspaceMutationIdContext = createContext<string | null | undefined>(undefined);
 
 function expandableMarkdownImageProps(
@@ -186,6 +189,8 @@ const CHAT_MARKDOWN_IMAGE_FRAME_CLASS_NAME = cn(
  * and a different file starts from the slot again.
  */
 export function ChatMarkdownImage(props: {
+  readonly refresh?: (() => Promise<string | null>) | undefined;
+  readonly missing?: boolean;
   readonly src: string | null;
   readonly sourceFailed?: boolean | undefined;
   readonly unavailableDetail?: string | undefined;
@@ -232,6 +237,41 @@ export function ChatMarkdownImage(props: {
     },
   });
 
+  const [attempt, setAttempt] = useState(0);
+  const refresh = useEffectEvent(async () => props.refresh?.());
+  const retryable = !!props.refresh;
+  useEffect(() => {
+    if (!failed || !retryable || attempt >= 3) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void refresh()
+        .catch(() => null)
+        .finally(() => {
+          if (active) setAttempt((n) => n + 1);
+        });
+    }, [300, 900, 2200][attempt]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [failed, retryable, attempt]);
+  useEffect(() => {
+    if (loadedSrc && !failed) setAttempt(0);
+  }, [loadedSrc, failed]);
+  if (failed && retryable)
+    return (
+      <span
+        className="inline-block text-xs text-muted-foreground"
+        role="status"
+        data-markdown-copy={props.copyMarkdown}
+      >
+        {attempt < 3
+          ? gt("Loading image")
+          : props.missing
+            ? gt("Original file deleted")
+            : gt("Image unavailable")}
+      </span>
+    );
   if (settled) {
     return (
       <MediaActions source={props.actionsSource}>
@@ -429,13 +469,18 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
   const gt = useGT();
-  const resource = props.resource;
+  const message = use(ImageMessageContext);
+  const resource =
+    message && props.resource._tag === "media-file" && props.kind !== "video"
+      ? { ...props.resource, historyId: "message:" + message }
+      : props.resource;
   const threadWorkspaceMutationId = use(WorkspaceMutationIdContext);
   const workspaceMutationId = props.workspaceMutationId ?? threadWorkspaceMutationId;
   const assetUrl = useAssetUrlState(
     props.environmentId,
     props.pending ? null : resource,
-    workspaceMutationId !== undefined &&
+    !(resource._tag === "media-file" && resource.historyId) &&
+      workspaceMutationId !== undefined &&
       props.kind !== "video" &&
       (resource._tag === "media-file" || resource._tag === "workspace-file")
       ? workspaceMutationId
@@ -500,7 +545,9 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
 
   return (
     <ChatMarkdownImage
-      key={JSON.stringify([props.environmentId, props.resource, props.srcFragment])}
+      key={JSON.stringify([props.environmentId, resource, props.srcFragment])}
+      refresh={!missingFileAccess && resource._tag === "media-file" ? refreshAssetUrl : undefined}
+      missing={assetUrl._tag === "Failure" && assetUrl.reason === "not-found"}
       src={src}
       sourceFailed={unavailable}
       unavailableDetail={unavailableDetail}

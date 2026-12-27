@@ -548,17 +548,18 @@ html:root:is([data-theme-id="apple"], [data-theme-id="stardust"]) {
   [data-liquid-quota-popup] > [data-slot="popover-viewport"] {
     padding: 16px;
   }
-  [data-liquid-quota-popup][data-starting-style] {
-    scale: none;
-    opacity: 0;
-    transform: translateY(-5px) scale(0.96);
+  @starting-style {
+    [data-liquid-quota-popup] {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.96);
+    }
   }
   [data-liquid-quota-popup][data-ending-style] {
     scale: none;
     opacity: 0;
     transform: translateY(-5px) scale(0.96);
     transition:
-      transform var(--motion-exit) var(--apple-ease-exit),
+      transform var(--motion-exit) var(--motion-ease-standard),
       opacity var(--motion-swap) var(--motion-ease-standard);
   }
 }

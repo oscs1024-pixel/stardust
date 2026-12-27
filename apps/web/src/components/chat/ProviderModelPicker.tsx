@@ -1,3 +1,4 @@
+import { IdleEffortArtwork } from "./GalaxyEffortSlider";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useUiText } from "~/i18n/useUiText";
 
@@ -13,6 +14,7 @@ import {
   createContext,
   memo,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
@@ -162,6 +164,14 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
+  const attachPopup = useCallback((popup: HTMLDivElement | null) => {
+    popupRef.current = popup;
+    const unlock = lockBackgroundScroll(popup);
+    return () => {
+      popupRef.current = null;
+      unlock?.();
+    };
+  }, []);
   // Touch opens on the popup itself so the on-screen keyboard stays down until the search is tapped.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const size = props.size ?? "sm";
@@ -385,6 +395,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         if (open && docked && target) openTarget(target);
       }}
     >
+      {docked && <IdleEffortArtwork open={isMenuOpen} />}
       <PopoverTrigger
         render={
           <ComposerControl
@@ -542,14 +553,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       </PopoverTrigger>
       <PopoverPopup
         {...(props.isComposerOwned ? composerFloatingLayerProps : {})}
-        ref={(popup) => {
-          popupRef.current = popup;
-          const unlock = lockBackgroundScroll(popup);
-          return () => {
-            popupRef.current = null;
-            unlock?.();
-          };
-        }}
+        ref={attachPopup}
         initialFocus={isCoarsePointer ? popupRef : searchInputRef}
         align={props.popupAlign ?? "start"}
         data-v9-model-picker-popup

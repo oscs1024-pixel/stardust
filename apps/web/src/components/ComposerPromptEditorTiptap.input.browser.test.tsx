@@ -659,7 +659,7 @@ it("drops text on a list marker inside the list", async () => {
       }),
     );
   });
-  expect(serializeEditorDoc(editor.state.doc).value).toMatch(/^- one\n.*added[\s\S]*- two$/);
+  expect(serializeEditorDoc(editor.state.doc).value).toBe("- one\n- added\n- two");
 });
 
 it("drops text on a rule's edge without replacing the rule", async () => {

@@ -425,7 +425,7 @@ html:root:is([data-theme-id="apple"], [data-theme-id="stardust"]) {
     translate: calc(100% + 20px) 0;
     opacity: 1;
   }
-  body:has([data-usage-sheet]) [data-slot="sheet-backdrop"] {
+  [data-slot="sheet-backdrop"]:has(+ [data-slot="sheet-viewport"] > [data-usage-sheet]) {
     background: rgba(0, 0, 0, 0.16);
     backdrop-filter: none;
   }
@@ -3258,10 +3258,7 @@ html:root:is([data-theme-id="apple"], [data-theme-id="stardust"])
 }
 
 /* Match the visible background composer's action to the usage portal while it is open. */
-html:root:is([data-theme-id="apple"], [data-theme-id="stardust"]):has(
-    [data-usage-page],
-    [data-usage-portal]
-  ) {
+html:root:is([data-theme-id="apple"], [data-theme-id="stardust"])[data-usage-visible] {
   --message-action: #ff5a1f;
   --message-action-hover: #e84d14;
 }

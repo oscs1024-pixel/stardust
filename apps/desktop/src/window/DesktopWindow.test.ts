@@ -139,6 +139,7 @@ function makeFakeBrowserWindow() {
     }),
     restore: vi.fn(),
     setBackgroundColor: vi.fn(),
+    setVibrancy: vi.fn(),
     setAutoHideCursor: vi.fn(),
     setFullScreen: vi.fn(),
     setOpacity: vi.fn((value: number) => {
@@ -1006,6 +1007,32 @@ describe("DesktopWindow", () => {
           }),
         ),
       );
+    }),
+  );
+
+  it.effect("initializes the hidden Mac surface for glass and restores solid before load", () =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      const createdWindowOptions: Electron.BrowserWindowConstructorOptions[] = [];
+      const layer = layerTest({
+        window: fake.window,
+        createdWindowOptions,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+        platform: "darwin",
+      });
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        yield* windows.createMain;
+      }).pipe(Effect.provide(layer));
+      assert.equal(createdWindowOptions[0]?.show, false);
+      assert.equal(createdWindowOptions[0]?.vibrancy, "under-window");
+      assert.equal(createdWindowOptions[0]?.backgroundColor, "#00000000");
+      const color = vi.mocked(fake.window.setBackgroundColor);
+      const material = vi.mocked(fake.window.setVibrancy);
+      assert.deepEqual(color.mock.calls, [["#ffffff"]]);
+      assert.deepEqual(material.mock.calls, [[null]]);
+      assert.isBelow(color.mock.invocationCallOrder[0]!, material.mock.invocationCallOrder[0]!);
     }),
   );
 

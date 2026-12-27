@@ -1,3 +1,4 @@
+import { drawerPresent } from "~/lib/documentSurface";
 import { uiText } from "../i18n";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -1624,6 +1625,10 @@ export default function ThreadTerminalDrawer({
     Schema.Boolean,
   );
   const drawerRef = useRef<HTMLElement | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- join the terminal to the reading sheet while the drawer is mounted
+  useLayoutEffect(() => {
+    if (!isPanel) return drawerPresent(drawerRef.current?.closest("[data-chat-column]"));
+  }, [isPanel]);
   const [drawerLayout, setDrawerLayout] = useState(() => readDrawerLayout(null));
   const maxDrawerHeight = resolveTerminalDrawerMaxHeight({ ...drawerLayout, composerHeight });
   const drawerHeight = clampDrawerHeight(height, maxDrawerHeight);

@@ -2199,6 +2199,19 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     },
   );
   const normalizeRepositoryPathsCacheKey = (cwd: string) => path.normalize(path.resolve(cwd));
+  // Polling removed workspaces should neither spawn Git nor repeatedly hit a detached volume.
+  // Only misses persist. Explicit ref refresh also rechecks a restored directory immediately.
+  const missingDirectories = yield* Cache.makeWith(
+    (cwd: string) => fileSystem.exists(cwd).pipe(Effect.orElseSucceed(() => true)),
+    {
+      capacity: 512,
+      timeToLive: Exit.match({
+        onSuccess: (exists) => exists ? Duration.zero : Duration.seconds(30),
+        onFailure: () => Duration.zero,
+      }),
+    },
+  );
+  const directoryAvailable = (cwd: string) => Cache.get(missingDirectories, cwd);
   const resolveRepositoryPaths = (cwd: string, refresh = false) => {
     const cacheKey = normalizeRepositoryPathsCacheKey(cwd);
     return Cache.get(refresh ? repositoryPathsRefreshCache : repositoryPathsCache, cacheKey);
@@ -3016,6 +3029,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     refreshUpstream: boolean,
     includeAheadOfDefault = true,
   ) {
+    if (!(yield* directoryAvailable(cwd))) return NON_REPOSITORY_REMOTE_STATUS_DETAILS;
     const branchResult = yield* executeGitWithStableDiagnostics(
       "GitVcsDriver.statusDetailsRemote.branch",
       cwd,
@@ -3138,6 +3152,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   const encodeStatusInputs = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
   const readStatusInputs = Effect.fn("GitVcsDriver.readStatusInputs")(
     function* (cwd: string, branch: string | null) {
+      if (!(yield* directoryAvailable(cwd))) return null;
       const operation = "GitVcsDriver.readStatusInputs";
       const env = yield* HostProcess.Environment;
       if (env.GIT_REPLACE_REF_BASE || env.GIT_SHALLOW_FILE || env.GIT_GRAFT_FILE) return null;
@@ -3425,6 +3440,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     "GitVcsDriver.readStatusPoll",
   )(
     function* (cwd, branch, refreshUpstream) {
+      if (refreshUpstream && !(yield* directoryAvailable(cwd))) return null;
       if (refreshUpstream) {
         yield* refreshStatusUpstreamIfStale(
           cwd,
@@ -3466,6 +3482,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     cwd: string,
     options?: GitVcsDriver.GitLocalStatusOptions,
   ) {
+    if (!(yield* directoryAvailable(cwd))) return NON_REPOSITORY_STATUS_DETAILS;
     const includeDivergence = options?.includeDivergence !== false;
     // Hidden untracked files could not be committed; `all` stays as configured.
     const untrackedFilesHidden = untrackedFilesHiddenByConfig(
@@ -3820,6 +3837,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   const statusDetails: GitVcsDriver.GitVcsDriver["Service"]["statusDetails"] = Effect.fn(
     "statusDetails",
   )(function* (cwd) {
+    if (!(yield* directoryAvailable(cwd))) return NON_REPOSITORY_STATUS_DETAILS;
     yield* refreshStatusUpstream(cwd);
     return yield* readStatusDetailsLocal(cwd);
   });
@@ -6354,6 +6372,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
 
   const listRefs: GitVcsDriver.GitVcsDriver["Service"]["listRefs"] = Effect.fn("listRefs")(
     function* (input) {
+      if (input.refresh) yield* Cache.invalidate(missingDirectories, input.cwd);
+      if (!(yield* directoryAvailable(input.cwd))) {
+        return { refs: [], isRepo: false, hasPrimaryRemote: false, nextCursor: null, totalCount: 0 };
+      }
       const repositoryPaths = yield* resolveRepositoryPaths(input.cwd, input.refresh === true).pipe(
         Effect.catchTags({
           GitCommandError: (error) =>

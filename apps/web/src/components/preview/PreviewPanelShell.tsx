@@ -1,3 +1,4 @@
+import { panelChanging } from "~/lib/documentSurface";
 import { useGT } from "gt-react";
 import {
   createContext,
@@ -152,6 +153,11 @@ function PreviewPanelShellFrame(
     if (collapsed) focusOrigin.current = null;
     host.toggleAttribute("inert", collapsed);
   }, [collapsible, open, hostRef]);
+  const changing = collapsible && animatePanel && open !== docked && !maximized;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- conceal inline details only during docking
+  useLayoutEffect(() => {
+    if (changing) return panelChanging(hostRef.current?.parentElement);
+  }, [changing, hostRef]);
   return (
     <div
       ref={attachHost}
@@ -184,7 +190,7 @@ function PreviewPanelShellFrame(
           : undefined
       }
       data-dock-changing={
-        collapsible && animatePanel && open !== docked && !maximized ? "" : undefined
+        changing ? "" : undefined
       }
       onTransitionEnd={(event) => {
         if (event.target === event.currentTarget && event.propertyName === "--desk-reveal")

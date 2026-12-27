@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { stardustDisplayText } from "@t3tools/shared/stardustDisplayText";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
@@ -22,10 +23,17 @@ import { readLocalApi } from "../../localApi";
 import {
   hostRightPanel,
   rightPanelHostRef,
+  selectThreadRightPanelState,
   type ThreadSurface,
   useRightPanelStore,
 } from "../../rightPanelStore";
-import { useQuietThreadProjection, useQuietThreadShell } from "../../state/entities";
+import {
+  useQuietThreadProjection,
+  useQuietThreadShell,
+  useThreadError,
+  useThreadStatus,
+} from "../../state/entities";
+import { environmentUnreachableAtom } from "../../state/presentation";
 import { useEnvironmentScope } from "../../state/session";
 import { useEnvironmentShellStatus } from "../../state/shell";
 import { threadEnvironment, useEnvironmentThread } from "../../state/threads";
@@ -59,13 +67,64 @@ interface SideThreadPaneProps {
 
 export default function SideThreadPane(props: SideThreadPaneProps) {
   const opening = useContext(InlinePanelOpeningContext);
+  const { parentRef, surface } = props;
+  const target = scopeThreadRef(parentRef.environmentId, surface.threadId);
+  const detail = useQuietThreadProjection(target);
+  const shell = useQuietThreadShell(target);
+  const [shown, setShown] = useState(surface);
+  const switching = shown.id !== surface.id;
+  const stillOpen = useRightPanelStore(
+    (state) =>
+      switching &&
+      selectThreadRightPanelState(state.byThreadKey, parentRef).surfaces.some(
+        (tab) => tab.id === shown.id,
+      ),
+  );
+  // Reuse the embedded timeline, just like the main chat. Only keep a still-open
+  // sibling painted during a cold read. It must not accept edits for the new tab.
+  const incoming = stillOpen ? target : null;
+  const previous = useQuietThreadShell(
+    stillOpen ? scopeThreadRef(parentRef.environmentId, shown.threadId) : null,
+  );
+  const error = useThreadError(incoming);
+  const status = useThreadStatus(incoming);
+  const offline = useAtomValue(environmentUnreachableAtom(incoming?.environmentId ?? null));
+  // An unlisted thread needs SideThreadBody to open its family. For a listed
+  // sibling, wait for the actual read instead of expiring into an empty list.
+  const pending = Boolean(
+    stillOpen &&
+    previous &&
+    previous.deletedAt == null &&
+    shell &&
+    shell.deletedAt == null &&
+    !detail &&
+    !offline &&
+    !error &&
+    status !== "live" &&
+    status !== "deleted",
+  );
+  const displayed = pending ? shown : surface;
+  if (switching && !pending) setShown(surface);
+  const displayedShell = pending ? previous : shell;
+  // The tab strip already paints the thread title. Lay out the task under it
+  // while the panel docks, so a blank surface is not mounted for the first
+  // frame after docking. A separate side chat still waits for its own editor.
+  const sideChat = sideThreadKindOf(displayedShell) === "side-chat";
   return (
     <div
-      data-side-chat-pane={props.surface.threadId}
+      data-side-chat-pane={displayed.threadId}
       data-testid="side-thread-pane"
+      inert={pending || opening}
+      aria-busy={opening || pending || undefined}
       className="flex h-full min-h-0 flex-col"
     >
-      {opening ? null : <SideThreadBody {...props} />}
+      {opening && sideChat ? null : (
+        <SideThreadBody
+          {...props}
+          key={sideChat ? displayed.id : "subagent"}
+          surface={displayed}
+        />
+      )}
     </div>
   );
 }

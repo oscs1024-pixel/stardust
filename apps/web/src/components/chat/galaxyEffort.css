@@ -129,7 +129,7 @@
 }
 .gx-stars[data-layer="near"] {
   width: 600px;
-  background:
+  --gx-star-field:
     radial-gradient(circle at 97px 6px, rgba(255, 255, 255, 0.84) 0 0.8px, transparent 2.2px),
     radial-gradient(circle at 28px 13px, rgba(255, 255, 255, 0.96) 0 1px, transparent 1.6px),
     radial-gradient(circle at 26px 11px, rgba(255, 255, 255, 0.66) 0 1.5px, transparent 1.6px),
@@ -156,13 +156,14 @@
     radial-gradient(circle at 85px 6px, rgba(255, 255, 255, 0.79) 0 1.2px, transparent 1.6px),
     radial-gradient(circle at 207px 12px, rgba(255, 255, 255, 0.83) 0 0.8px, transparent 1.9px),
     radial-gradient(circle at 270px 17px, rgba(255, 255, 255, 0.94) 0 1.5px, transparent 1.9px);
+  background-image: var(--gx-star-field);
   background-size: 300px 24px;
   animation: gx-drift-near 7s linear infinite;
 }
 .gx-stars[data-layer="far"] {
   width: 400px;
   opacity: 0.6;
-  background:
+  --gx-star-field:
     radial-gradient(circle at 80px 5px, rgba(255, 255, 255, 0.84) 0 0.8px, transparent 1.6px),
     radial-gradient(circle at 13px 7px, rgba(255, 255, 255, 0.62) 0 1.2px, transparent 2.2px),
     radial-gradient(circle at 11px 3px, rgba(255, 255, 255, 0.62) 0 0.8px, transparent 1.9px),
@@ -177,6 +178,7 @@
     radial-gradient(circle at 45px 18px, rgba(255, 255, 255, 0.99) 0 1px, transparent 1.6px),
     radial-gradient(circle at 164px 16px, rgba(255, 255, 255, 0.65) 0 1.5px, transparent 1.9px),
     radial-gradient(circle at 146px 21px, rgba(255, 255, 255, 0.91) 0 1.5px, transparent 1.9px);
+  background-image: var(--gx-star-field);
   background-size: 200px 24px;
   animation: gx-drift-far 11s linear infinite;
 }
@@ -271,5 +273,24 @@
   }
   .gx-sheen {
     opacity: 0;
+  }
+}
+
+/* Paint the capsule, level and face immediately. During entry only, omit
+   the radial gradient stack and shadow passes. Keep the drift clocks running
+   and leave the idle primer and reduced motion artwork untouched. */
+@media (prefers-reduced-motion: no-preference) {
+  .gx-stage[data-effort-slider] .gx-fill,
+  .gx-stage[data-effort-slider] .gx-mascot {
+    animation: gx-entry 130ms step-end;
+  }
+  .gx-stage[data-effort-slider] .gx-stars {
+    background-image: var(--gx-entry-stars, var(--gx-star-field));
+  }
+}
+@keyframes gx-entry {
+  from {
+    --gx-entry-stars: none;
+    filter: none;
   }
 }

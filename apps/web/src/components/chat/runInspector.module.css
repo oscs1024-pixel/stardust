@@ -105,20 +105,9 @@
   background: var(--subtask-selected);
 }
 
-.row[data-subtask-selected]::after {
-  position: absolute;
-  inset: 8px auto 8px 3px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--subtask-muted);
-  opacity: 0.7;
-  pointer-events: none;
-  content: "";
-}
-
 .row:has(.title:active) {
   background: var(--subtask-press);
-  transition-duration: var(--motion-press);
+  transition-duration: 0ms;
 }
 
 .row:has(.title:focus-visible) {

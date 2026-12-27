@@ -75,25 +75,27 @@ html:root [data-slot="popover-popup"][data-v9-model-picker-popup] {
   transform-origin: bottom right;
   opacity: 1;
   transform: scale(1) translateY(0);
+  scale: none;
+  will-change: transform, opacity;
   transition:
-    transform var(--motion-expand) var(--v9-spring),
+    transform var(--motion-expand) var(--motion-ease-standard),
     opacity var(--motion-exit) var(--motion-ease-standard);
+  /* Start at attachment, without waiting for the portal's next React frame. */
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
 }
 
 html:root [data-slot="popover-popup"][data-v9-model-picker-popup][data-align="start"] {
   transform-origin: bottom left;
 }
 
-html:root [data-slot="popover-popup"][data-v9-model-picker-popup][data-starting-style] {
-  opacity: 0;
-  transform: scale(0.94) translateY(6px);
-}
-
 html:root [data-slot="popover-popup"][data-v9-model-picker-popup][data-ending-style] {
   opacity: 0;
   transform: scale(0.94) translateY(6px);
   transition:
-    transform var(--motion-swap) var(--v9-ease-exit),
+    transform var(--motion-swap) var(--motion-ease-standard),
     opacity var(--motion-hover) var(--motion-ease-standard);
 }
 

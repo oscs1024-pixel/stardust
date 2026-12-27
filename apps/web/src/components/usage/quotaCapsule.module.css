@@ -1,0 +1,196 @@
+/* The quota capsule's content: a 22px ring around the brand, then what the account has left. */
+.chip {
+  --quota-gauge: light-dark(#5f6372, #b4b7c3);
+  --quota-rail: light-dark(rgb(40 46 70 / 0.17), rgb(255 255 255 / 0.18));
+  --quota-warn: var(--quota-amber, light-dark(#8a4600, #ffb340));
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.chip em {
+  margin-left: 0.5px;
+  font-size: 0.75em;
+  font-style: normal;
+}
+.chip [data-low] {
+  color: var(--quota-warn);
+}
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--quota-gauge) var(--quota-progress), var(--quota-rail) 0);
+  -webkit-mask: radial-gradient(
+    closest-side,
+    transparent calc(100% - 2.4px),
+    #000 calc(100% - 2px)
+  );
+  mask: radial-gradient(closest-side, transparent calc(100% - 2.4px), #000 calc(100% - 2px));
+}
+.ring[data-low]::before {
+  background: conic-gradient(
+    var(--quota-warn) var(--quota-progress),
+    color-mix(in srgb, var(--quota-warn) 26%, transparent) 0
+  );
+}
+.ring[data-unknown]::before {
+  background: repeating-conic-gradient(var(--quota-gauge) 0 5%, transparent 0 10%);
+}
+.ring[data-empty]::before {
+  background: repeating-conic-gradient(var(--quota-warn) 0 9%, transparent 0 16.666%);
+}
+.ring[data-dim] {
+  opacity: 0.7;
+}
+.logo {
+  width: 12px !important;
+  height: 12px !important;
+}
+.ring[data-unknown] > .logo,
+.ring[data-empty] > .logo {
+  opacity: 0.5;
+}
+.badge {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: light-dark(#fff, #3a3d49);
+  box-shadow: 0 0 0 0.5px rgb(30 36 60 / 0.28);
+  color: var(--foreground);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+}
+.fast {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px !important;
+  height: 10px !important;
+  fill: currentColor;
+  color: light-dark(#a45a00, #ffc466);
+}
+.number {
+  width: 31px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 650;
+}
+.number:has(> b) {
+  width: auto;
+}
+.number > b {
+  margin-right: 1px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 600;
+}
+.number[data-full] {
+  font-size: 11px;
+  letter-spacing: -0.2px;
+}
+.time {
+  font-size: 11px;
+  letter-spacing: -0.45px;
+}
+
+/* Two accounts: 5H over the week. */
+.chip[data-layout="duo"] {
+  gap: 7px;
+}
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 46px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.pair > span {
+  display: flex;
+  align-items: baseline;
+}
+.pair > span + span {
+  font-size: 11px;
+  font-weight: 600;
+}
+.pair b,
+.bars b {
+  display: inline-block;
+  width: 17px;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+/* One account: two bars fill the capsule. */
+.chip[data-layout="solo"] {
+  gap: 10px;
+  padding-inline: 3px 7px;
+}
+.bars {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bars > span {
+  display: flex;
+  align-items: center;
+  height: 13px;
+}
+.bars i {
+  flex: 1;
+  height: 4px;
+  margin: 0 6px 0 1px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--quota-rail);
+}
+.bars u {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--quota-gauge);
+}
+.bars [data-low] i {
+  background: color-mix(in srgb, var(--quota-warn) 26%, transparent);
+}
+.bars [data-low] u {
+  background: var(--quota-warn);
+}
+.bars s {
+  width: 32px;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: right;
+  text-decoration: none;
+}
+.message {
+  padding-right: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}

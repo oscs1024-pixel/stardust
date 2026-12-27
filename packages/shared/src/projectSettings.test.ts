@@ -459,3 +459,11 @@ it("keeps project speech vocabulary on its originating project and clears it to 
   });
   expect(resolveProjectSettings(restored, projectId).settings.speechProjectCustomWords).toEqual([]);
 });
+
+it.each(Object.getOwnPropertyNames(Object.prototype))("ignores inherited setting %s", (name) => {
+  const key = ProjectId.make(name);
+  expect(resolveProjectSettings(DEFAULT_SERVER_SETTINGS, key)).toEqual(
+    resolveProjectSettings(DEFAULT_SERVER_SETTINGS, otherProjectId),
+  );
+  expect(clearProjectSettingsOverrides(DEFAULT_SERVER_SETTINGS, key, [])).toBeNull();
+});

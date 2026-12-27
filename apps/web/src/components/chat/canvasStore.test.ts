@@ -85,6 +85,21 @@ describe("chat canvas model", () => {
     expect(model.detailsCardMode).toBe("popover");
   });
 
+  it("keeps a docked lane stationary until the next conversation reports its height", () => {
+    const resolve = (ref: typeof threadRef | null, open = true) =>
+      resolveChatCanvasModel({
+        measurements: measurements(1180),
+        detailsCardMeasurement: ref ? { threadRef: ref, width: 320, fullContentHeight: 500 } : null,
+        detailsCardSize: { width: 320, gap: 0 },
+        threadRef,
+        preview: null,
+        detailsCardInlineOpen: open,
+      }).layout.chat;
+    expect(resolve(otherThreadRef)).toEqual(resolve(threadRef));
+    expect(resolve(null)).toEqual(resolve(threadRef));
+    expect(resolve(null, false)).not.toEqual(resolve(threadRef));
+  });
+
   it("ignores a details card measured for another thread", () => {
     const model = resolveChatCanvasModel({
       measurements: measurements(1100, 300),

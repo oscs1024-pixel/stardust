@@ -54,6 +54,8 @@ import * as PeerLinks from "../../../peer/PeerLinks.ts";
 import * as RemoteDelegation from "../../../peer/RemoteDelegation.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
+import { ChiefArticleAccess } from "../../../organization/ChiefArticle.ts";
+import { ArticleLocator, ArticleChoice } from "../../../organization/ArticleSource.ts";
 import * as OrganizationStore from "../../../organization/OrganizationStore.ts";
 import * as OrganizationPrompts from "../../../organization/OrganizationPrompts.ts";
 import * as ThreadMetadataMcpService from "../../ThreadMetadataMcpService.ts";
@@ -134,6 +136,23 @@ const OrgReportRoundTool = Tool.make("org_report_round", {
   .annotate(Tool.Destructive, true)
   .annotate(Tool.Idempotent, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenOutsideOrgBotThreads);
+
+const ChiefArticleTool = Tool.make("chief_article", {
+  description:
+    "总管家为当前项目交办公众号封面和排版。只传原稿位置。messageId 为当前会话用户消息编号，本条填 current。kind=message 读取消息原文，file 的 location 为用户原话中的项目内 .md/.txt 路径，attachment 可用 location 指定附件名或编号。只有文章名时用 kind=title，location 原样填写文章名；返回 choose 时把候选路径交给用户选择，绝不猜。不要转述正文。返回任务编号，结果需用户采用。",
+  parameters: ArticleLocator,
+  success: Schema.Union([
+    Schema.Struct({ itemId: Schema.String, version: Schema.Int }),
+    ArticleChoice,
+  ]),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies: [...dependencies, ChiefArticleAccess],
+})
+  .annotate(Tool.Title, "交办公众号封面和排版")
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.Idempotent, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const CloseChiefIssue = Tool.make("chief_close_issue", {
   description:
@@ -417,6 +436,7 @@ export const OrchestratorToolkit = Toolkit.make(
   DelegateTaskTool,
   OrgReportRoundTool,
   TaskStatusTool,
+  ChiefArticleTool,
   CloseChiefIssue,
   TaskCancelTool,
   WorkflowStopTool,

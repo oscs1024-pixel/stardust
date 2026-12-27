@@ -1,3 +1,4 @@
+import { usageSurface } from "~/lib/documentSurface";
 import { useGT, useLocale } from "gt-react";
 import { uiText as copy } from "~/i18n";
 import { UsageSkeleton } from "./UsageLoadingLayout";
@@ -607,6 +608,7 @@ export function UsagePage() {
   return (
     <AppRouteModal label={uiText("Usage")} actionsRef={modalActionsRef}>
       <div
+        ref={usageSurface}
         data-usage-page
         className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
       >
