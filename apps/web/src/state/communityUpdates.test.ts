@@ -95,6 +95,18 @@ describe("community release boundaries", () => {
   });
 });
 describe("community checks", () => {
+  it("respects the managed Mac updater without a public network fallback", async () => {
+    const fetch = vi.fn();
+    const checkForUpdate = vi.fn().mockResolvedValue({ state: { enabled: false, message: "Managed" } });
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    vi.stubGlobal("window", { desktopBridge: { checkForUpdate } });
+    vi.stubGlobal("fetch", fetch);
+    const { useCommunityUpdates: store } = await import("./communityUpdates");
+    await store.getState().check(true);
+    expect(checkForUpdate).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(store.getState().status).toBe("error");
+  });
   it("defaults to standard mode, performs credential-free checks, and finds a newer release", async () => {
     const fetch = vi
       .fn()

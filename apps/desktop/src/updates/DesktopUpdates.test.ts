@@ -1461,6 +1461,21 @@ describe("DesktopUpdates under a managed policy", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
+  it.effect("does not fall back to public discovery when a branded build cannot use a mirror", () => {
+    const harness = makeHarness({
+      stardustFeed: { runningVersion: "1.3.0", customBuild: "v1.3.0-ci-stardust" },
+      policy: managed({ feedUrl: "https://updates.example.com/releases" }),
+    });
+    return Effect.scoped(Effect.gen(function* () {
+      const updates = yield* DesktopUpdates.DesktopUpdates;
+      yield* updates.configure;
+      assert.isFalse((yield* updates.check("menu")).checked);
+      assert.include((yield* updates.getState).message ?? "", "managed mirror");
+      assert.equal(harness.checkCount(), 0);
+      assert.deepEqual(harness.feedUrls(), []);
+    })).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("refuses the nightly channel without nightly", () => {
     const harness = makeHarness({ policy: managed({ allowNightly: false }) });
 
@@ -1570,20 +1585,30 @@ describe("DesktopUpdates feed ownership", () => {
       assert.equal(result.state.status, "disabled");
       assert.isFalse(result.state.enabled);
       assert.isFalse(result.canInstallUpdates);
-      assert.include(result.state.message ?? "", "upstream T3 Code project");
+      assert.include(result.state.message ?? "", "upstream update feed");
       assert.equal(result.checks, 0);
     }),
   );
 
-  it.effect("keeps updates on for this fork's own feed", () =>
+  it.effect("does not treat a legacy fork YAML as verified Stardust release metadata", () =>
     Effect.gen(function* () {
       const result = yield* configured(
         "provider: github\nowner: zds-xiaoxin\nrepo: xiaoxin-t3code\n",
       );
-      assert.equal(result.state.status, "idle");
-      assert.isTrue(result.canInstallUpdates);
+      assert.equal(result.state.status, "disabled");
+      assert.include(result.state.message ?? "", "no Stardust release metadata");
+      assert.equal(result.checks, 0);
+      assert.isFalse(result.canInstallUpdates);
     }),
   );
+  it.effect("reports missing configuration without a baked or managed feed", () =>
+    Effect.gen(function* () {
+      const result = yield* configured("");
+      assert.include(result.state.message ?? "", "no update feed is configured");
+      assert.isFalse(result.canInstallUpdates);
+    }),
+  );
+
 });
 
 describe("updateFeedPointsUpstream", () => {
@@ -1697,7 +1722,7 @@ describe("DesktopUpdates with the T3 Stardust macOS updater", () => {
       assert.deepEqual(stardustWithUpstreamYml.feedUrls(), []);
       const blocked = yield* stateOf(official);
       assert.isFalse(blocked.enabled);
-      assert.include(blocked.message ?? "", "upstream T3 Code project");
+      assert.include(blocked.message ?? "", "upstream update feed");
     });
   });
 });

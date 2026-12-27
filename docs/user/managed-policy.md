@@ -124,6 +124,7 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
 
 - `mode`: `"auto"` or `"off"` (when updates are managed externally).
 - `feedUrl`: Custom update mirror matching GitHub Release layout (`latest*.yml` and installers at root; `t3-*` archives and `SHA256SUMS` under `v<version>/`).
+- Packaged Stardust community installers require their own release metadata. A managed mirror disables their public checks. Generic desktop builds support a managed HTTPS mirror, but a legacy YAML file alone does not authorize updates.
 - `allowNightly: false`: Disables the nightly channel.
 
 ## What a policy does not cover

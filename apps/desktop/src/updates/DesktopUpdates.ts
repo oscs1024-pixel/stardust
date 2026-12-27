@@ -513,8 +513,26 @@ export const make = Effect.gen(function* () {
   );
 
   const resolveDisabledReason = Effect.gen(function* () {
-    if (stardustFeed === undefined && !mockUpdates) {
-      return Option.some("Check GitHub Releases for Stardust updates.");
+    // A managed opt-out always takes precedence over diagnosing a missing feed.
+    if (policy.mode === "off") {
+      return Option.some(policy.message ?? "Updates are turned off on this machine.");
+    }
+    if (policy.feedUrl !== undefined) {
+      if (updateFeedPointsUpstream({ url: policy.feedUrl })) {
+        return Option.some("Stardust cannot use the upstream update feed.");
+      }
+      // The community installer cannot consume electron-updater mirrors. Never
+      // silently check the public repository in place of an administrator's URL.
+      if (stardustFeed !== undefined) {
+        return Option.some("This Stardust build cannot use the managed mirror. Contact your administrator.");
+      }
+    } else if (stardustFeed === undefined && !mockUpdates) {
+      const baked = yield* Ref.get(appUpdateYmlConfigRef);
+      if (Option.isSome(baked)) {
+        return Option.some(updateFeedPointsUpstream(baked.value)
+          ? "Stardust cannot use the upstream update feed."
+          : "This build has no Stardust release metadata. Check GitHub Releases for Stardust updates.");
+      }
     }
     const hasFeedConfig = yield* hasUpdateFeedConfig;
     return Option.fromNullishOr(
@@ -1408,6 +1426,12 @@ export const make = Effect.gen(function* () {
       );
       if (Option.isSome(disabledReason)) {
         return;
+      }
+      if (policy.feedUrl !== undefined) {
+        yield* electronUpdater.setFeedURL({
+          provider: "generic",
+          url: policy.feedUrl,
+        } as ElectronUpdater.ElectronUpdaterFeedUrl);
       }
       yield* Ref.set(updaterConfiguredRef, true);
 

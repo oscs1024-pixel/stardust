@@ -1,3 +1,4 @@
+import { isElectron } from "~/env";
 import { platformProfile } from "~/lib/PlatformProfile";
 import { uiText } from "../i18n";
 import { create } from "zustand";
@@ -101,7 +102,7 @@ export const useCommunityUpdates = create<CommunityUpdatesState>((set, get) => {
       set({ status: "checking", error: null });
       pending = (async () => {
         try {
-          if (platformProfile.isWindowsDesktop) {
+          if (platformProfile.isWindowsDesktop || (isElectron && platformProfile.id === "mac")) {
             const result = await window.desktopBridge?.checkForUpdate();
             const state = result?.state;
             if (!state || !state.enabled || state.status === "error") {
