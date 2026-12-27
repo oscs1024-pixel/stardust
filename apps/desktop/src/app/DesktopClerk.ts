@@ -1,3 +1,4 @@
+import { isBlankInstallation, rememberBlankInstallation } from "./firstWorkbench.ts";
 import { createClerkBridge } from "@clerk/electron";
 import * as NodeURL from "node:url";
 import { storage } from "@clerk/electron/storage";
@@ -117,6 +118,15 @@ export const make = Effect.gen(function* () {
 
   // Keep successful startup synchronous until the bridge registers its privileged scheme.
   const userDataPath = yield* DesktopUserData.resolveUserDataPath(environment);
+  rememberBlankInstallation(
+    environment.isPackaged && !environment.isDevelopment &&
+      isBlankInstallation({
+        baseDir: environment.baseDir,
+        profile: userDataPath,
+        appDataDirectory: environment.appDataDirectory,
+        legacyState: Option.getOrNull(environment.legacyStateDir),
+      }),
+  );
   yield* DesktopUserData.profileMigration({ ...environment, userDataPath });
   yield* electronApp.setPath("userData", userDataPath);
 

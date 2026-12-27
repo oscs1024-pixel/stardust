@@ -99,3 +99,7 @@ export function mergeLegacyLocalStorage(
   }
   return complete;
 }
+
+export function canImportDesktopStorage(protocol: string) {
+  return protocol === "t3code:" || protocol === "http:" || protocol === "https:";
+}

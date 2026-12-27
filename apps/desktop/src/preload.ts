@@ -12,7 +12,7 @@ import { exposeClerkBridge } from "@clerk/electron/preload";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
-import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
+import { canImportDesktopStorage, mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
 import { createLocalBootstrapCache } from "./localBootstrapCache.ts";
 import { installInteractionProbe } from "./telemetry/interactionPreload.ts";
 
@@ -49,7 +49,10 @@ exposeClerkBridge({ passkeys: true });
 
 // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
 try {
-  const legacyItems: unknown = ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL);
+  // Electron runs this preload on about:blank before navigating to the app.
+  const legacyItems: unknown = canImportDesktopStorage(window.location.protocol)
+    ? ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL)
+    : null;
   if (typeof legacyItems === "object" && legacyItems !== null) {
     if (mergeLegacyLocalStorage(window.localStorage, legacyItems as Record<string, string>)) {
       void ipcRenderer.invoke(IpcChannels.COMPLETE_LEGACY_LOCAL_STORAGE_CHANNEL);
