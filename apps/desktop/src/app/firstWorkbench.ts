@@ -43,6 +43,7 @@ export function firstWindowSettings(imported: Record<string, string> | null) {
   pending = false;
   if (!seed || imported !== null) return imported;
   return {
+    "stardust:welcome-once": "1",
     "t3code:workbench-mode:v1": JSON.stringify({
       state: { mode: "orca", resumeMode: "orca" },
       version: 0,

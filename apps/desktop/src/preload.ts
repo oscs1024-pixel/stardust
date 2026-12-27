@@ -54,7 +54,11 @@ try {
     ? ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL)
     : null;
   if (typeof legacyItems === "object" && legacyItems !== null) {
-    if (mergeLegacyLocalStorage(window.localStorage, legacyItems as Record<string, string>)) {
+    const items = legacyItems as Record<string, string>;
+    const firstWelcome = items["stardust:welcome-once"] === "1";
+    delete items["stardust:welcome-once"];
+    if (mergeLegacyLocalStorage(window.localStorage, items)) {
+      if (firstWelcome) window.sessionStorage.setItem("stardust:welcome-once", "1");
       void ipcRenderer.invoke(IpcChannels.COMPLETE_LEGACY_LOCAL_STORAGE_CHANNEL);
     }
   }

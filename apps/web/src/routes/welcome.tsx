@@ -1,3 +1,6 @@
+import { takeChiefWelcome } from "../onboarding/chiefWelcome";
+import { useWorkbenchMode } from "../workbenchMode";
+import { useWorkdeskStore } from "../components/workdesk/workdeskStore";
 import { createFileRoute, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { EnvironmentId } from "@t3tools/contracts";
@@ -48,6 +51,9 @@ function WelcomeRouteView() {
       key={environmentId}
       environmentId={environmentId}
       onDone={async (projectRef) => {
+        if (takeChiefWelcome(window.sessionStorage, useWorkbenchMode.getState().mode, projectRef !== undefined)) {
+          useWorkdeskStore.getState().requestEntry();
+        }
         setDismissed(true);
         if (projectRef !== undefined) {
           await openNewThread(projectRef, { replace: true }).catch(() =>
