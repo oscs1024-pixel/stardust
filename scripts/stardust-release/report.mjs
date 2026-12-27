@@ -13,6 +13,16 @@ NodeAssert.equal(windows.platform, "win32");
 NodeAssert.equal(mac.version, windows.version);
 NodeAssert.match(mac.version, /^[1-9]\d*\.\d+\.\d+$/);
 NodeAssert.ok(mac.fixtureRequests > 0 && windows.fixtureRequests > 0);
+const upgrade = readJson(windowsDir, "upgrade-result.json");
+NodeAssert.equal(upgrade.platform, "win32");
+NodeAssert.equal(upgrade.target, windows.version);
+NodeAssert.ok(!upgrade.error && upgrade.sameInstallPath && upgrade.uninstalled && upgrade.cleaned);
+for (const phase of ["before", "after", "restart"]) {
+  const result = upgrade[phase];
+  NodeAssert.equal(result.version, phase === "before" ? "1.2.10" : windows.version);
+  NodeAssert.ok(result.oldMessageVisible && result.savedSettingRetained && result.settingVisible, phase);
+  NodeAssert.equal(result.exit.code, 0);
+}
 const macGeometry = readJson(macDir, "geometry.json");
 const windowsGeometry = readJson(windowsDir, "geometry.json");
 

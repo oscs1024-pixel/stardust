@@ -4177,6 +4177,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       delete buildEnv[key];
     }
   }
+  if (options.platform === "mac") {
+    // Do not ship local build paths in Mach-O debug maps from native rebuilds.
+    buildEnv.LDFLAGS = [buildEnv.LDFLAGS, "-Wl,-S"].filter(Boolean).join(" ");
+  }
   if (options.platform === "linux") {
     // fpm uses system xz through tar; threading cuts compression time on many-core runners.
     buildEnv.XZ_DEFAULTS = "-T0";

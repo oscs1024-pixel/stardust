@@ -15,6 +15,9 @@ plist="$staged/Contents/Info.plist"
 resources="$staged/Contents/Resources"
 # Keep both node-pty launch paths executable in the signed and archived bundle.
 pty_helpers="$resources/app.asar.unpacked/node_modules/node-pty"
+for binary in "$pty_helpers"/build/Release/{pty.node,spawn-helper}; do
+  /usr/bin/strip -S "$binary"
+done
 for helper in build/Release/spawn-helper prebuilds/darwin-arm64/spawn-helper; do
   test -f "$pty_helpers/$helper"
   chmod 0755 "$pty_helpers/$helper"

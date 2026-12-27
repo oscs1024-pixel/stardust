@@ -240,6 +240,9 @@ jobs:
         run: ./scripts/stardust-release/windows-shell.ps1 -Action uninstall
 
       - name: Verify installed upgrade from public v1.2.10
+        if: >-
+          !cancelled() && (success() ||
+          (runner.os == 'Windows' && steps.windows_install.outcome == 'success'))
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == Windows ]]; then
