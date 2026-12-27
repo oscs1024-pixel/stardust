@@ -13,6 +13,9 @@ rm -rf "$staged"
 ditto "$built" "$staged"
 plist="$staged/Contents/Info.plist"
 resources="$staged/Contents/Resources"
+# V8 bytecode can contain absolute build paths (including UTF-16 strings).
+# The server generates its local cache on first start when no seed is present.
+rm -rf "$resources/server-compile-cache"
 # Keep both node-pty launch paths executable in the signed and archived bundle.
 pty_helpers="$resources/app.asar.unpacked/node_modules/node-pty"
 for binary in "$pty_helpers"/build/Release/{pty.node,spawn-helper}; do
