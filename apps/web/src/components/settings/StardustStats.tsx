@@ -1,5 +1,4 @@
 import { uiText } from "../../i18n";
-import { useUiText } from "../../i18n/useUiText";
 import { useEffect } from "react";
 import { isElectron } from "../../env";
 import { useStardustStats } from "../../state/stardustStats";
@@ -21,13 +20,14 @@ export function StardustStatsCoordinator() {
     if (!useStardustStats.getState().noticeShown) {
       timers.push(
         window.setTimeout(() => {
+          if (useStardustStats.getState().noticeShown) return;
           useStardustStats.getState().markNoticeShown();
           const id = toastManager.add({
             type: "info",
             timeout: 30_000,
             title: uiText("Stardust counts active users anonymously"),
             description: uiText(
-              "Once a day it sends a random install ID, app version, OS type and CPU architecture. No chats, accounts, projects or IP addresses are stored. You can turn it off any time in Settings → About.",
+              "At most once a day, Stardust sends a random installation ID, version, OS type and chip type. No chats, accounts or project names are sent. Turn this off in Settings → About.",
             ),
             actionProps: {
               children: uiText("Turn off"),
@@ -57,7 +57,7 @@ export function StardustStatsCoordinator() {
 }
 
 export function StardustStatsRow() {
-  const copy = useUiText();
+  const copy = uiText;
   const enabled = useStardustStats((s) => s.enabled);
   const setEnabled = useStardustStats((s) => s.setEnabled);
   return (

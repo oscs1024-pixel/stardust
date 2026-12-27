@@ -139,6 +139,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     return enabled === null ? null : enabled === true;
   },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
+  sendActiveInstall: (beat) => ipcRenderer.invoke(IpcChannels.ACTIVE_INSTALL_CHANNEL, beat),
   getClientPlatform: () => clientPlatform,
   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
   updateResetCardReminders: (cards) =>

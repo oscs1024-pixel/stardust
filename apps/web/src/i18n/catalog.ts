@@ -10312,9 +10312,13 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Low-cost": "低价",
   "Stardust {version}": "星尘 {version}",
   "Stardust {tag} is available": "星尘 {tag} 已发布",
+  "To count daily active installations, Stardust sends a random installation ID, version, OS type and chip type at most once a day. Turn this off in Settings → About.":
+    "为统计每日活跃安装，星尘每天最多发送一次随机安装编号、版本、系统类型和芯片类型。可在「设置 → 关于」关闭。",
   "Stardust counts active users anonymously": "星尘会匿名统计活跃人数",
-  "Once a day it sends a random install ID, app version, OS type and CPU architecture. No chats, accounts, projects or IP addresses are stored. You can turn it off any time in Settings → About.":
-    "每天发送一次随机安装 ID、版本、系统类型和 CPU 架构，不保存聊天、账号、项目或 IP 地址。可以随时在「设置 → 关于」里关闭。",
+  "At most once a day, Stardust sends a random installation ID, version, OS type and chip type. No chats, accounts or project names are sent. Turn this off in Settings → About.":
+    "每天最多发送一次随机安装编号、版本、系统类型和芯片类型，不发送聊天、账号或项目名。可在「设置 → 关于」关闭。",
+  "Daily counting is off.": "每日统计已关闭。",
+  "Turn counting on": "开启统计",
   "Turn off": "关闭统计",
   "Count me as an active Stardust user": "计入星尘活跃用户",
   "On by default. Sends a random install ID, app version, OS type and CPU architecture to xiaoxin666.cn once a day.":
@@ -10818,8 +10822,8 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Disabled. Stardust does not send usage events to the upstream project.":
     "已关闭。星尘不会向上游项目发送使用事件。",
   "How Stardust handles your data.": "了解星尘如何处理你的数据。",
-  "Stardust does not connect to any servers operated by the upstream project. Your chats, projects, accounts, and settings stay on your machine. We only count downloads and daily active installations using a random install ID, app version, OS type and CPU architecture.":
-    "星尘不连接上游项目的任何服务器。你的对话、项目、账号和设置只保存在本机。我们只统计下载量和每日在用人数（随机安装 ID、版本、系统类型和 CPU 架构）。",
+  "We count downloads and daily active installations. The daily count sends a random installation ID, version, OS type and chip type. The receiving server can see the network address of the connection.":
+    "星尘统计下载量和每日活跃安装。每日统计发送随机安装编号、版本、系统类型和芯片类型。接收服务器能看到连接的网络地址。",
   "Stardust Agent licenses": "星尘 Agent 许可",
   "Stardust Agent’s MIT license, NOTICE, and third-party notices.":
     "星尘 Agent 的 MIT 许可证、NOTICE 和第三方声明。",

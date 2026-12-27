@@ -1,11 +1,4 @@
-/**
- * Anonymous active-device count for T3 Stardust builds.
- *
- * Once per UTC day the desktop app sends a random install id, the Stardust version, the OS and the
- * CPU architecture. Nothing else: no chats, accounts, projects or paths. The site endpoint does not
- * read or forward the caller's IP, and the server re-hashes the install id before storing it.
- */
-export const STARDUST_STATS_ENDPOINT = "https://www.xiaoxin666.cn/api/stardust";
+/** Active installations are counted at most once per UTC day by the desktop app. */
 export const STARDUST_STATS_STORAGE_KEY = "t3code:stardust-stats:v1";
 /** First send waits this long after the notice so the user can turn counting off before anything leaves. */
 export const STARDUST_STATS_FIRST_SEND_DELAY_MS = 60_000;

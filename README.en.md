@@ -161,9 +161,11 @@ Open Settings → About. Supported standard installs offer Update and restart, w
 
 When the install cannot self-update, the card links to the GitHub release instead.
 
+<a id="privacy"></a>
+
 ### Usage Counting & Privacy
-- **Stardust active-user count (v1.2.1+, on by default)**: so the author knows how many people use it, the app sends at most once a day a random install ID, the Stardust version, and the OS and CPU type to `xiaoxin666.cn/api/stardust`. No conversations, accounts, projects or file paths. The counter database stores no IP addresses. It hashes the ID again, counts it once per day and removes records older than 90 days on each write.
-- The first launch of the new version shows a notice with a **Turn off** button; you can switch it any time under **Settings → About → "Count me as an active Stardust user"**. Off means nothing is sent.
+- **Daily active installations** (on by default). At most once per UTC day, Stardust posts a random installation ID, app version, OS type and chip type to `https://www.xiaoxin666.cn/api/stardust`. This count excludes chats, accounts, project names and paths. The receiving server necessarily sees the network address of the connection, which may be a proxy address. Client-side checks cannot establish whether the server retains addresses or request headers.
+- The welcome page includes a **Turn off** button; you can switch it any time under **Settings → About → "Count me as an active Stardust user"**. Off means nothing is sent.
 - [xiaoxin666.cn/stardust](https://www.xiaoxin666.cn/stardust) publishes a single number: devices active in the last 7 days.
 - Upstream usage analytics are disabled in the Stardust distribution. Model requests go to the service you select.
 

@@ -1,3 +1,6 @@
+import { useStardustStats } from "../../state/stardustStats";
+import { useEffect as useNoticeEffect } from "react";
+import { uiText as privacyText } from "~/i18n";
 import { welcomeStatusMessage } from "../chat/providerStartupMessage";
 import { useUiText } from "~/i18n/useUiText";
 import { useAuth } from "@clerk/react";
@@ -354,22 +357,26 @@ export function WelcomePage({
 
 function TelemetryNotice({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const messages = useMessages();
+  const enabled = useStardustStats((s) => s.enabled);
+  const setEnabled = useStardustStats((s) => s.setEnabled);
+  useNoticeEffect(() => {
+    const current = useStardustStats.getState();
+    if (!current.noticeShown && current.enabled) current.markNoticeShown();
+  }, []);
   const telemetryOff = managedTelemetryOffMessage(useManagedPolicy(environmentId), messages);
   return (
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? (
-        <T>
-          Stardust collects anonymous usage data to improve the app. To opt out, see the{" "}
-          <a
-            className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
-            href={PRIVACY_POLICY_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            privacy policy
+        <>
+          {enabled ? privacyText("To count daily active installations, Stardust sends a random installation ID, version, OS type and chip type at most once a day. Turn this off in Settings → About.") : privacyText("Daily counting is off.")}{" "}
+          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setEnabled(!enabled)}>
+            {privacyText(enabled ? "Turn off" : "Turn counting on")}
+          </button>{" "}
+          <a className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
+            href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer noopener">
+            {privacyText("Privacy policy")}
           </a>
-          .
-        </T>
+        </>
       ) : (
         <>
           {telemetryOff}{" "}

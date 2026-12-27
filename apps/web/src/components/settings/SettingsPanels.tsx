@@ -1,3 +1,4 @@
+import { uiText as privacyText } from "../../i18n";
 import { appBaseName } from "~/branding";
 import { platformProfile } from "~/lib/PlatformProfile";
 import { SidebarCategorySettingsSection } from "./SidebarCategorySettings";
@@ -2278,8 +2279,8 @@ export function AboutSettingsPanel() {
       <SettingsSection id="legal" title={uiText("Legal")}>
         <SettingsRow
           {...setting("privacy-policy")}
-          description={uiText(
-            "Stardust does not connect to any servers operated by the upstream project. Your chats, projects, accounts, and settings stay on your machine. We only count downloads and daily active installations using a random install ID, app version, OS type and CPU architecture.",
+          description={privacyText(
+            "We count downloads and daily active installations. The daily count sends a random installation ID, version, OS type and chip type. The receiving server can see the network address of the connection.",
           )}
           control={
             <Button

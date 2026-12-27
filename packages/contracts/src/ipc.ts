@@ -1145,6 +1145,7 @@ export interface DesktopBridge {
   /** `null` until the desktop host has read the login shell's environment; ask again later. */
   getRelayTelemetryEnabled: () => boolean | null;
   getPathForFile: (file: File) => string;
+  sendActiveInstall?: (beat: { install: string; version: string; os: string; arch: string }) => Promise<boolean>;
   getClientPlatform: () => string;
   restartAudioService?: () => Promise<boolean>;
   updateResetCardReminders?: (

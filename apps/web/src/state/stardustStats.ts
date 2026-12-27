@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { isElectron } from "../env";
 import { COMMUNITY_BASE_TAG } from "./communityUpdates.logic";
 import {
-  STARDUST_STATS_ENDPOINT,
   STARDUST_STATS_STORAGE_KEY,
   buildBeat,
   randomInstallId,
@@ -85,17 +84,8 @@ export const useStardustStats = create<StardustStatsState>((set, get) => {
         });
         if (!beat) return;
         try {
-          const response = await fetch(STARDUST_STATS_ENDPOINT, {
-            method: "POST",
-            credentials: "omit",
-            redirect: "error",
-            referrerPolicy: "no-referrer",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(beat),
-            signal: AbortSignal.timeout(10_000),
-          });
-          // Re-check: the user may have switched counting off while the request was in flight.
-          if (response.ok && get().enabled) save({ lastSentDay: utcDay(Date.now()) });
+          const received = await window.desktopBridge?.sendActiveInstall?.(beat);
+          if (received && get().enabled) save({ lastSentDay: utcDay(Date.now()) });
         } catch {
           // Offline or blocked: try again at the next check.
         }
