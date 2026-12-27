@@ -1,4 +1,3 @@
-import { platformProfile } from "~/lib/PlatformProfile";
 import { uiText } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { isElectron } from "../../env";
@@ -250,8 +249,6 @@ export function CommunityUpdateSettings({ versionRowId }: { versionRowId?: strin
               disabled={state.status === "checking" || phase === "downloading" || installing}
               onClick={() => {
                 void state.check(true);
-                if (canSelfUpdate && !platformProfile.isWindowsDesktop)
-                  void window.desktopBridge?.checkForUpdate();
               }}
             >
               {copy("Check for Updates")}
