@@ -379,6 +379,7 @@ try {
     // The updated bundle replaces the old macOS bundle at the same path. Keep the data
     // profile intact. Windows uses the candidate's real in-place NSIS installation.
     if (!windows) renameSync(installedMac, join(root, "old-Stardust.app"));
+    if (windows) windowsShell("assert-stopped");
     const newExe = windows ? installWindows(candidate, values.version) : installMac(candidate);
     if (windows) {
       assert.equal(
@@ -403,7 +404,7 @@ try {
   try {
     if (windowsInstallAttempted) {
       windowsShell("assert-stopped");
-      windowsShell("uninstall");
+      windowsShell("uninstall", ["-RequireInstalled"]);
       evidence.uninstalled = true;
     }
     rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 250 });

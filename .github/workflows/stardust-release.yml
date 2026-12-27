@@ -237,7 +237,10 @@ jobs:
       - name: Silently uninstall Windows package
         if: always() && runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/stardust-release/windows-shell.ps1 -Action uninstall
+        env:
+          INSTALLED: ${{ steps.windows_install.outcome }}
+        run: |
+          ./scripts/stardust-release/windows-shell.ps1 -Action uninstall -RequireInstalled:($env:INSTALLED -eq 'success')
 
       - name: Verify installed upgrade from public v1.2.10
         if: >-
@@ -252,6 +255,10 @@ jobs:
           fi
           node scripts/stardust-release/upgrade-smoke.ts --package "$package" \
             --version "$VERSION" --output parity-evidence
+
+      - name: Check Windows upgrade evidence
+        if: runner.os == 'Windows' && !cancelled() && steps.windows_install.outcome == 'success'
+        run: node scripts/stardust-release/check-windows-upgrade.mjs parity-evidence/upgrade-result.json "$VERSION"
 
       - name: Upload fixture evidence
         if: always()

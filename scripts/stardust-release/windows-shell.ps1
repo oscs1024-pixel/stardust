@@ -5,7 +5,8 @@ param(
   [string] $Output,
   [ValidateSet('light', 'dark')][string] $Theme = 'light',
   [string] $Version,
-  [string] $ExecutableFile
+  [string] $ExecutableFile,
+  [switch] $RequireInstalled
 )
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Use a disposable Windows CI desktop.' }
@@ -187,7 +188,12 @@ public static class ThemeBroadcast {
     }
   }
   'assert-stopped' {
-    $running = @(Get-CimInstance Win32_Process -Filter "Name = '$AppName.exe'")
+    # Electron helpers can outlive the main process briefly. Never kill unrelated processes.
+    for ($attempt = 0; $attempt -lt 40; $attempt++) {
+      $running = @(Get-CimInstance Win32_Process -Filter "Name = '$AppName.exe'")
+      if ($running.Count -eq 0) { break }
+      Start-Sleep -Milliseconds 250
+    }
     if ($running.Count -ne 0) {
       $running | Select-Object ProcessId, ParentProcessId, ExecutablePath | Format-List | Out-String | Write-Output
       throw 'Stardust processes remained after the preceding step.'
@@ -195,7 +201,10 @@ public static class ThemeBroadcast {
   }
   'uninstall' {
     $entries = Find-Installation
-    if ($entries.Count -eq 0) { exit 0 }
+    if ($entries.Count -eq 0) {
+      if ($RequireInstalled) { throw 'Expected an installed package before uninstall.' }
+      exit 0
+    }
     if ($entries.Count -ne 1) { throw 'Unexpected Stardust uninstall entries.' }
     $command = $entries[0].QuietUninstallString
     if ($command -notmatch '^"([^"]+)"\s*(.*)$') { throw "Unexpected uninstaller command: $command" }

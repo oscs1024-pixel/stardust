@@ -45,3 +45,5 @@ export async function downloadBaseInstaller(platform, directory, verifiedInput) 
   }
   return { file, sha256: asset.sha256 };
 }
+
+export const windowsBaselineSha256 = assets.win32.sha256;
