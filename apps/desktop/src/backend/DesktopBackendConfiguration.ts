@@ -186,7 +186,9 @@ const resolveResourceMonitorPath = Effect.fn(
   const binaryName =
     environment.isPackaged && environment.platform === "win32"
       ? STARDUST_WINDOWS_BRAND.resourceMonitor
-      : resourceMonitorBinaryName(environment.platform);
+      : environment.isPackaged && environment.platform === "darwin"
+        ? "stardust-resource-monitor"
+        : resourceMonitorBinaryName(environment.platform);
   const candidates = environment.isDevelopment
     ? [
         environment.path.join(

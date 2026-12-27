@@ -157,6 +157,7 @@ export function resolveResourceMonitorRustTargets(
 }
 
 export function resourceMonitorExecutableName(platform: typeof BuildPlatform.Type): string {
+  if (platform === "mac") return "stardust-resource-monitor";
   return platform === "win" ? STARDUST_WINDOWS_BRAND.resourceMonitor : "t3-resource-monitor";
 }
 
@@ -2430,7 +2431,7 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
       "native/resource-monitor/target",
       rustTarget,
       "release",
-      input.platform === "win" ? "t3-resource-monitor.exe" : executableName,
+      input.platform === "win" ? "t3-resource-monitor.exe" : "t3-resource-monitor",
     );
     if (!(yield* fs.exists(binaryPath))) {
       return yield* new ResourceMonitorBuildOutputMissingError({
@@ -2515,7 +2516,7 @@ export const stageAppleSpeech = Effect.fn("stageAppleSpeech")(function* (input: 
         "--arch",
         input.arch,
         "--output",
-        path.join(input.stageResourcesDir, "apple-speech", "t3-apple-speech"),
+        path.join(input.stageResourcesDir, "apple-speech", "stardust-apple-speech"),
       ],
       { cwd: input.repoRoot },
     ),
