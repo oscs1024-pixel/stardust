@@ -190,6 +190,7 @@ export const OrchestrationV2AppThreadLineage = Schema.Struct({
   parentThreadId: Schema.NullOr(ThreadId),
   relationshipToParent: Schema.NullOr(Schema.Literals(["fork", "subagent"])),
   rootThreadId: ThreadId,
+  assignedBotId: Schema.optional(Schema.String),
   /** Keep delegated ownership, but list a routed child in its destination project. */
   routedToProject: Schema.optional(Schema.Literal(true)),
   sideChat: Schema.optional(Schema.Boolean),

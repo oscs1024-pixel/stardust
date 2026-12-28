@@ -2865,7 +2865,7 @@ it("shows a character a screen would not draw at the very end of an approval", a
   }
 });
 
-it("shows T3 Code's push hooks approval as its own question and another server's as before", async () => {
+it("keeps push hooks distinct from a server with a branded display name", async () => {
   setup();
   const fixture = makeStreamingTimelineFixture();
   const sentence =
@@ -2944,7 +2944,7 @@ it("shows T3 Code's push hooks approval as its own question and another server's
   await expect
     .element(other.getByLabelText("App access request", { exact: true }))
     .toHaveTextContent("Deploy web to production?");
-  await expect.element(other.getByText("t3-code", { exact: true })).toBeVisible();
+  await expect.element(other.getByText("MCP server name · Stardust", { exact: true })).toBeVisible();
   expect(other.element().querySelector('[data-approval-detail="push-hooks"]')).toBeNull();
   await other.getByRole("button", { name: "Decline", exact: true }).click();
   expect(onRespondToApproval).toHaveBeenLastCalledWith(otherRequest, "decline");

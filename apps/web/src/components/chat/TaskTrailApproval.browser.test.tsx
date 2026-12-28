@@ -75,6 +75,22 @@ function input(pending = [request()]): TrailApprovalInput {
     onRespond: vi.fn(async () => ({ _tag: "Success" })),
   };
 }
+it("shows built-in tool requests in the selected language without changing approval IDs", async () => {
+  using _locale = testUiLocale("zh-CN");
+  const data = input([
+    request("local", {
+      requestKind: "mcp-elicitation",
+      appName: "t3-code",
+      detail: "Allow the t3-code MCP server to call the t3_thread_read tool?",
+    }),
+  ]);
+  await using screen = await render(trail(data));
+  expect(screen.container.textContent).toContain("允许星尘运行「读取会话」工具吗？");
+  expect(screen.container.textContent).not.toContain("t3-code");
+  await screen.getByRole("button", { name: "批准", exact: true }).click();
+  expect(data.onRespond).toHaveBeenCalledWith(RuntimeRequestId.make("local"), "accept");
+});
+
 it("opens for a pending approval, uses only provider options, and advances the queue on server removal", async () => {
   using _locale = testUiLocale("zh-CN");
   const data = input([

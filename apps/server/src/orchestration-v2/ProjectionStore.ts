@@ -9832,6 +9832,10 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
                 WHERE json_type(link.value, '$.watch') IS NOT NULL
               )
               ELSE 0 END
+            -- Keep recently assigned children available for the completion indicator on reconnect.
+            OR CASE WHEN ${indexedField("$.lineage.relationshipToParent")} = 'subagent'
+              AND t.updated_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-11 minutes')
+              THEN ${indexedField("$.lineage.assignedBotId")} IS NOT NULL ELSE 0 END
           ) AS may_be_live,
           -- One list for the whole read, found through the child_thread_id index. A lookup per
           -- thread would parse the payload of every subagent row.

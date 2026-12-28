@@ -1,4 +1,4 @@
-import { routeToProject } from "./chiefRouting.ts";
+import { assignBot, routeToProject } from "./chiefRouting.ts";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
@@ -217,6 +217,7 @@ const runDelegation = (input: {
 
       yield* orchestrator.dispatch({
         type: "delegated_task.request",
+        ...assignBot("info", "Check sources"),
         ...routeToProject(ProjectId.make("project:other")),
         commandId: CommandId.make("delegate"),
         parentThreadId,
@@ -233,6 +234,10 @@ const runDelegation = (input: {
       const task = (yield* orchestrator.getThreadProjection(parentThreadId)).subagents[0]!;
       const childThreadId = task.childThreadId!;
 
+      const delegated = yield* orchestrator.getThreadProjection(childThreadId);
+      assert.equal(delegated.thread.lineage.assignedBotId, "info");
+      assert.equal(delegated.messages[0]?.text, "Check sources\n\nReview the change");
+      assert.equal(task.prompt, "Review the change");
       const endParentTurn = Effect.gen(function* () {
         const parentTurn = (yield* orchestrator.getThreadProjection(parentThreadId))
           .providerTurns[0]!;

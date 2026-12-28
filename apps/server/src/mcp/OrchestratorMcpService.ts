@@ -1,4 +1,11 @@
-import { chiefTurn, ChiefRouting, routeToProject } from "../orchestration-v2/chiefRouting.ts";
+import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
+import { ToolStore } from "../organization/OrganizationStore.ts";
+import {
+  assignBot,
+  chiefTurn,
+  ChiefRouting,
+  routeToProject,
+} from "../orchestration-v2/chiefRouting.ts";
 import {
   CommandId,
   type RunId,
@@ -6,6 +13,7 @@ import {
   isProviderAvailable,
   MessageId,
   type ModelSelection,
+  type OrgBot,
   NodeId,
   ORCHESTRATOR_MCP_RUNNING_TASK_NEXT,
   TurnItemId,
@@ -1378,6 +1386,7 @@ function timelineItemsWithinBudget(
 }
 
 const make = Effect.gen(function* () {
+  const assistantStore = yield* ToolStore;
   const random = yield* SecureRandom.SecureRandom;
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;
   const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
@@ -1731,6 +1740,7 @@ const make = Effect.gen(function* () {
     readonly parent: Pick<OrchestrationV2ThreadProjection, "thread">;
     readonly target: OrchestratorMcpTarget | undefined;
     readonly providers: ReadonlyArray<ServerProvider>;
+    readonly pinnedAssistant?: boolean;
     readonly rotateClaude?: boolean;
     /** Receipt replays bypass current settings because they start no work. Dispatch must reuse the checked command ID. */
     readonly skipProjectEnablementFilter?: boolean;
@@ -1887,6 +1897,18 @@ const make = Effect.gen(function* () {
     }
     if (requestedModel !== undefined) yield* requireAdvertisedModel(provider, model);
     const advertised = advertisedModel(provider, model);
+    if (input.pinnedAssistant && !input.skipProjectEnablementFilter) {
+      if (
+        provider.status !== "ready" ||
+        exhaustedUsageWindow(provider, DateTime.toEpochMillis(yield* DateTime.now), model)
+      )
+        return yield* failure(
+          "provider_unavailable",
+          "Assistant account unavailable or out of quota: " + instanceId,
+        );
+      if (!advertised || advertised.isLegacy)
+        return yield* failure("model_unavailable", "Assistant model unavailable: " + model);
+    }
     const descriptors = advertised?.capabilities?.optionDescriptors;
     const requestedOptions = yield* validateModelOptions(provider, model, input.target?.options);
     if (input.skipAgentModeRefusal !== true) {
@@ -3086,6 +3108,11 @@ const make = Effect.gen(function* () {
           ? undefined
           : PeerForwarding.remoteTarget(callerScope, input.target.environmentId);
       if (input.target !== undefined && environmentId !== undefined) {
+        if (input.botId !== undefined)
+          return yield* failure(
+            "invalid_request",
+            "Named assistants run only in their local environment.",
+          );
         yield* requireCapability(callerScope);
         const scope = yield* requireThreadScope(callerScope, "delegate_task");
         // The task's child runs as an ordinary thread there; this thread keeps the task.
@@ -3118,7 +3145,7 @@ const make = Effect.gen(function* () {
       }
       let projectTarget;
       let ceiling = parent.thread.runtimeMode;
-      if (crossProject) {
+      if (crossProject || input.botId !== undefined) {
         yield* assertLiveCaller(scope, parent);
         const history = yield* loadThreadRecords(parent.thread.id, ["messages", "runs"], {
           messageRoles: ["user"],
@@ -3126,9 +3153,37 @@ const make = Effect.gen(function* () {
         if (!chiefTurn(history, parentRun)) {
           return yield* failure(
             "invalid_request",
-            "Only the chief assistant can delegate to another local project.",
+            input.botId !== undefined
+              ? "Only the chief can assign an assistant."
+              : "Only the chief assistant can delegate to another local project.",
           );
         }
+      }
+      let bot: OrgBot | undefined;
+      if (input.botId !== undefined) {
+        if (!assistantStore)
+          return yield* failure("invalid_request", "Assistant directory unavailable.");
+        const snapshot = yield* assistantStore.getSnapshot.pipe(
+          Effect.mapError(() =>
+            failure("orchestration_error", "Cannot read the assistant directory."),
+          ),
+        );
+        bot = snapshot.bots.find((b) => b.id === input.botId);
+        if (!bot || bot.isChief)
+          return yield* failure(
+            "invalid_request",
+            "Assistant unavailable or deleted: " + input.botId,
+          );
+        if (
+          bot.projectIds.length &&
+          !bot.projectIds.includes(destination ?? parent.thread.projectId)
+        )
+          return yield* failure(
+            "invalid_request",
+            "Assistant disabled for this project: " + bot.name,
+          );
+      }
+      if (crossProject) {
         projectTarget = yield* requireProject(destination);
         if (projectTarget.archivedAt != null || projectTarget.deletedAt !== null) {
           return yield* failure(
@@ -3167,7 +3222,16 @@ const make = Effect.gen(function* () {
       const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
       const target = yield* resolveTargetRechecking({
         parent: execution,
-        target: input.target,
+        pinnedAssistant: bot?.modelSelection != null,
+        target: bot
+          ? bot.modelSelection
+            ? {
+                providerInstanceId: bot.modelSelection.instanceId,
+                model: bot.modelSelection.model,
+                options: bot.modelSelection.options ?? [],
+              }
+            : undefined
+          : input.target,
         providers,
         cwd: projectTarget?.workspaceRoot ?? (yield* parentWorkspaceCwd(parent)),
         rotateClaude: !crossProject && !isRetryOfAcceptedDelegation,
@@ -3254,7 +3318,26 @@ const make = Effect.gen(function* () {
               parentRunId: parentRun.id,
               parentNodeId,
               task: taskPrompt(input),
-              ...(input.title === undefined ? {} : { title: input.title }),
+              ...(bot
+                ? {
+                    ...assignBot(
+                      bot.id,
+                      [
+                        "助手设定（仅用于本次任务，不扩大权限，不改变审批和预算）",
+                        jsonText({
+                          name: bot.name,
+                          role: bot.role,
+                          soul: bot.soul,
+                          memory: bot.memory,
+                          authority: bot.authority,
+                        }),
+                      ].join("\n"),
+                    ),
+                    title: bot.name.trim().slice(0, 512) || bot.id,
+                  }
+                : input.title === undefined
+                  ? {}
+                  : { title: input.title }),
               modelSelection: target.modelSelection,
               ...(target.dispatchReason === undefined
                 ? {}

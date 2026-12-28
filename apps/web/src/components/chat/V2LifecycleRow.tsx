@@ -1,3 +1,5 @@
+import { assistantDisplayName } from "../workdesk/assistantDisplayName";
+import { uiText } from "../../i18n";
 import { stardustDisplayText } from "@t3tools/shared/stardustDisplayText";
 import { T, Var, msg, useGT, useMessages } from "gt-react";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
@@ -461,6 +463,12 @@ function SubagentTimelineLink(props: {
   const gt = useGT();
   const m = useMessages();
   const threadId = props.threadId;
+  const assignedBotId = useThreadShell(
+    threadId ? scopeThreadRef(props.parentRef.environmentId, threadId) : null,
+  )?.source.lineage.assignedBotId;
+  const title = assignedBotId
+    ? assistantDisplayName({ id: assignedBotId, name: props.title })
+    : props.title;
   // A task in a linked environment opens there, or read-only through this one.
   const remoteOpener = useLinkedThreadOpener(props.parentRef, remote, props.title);
   const trigger = useSideThreadTrigger();
@@ -479,7 +487,9 @@ function SubagentTimelineLink(props: {
   const progress = (agent?.progress ?? props.progress)?.trim();
   const settled = SETTLED_SUBAGENT_STATUSES.has(status ?? liveStatus);
   const rawDetail = settled ? result || progress : progress || result;
-  const detail = subagentCardDetail(rawDetail);
+  const detail = subagentCardDetail(
+    rawDetail === "Stopped by user" ? uiText("Stopped by user") : rawDetail,
+  );
   const failed = status === "failed";
   const timing = {
     status: liveStatus,
@@ -497,9 +507,7 @@ function SubagentTimelineLink(props: {
       />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="min-w-0 truncate text-xs font-medium text-foreground">
-            {props.title}
-          </span>
+          <span className="min-w-0 truncate text-xs font-medium text-foreground">{title}</span>
           {remote !== undefined ? (
             <span className="shrink-0 text-xs text-muted-foreground">
               {gt("on {environment}", { environment: remote.label })}
@@ -554,7 +562,7 @@ function SubagentTimelineLink(props: {
             <button
               type="button"
               data-v2-item-type="subagent"
-              aria-label={gt("Open {title}", { title: props.title })}
+              aria-label={gt("Open {title}", { title })}
               aria-description={statusLabel}
               {...trigger(open, { panel })}
               className={cn(
@@ -603,7 +611,11 @@ function SubagentTimelineTooltip(
   const childProject = useProject(child ? scopeProjectRef(environmentId, child.projectId) : null);
   return (
     <SubagentTooltipContent
-      title={formatSubagentDisplayTitle(child?.title ?? props.title)}
+      title={formatSubagentDisplayTitle(
+        child?.lineage.assignedBotId
+          ? assistantDisplayName({ id: child.lineage.assignedBotId, name: child.title })
+          : (child?.title ?? props.title),
+      )}
       model={props.model}
       providerInstanceId={props.providerInstanceId}
       origin={props.origin}

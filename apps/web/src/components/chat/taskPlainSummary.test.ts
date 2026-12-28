@@ -99,3 +99,8 @@ it("says how a turn ended without claiming the work was checked", () => {
   ]);
   expect(["running", "failed", "waiting", "queued"].some((s) => isOver(s as never))).toBe(false);
 });
+
+it("stops announcing a handoff once the last delegate settled", () => {
+  expect(nowPhrase([activity("delegate")], zh)).toBe("正在思考");
+  expect(nowPhrase([activity("delegate", { status: "running" })], zh)).toBe("正在派子任务");
+});

@@ -172,7 +172,8 @@ describe("omitIdleSubagentShells", () => {
   it("retains an idle routed child for its project row after reconnect", () => {
     const child = row("routed", "root");
     const routed = { ...child, lineage: { ...child.lineage, routedToProject: true as const } };
-    expect(omitIdleSubagentShells([child, routed])).toEqual([routed]);
+    const assigned = { ...child, lineage: { ...child.lineage, assignedBotId: "info" } };
+    expect(omitIdleSubagentShells([child, routed, assigned])).toEqual([routed, assigned]);
   });
 
   it("drops idle leaf children but keeps live ones and the middle of nested chains", () => {

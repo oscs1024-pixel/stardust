@@ -124,6 +124,31 @@ describe("cooperative shell cache encoding", () => {
     unexpected: "drop this field",
   };
 
+  it.effect("restores an assigned assistant alongside an older unassigned conversation", () =>
+    Effect.gen(function* () {
+      const child = {
+        ...stored.snapshot.threads[0]!,
+        lineage: {
+          rootThreadId: THREAD_ID,
+          parentThreadId: THREAD_ID,
+          relationshipToParent: "subagent" as const,
+          assignedBotId: "research",
+        },
+      };
+      const encoded = yield* encodeStoredShellSnapshot({
+        ...stored,
+        snapshot: { ...stored.snapshot, threads: [child, ...SHELL_SNAPSHOT.threads] },
+      });
+      const restored = yield* Schema.decodeEffect(
+        Schema.fromJsonString(StoredOrchestrationShellSnapshot),
+      )(encoded);
+      expect(restored.snapshot.threads.map((row) => row.lineage.assignedBotId)).toEqual([
+        "research",
+        undefined,
+      ]);
+    }),
+  );
+
   it.effect("preserves exact JSON, transforms, nulls, dates, and unknown-field stripping", () =>
     Effect.gen(function* () {
       const expected = yield* encodeOriginal(stored);

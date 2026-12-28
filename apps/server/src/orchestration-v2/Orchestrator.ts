@@ -1,4 +1,4 @@
-import { routedProject } from "./chiefRouting.ts";
+import { assignedBot, routedProject } from "./chiefRouting.ts";
 import { shouldNotifySkip } from "./QuestionSkip.ts";
 import * as ClaudeUsageProtection from "./ClaudeUsageProtection.ts";
 import type {
@@ -10525,6 +10525,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.title === undefined ? {} : { title: command.title }),
         ordinal: (yield* subagentCount(command.parentThreadId)) + 1,
       });
+      const assistant = assignedBot(command);
       const destination = routedProject(command);
       const inheritedChild = makeSubagentChildThread({
         parentThread: parentProjection.thread,
@@ -10542,12 +10543,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...inheritedChild,
         runtimeMode: command.runtimeMode,
         interactionMode: command.interactionMode,
-        ...(destination === undefined
-          ? {}
-          : {
-              projectId: destination,
-              lineage: { ...inheritedChild.lineage, routedToProject: true },
-            }),
+        ...(destination === undefined ? {} : { projectId: destination }),
+        lineage: {
+          ...inheritedChild.lineage,
+          ...(destination === undefined ? {} : { routedToProject: true }),
+          ...(assistant ? { assignedBotId: assistant.id } : {}),
+        },
         ...(destination === undefined && command.workspaceStrategy === undefined
           ? {}
           : { branch: null, worktreePath: null }),
@@ -10667,7 +10668,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         threadId: childThreadId,
         senderThreadId: command.parentThreadId,
         messageId: childMessageId,
-        text: command.task,
+        text: assistant ? assistant.profile + "\n\n" + command.task : command.task,
         attachments: [],
         modelSelection: command.modelSelection,
         dispatchMode:

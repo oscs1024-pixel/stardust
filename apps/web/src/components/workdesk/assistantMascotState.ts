@@ -115,7 +115,9 @@ export function behindWork(
   const threadOwners = assignedThreads(snapshot);
   const byKey = new Map(threads.map((thread) => [workThreadKey(thread), thread]));
   const ownerOf = (key: string, threadId: string | null) =>
-    owners.get(key) ?? (threadId ? threadOwners.get(threadId) : undefined);
+    byKey.get(key)?.lineage?.assignedBotId ??
+    owners.get(key) ??
+    (threadId ? threadOwners.get(threadId) : undefined);
   for (const key of keys) {
     const thread = byKey.get(key);
     if (!thread || !atWork(thread)) continue;
@@ -154,7 +156,9 @@ export function assistantMascotStates(
 
   const byKey = new Map(threads.map((thread) => [workThreadKey(thread), thread]));
   const ownerOf = (key: string, threadId: string | null) =>
-    owners.get(key) ?? (threadId ? threadOwners.get(threadId) : undefined);
+    byKey.get(key)?.lineage?.assignedBotId ??
+    owners.get(key) ??
+    (threadId ? threadOwners.get(threadId) : undefined);
   for (const thread of threads) {
     if (thread.archivedAt || thread.deletedAt) continue;
     const owner = ownerOf(workThreadKey(thread), thread.id);

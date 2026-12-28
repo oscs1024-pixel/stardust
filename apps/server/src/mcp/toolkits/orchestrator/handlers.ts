@@ -38,7 +38,12 @@ const handlers = {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       // Bind the starter review by stable ID, without switching accounts or copying private memory.
-      if (input.role === "review" && input.title === "bot-release" && !input.target) {
+      if (
+        input.botId === undefined &&
+        input.role === "review" &&
+        input.title === "bot-release" &&
+        !input.target
+      ) {
         const store = yield* OrganizationStore.ToolStore;
         const reviewer = store
           ? (yield* store.read).bots.find((bot) => bot.id === "bot-release")

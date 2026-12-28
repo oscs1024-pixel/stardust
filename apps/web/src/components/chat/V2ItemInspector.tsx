@@ -1,3 +1,4 @@
+import { approvalCopy } from "../../i18n/approval";
 import { T, Var, useGT } from "gt-react";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type {
@@ -442,7 +443,9 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
         />
       ) : null}
 
-      {item.type === "approval_request" ? <StructuredValue value={item.prompt} /> : null}
+      {item.type === "approval_request" ? (
+        <StructuredValue value={approvalCopy({ ...item, detail: item.prompt }).detail} />
+      ) : null}
       {item.type === "user_input_request" ? (
         <StructuredValue
           value={item.questions

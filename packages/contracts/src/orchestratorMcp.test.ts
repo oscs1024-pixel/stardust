@@ -7,11 +7,28 @@ import {
   OrchestratorMcpThreadWaitResult,
 } from "./orchestratorMcp.ts";
 
+import { OrchestrationV2AppThreadLineage } from "./orchestrationV2.ts";
+
 const decodeDelegateTaskInput = Schema.decodeUnknownSync(OrchestratorMcpDelegateTaskInput);
 const decodeDelegateTaskResult = Schema.decodeUnknownSync(OrchestratorMcpDelegateTaskResult);
 const decodeThreadWaitResult = Schema.decodeUnknownSync(OrchestratorMcpThreadWaitResult);
 
 describe("orchestrator MCP contracts", () => {
+  it("keeps named delegation optional across old clients and old snapshots", () => {
+    const old = { parentThreadId: "p", rootThreadId: "p", relationshipToParent: "subagent" };
+    const next = { ...old, assignedBotId: "bot-info" };
+    const legacy = Schema.Struct({
+      parentThreadId: Schema.String,
+      rootThreadId: Schema.String,
+      relationshipToParent: Schema.String,
+    });
+    expect(Schema.decodeSync(legacy)(next)).toEqual(old);
+    expect(Schema.decodeUnknownSync(OrchestrationV2AppThreadLineage)(old)).toEqual(old);
+    expect(Schema.decodeUnknownSync(OrchestrationV2AppThreadLineage)(next)).toEqual(next);
+    expect(decodeDelegateTaskInput({ task: "check", botId: "bot-info" }).botId).toBe("bot-info");
+    expect(decodeDelegateTaskInput({ task: "check" })).not.toHaveProperty("botId");
+  });
+
   it("decodes cross-provider delegated task requests and durable results", () => {
     const request = decodeDelegateTaskInput({
       task: "Inspect the workspace and report the result.",

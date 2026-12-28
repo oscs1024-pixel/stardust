@@ -1,4 +1,5 @@
-import { ChiefRouting, routedProject } from "../orchestration-v2/chiefRouting.ts";
+import { ToolStore } from "../organization/OrganizationStore.ts";
+import { ChiefRouting, assignedBot, routedProject } from "../orchestration-v2/chiefRouting.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -1615,6 +1616,7 @@ describe("OrchestratorMcpService provider resolution", () => {
     Layer.mock(ProviderRegistry.ProviderRegistry)({
       getProviders: Effect.succeed(providers),
       refreshInstance: () => Effect.succeed(providers),
+      refreshWorkspaceSnapshot: () => Effect.succeed(providers),
     });
 
   const adapterRegistryLayer = (instanceIds: ReadonlyArray<ProviderInstanceId>) =>
@@ -2720,6 +2722,12 @@ describe("OrchestratorMcpService provider resolution", () => {
   );
 
   it.effect.each([
+    "named",
+    "unknownBot",
+    "disabledBot",
+    "badModel",
+    "badAccount",
+    "inheritBot",
     "same",
     "chief",
     "wake",
@@ -2737,6 +2745,17 @@ describe("OrchestratorMcpService provider resolution", () => {
     "disabled",
   ])("delegates in a multi-repository project: %s", (scenario) =>
     Effect.gen(function* () {
+      const named = [
+        "named",
+        "unknownBot",
+        "disabledBot",
+        "badModel",
+        "badAccount",
+        "inheritBot",
+        "child",
+        "ordinary",
+        "guest",
+      ].includes(scenario);
       const destination = scenario === "same" ? projectId : ProjectId.make("project:destination");
       // A plain project folder: Git finds no repository at its root, only in a/ and b/.
       const workspaceRoot = "/work/several-repos";
@@ -2832,11 +2851,12 @@ describe("OrchestratorMcpService provider resolution", () => {
           providerSnapshot({
             instanceId: codexInstanceId,
             driver: ProviderDriverKind.make("codex"),
-            model: "gpt-5.4",
+            model: scenario === "named" ? "worker-model" : "gpt-5.4",
           }),
         ]),
         adapterRegistryLayer([codexInstanceId]),
         Layer.mock(ProjectService.ProjectService)({
+          workspaceScanDirectory: (cwd) => Effect.succeed(cwd),
           getById: (id) =>
             scenario === "missing"
               ? Effect.succeedNone
@@ -2873,12 +2893,45 @@ describe("OrchestratorMcpService provider resolution", () => {
             resolveCommit: ({ cwd }) => Effect.fail(notARepository(cwd)),
           }),
         ),
+        Layer.provide(
+          Layer.succeed(ToolStore, {
+            getSnapshot: Effect.succeed({
+              bots: [
+                {
+                  id: "info",
+                  name: "Research",
+                  role: "Check sources",
+                  soul: "Be precise",
+                  memory: "Remember dates",
+                  authority: "Read only",
+                  isChief: false,
+                  projectIds: scenario === "disabledBot" ? ["other"] : [],
+                  modelSelection:
+                    scenario === "inheritBot"
+                      ? null
+                      : {
+                          instanceId: scenario === "badAccount" ? "missing" : codexInstanceId,
+                          model:
+                            scenario === "badModel"
+                              ? "not-available"
+                              : scenario === "named"
+                                ? "worker-model"
+                                : "gpt-5.4",
+                        },
+                },
+              ],
+            }),
+          } as never),
+        ),
         Layer.provide(dependencies),
       );
       yield* Effect.gen(function* () {
         const service = yield* OrchestratorMcpService.OrchestratorMcpService;
         const result = yield* service
           .delegateTask(scope, {
+            ...(named
+              ? { botId: scenario === "unknownBot" ? "none" : "info", title: "other" }
+              : {}),
             task: "Add a line to a/README.md.",
             isolation: "worktree",
             target: { projectId: destination, driverKind: ProviderDriverKind.make("codex") },
@@ -2887,20 +2940,35 @@ describe("OrchestratorMcpService provider resolution", () => {
             clientRequestId: "worktree-several-repos",
           })
           .pipe(Effect.result);
-        if (!["chief", "same", "wake", "restart"].includes(scenario)) {
+        if (!["chief", "same", "wake", "restart", "named", "inheritBot"].includes(scenario)) {
           assert.isTrue(Result.isFailure(result));
           if (Result.isFailure(result))
             assert.equal(
               result.failure.code,
-              scenario === "disabled"
-                ? "provider_unavailable"
-                : scenario === "escalation"
-                  ? "runtime_mode_escalation_denied"
-                  : "invalid_request",
+              scenario === "badModel"
+                ? "model_unavailable"
+                : scenario === "badAccount" || scenario === "disabled"
+                  ? "provider_unavailable"
+                  : scenario === "escalation"
+                    ? "runtime_mode_escalation_denied"
+                    : "invalid_request",
             );
           assert.equal(commands.length, 0);
           return;
         }
+        const cmd = commands[0] as {
+          title?: string;
+          task: string;
+          modelSelection: { model: string };
+        };
+        assert.equal(assignedBot(cmd)?.id, named ? "info" : undefined);
+        if (named) {
+          assert.equal(cmd.title, "Research");
+          assert.equal(cmd.modelSelection.model, scenario === "named" ? "worker-model" : "gpt-5.4");
+          for (const value of ["Check sources", "Be precise", "Remember dates", "Read only"])
+            assert.include(assignedBot(cmd)?.profile ?? "", value);
+          assert.notInclude(cmd.task, "Remember dates");
+        } else assert.notInclude(cmd.task, "Check sources");
         assert.equal(
           routedProject(commands[0] as object),
           scenario !== "same" ? destination : undefined,

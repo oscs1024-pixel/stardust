@@ -722,6 +722,7 @@ html:root.wco[data-workbench="orca"] {
 
     [data-workdesk-page-header] > div:first-child {
       height: 54px;
+      max-width: none;
       width: calc(100% - var(--workdesk-header-clearance));
       margin-left: 0;
       -webkit-app-region: drag;

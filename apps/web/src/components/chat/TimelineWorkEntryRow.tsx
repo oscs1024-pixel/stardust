@@ -2,6 +2,7 @@ import { uiText as accountCopy } from "~/i18n";
 import { providerStartupMessage } from "./providerStartupMessage";
 import { McpStartupRow } from "./McpStartupRow";
 import { mentionsInternalBrand } from "~/lib/mentionsInternalBrand";
+import { assistantToolLabel } from "../../i18n/approval";
 import { stardustDisplayText } from "@t3tools/shared/stardustDisplayText";
 import { ExpandableText } from "../settings/ExpandableText";
 import { conversationLabel } from "~/i18n/conversationLabel";
@@ -503,7 +504,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   // and question headings are not ours to translate.
   const previewText =
     showWarningIndicator || !(isReasoning || questionHeading)
-      ? conversationLabel(rawPreviewText, uiText)
+      ? conversationLabel(
+          workEntry.itemType === "dynamic_tool"
+            ? assistantToolLabel(rawPreviewText)
+            : rawPreviewText,
+          uiText,
+        )
       : rawPreviewText;
   const thoughtPreview = isReasoning
     ? sliceThoughtPreviewSource(workEntry.detail ?? previewText)

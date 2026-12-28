@@ -1,3 +1,4 @@
+import { approvalCopy } from "../../i18n/approval";
 import { StarActivity } from "../StarActivity";
 import { FLIGHT_PATH } from "../starShape";
 import { threadNeedsUser } from "../workdesk/assistantMascotState";
@@ -265,14 +266,21 @@ function SubtaskRow({
   );
   const attention = entry.phase === "attention";
   const done = entry.phase === "done";
+  const copy = approval && approvalCopy(approval);
   const reason = failed
     ? latestError || entry.reason
-    : approval?.detail || approval?.reason || entry.reason;
+    : copy?.detail || copy?.reason || entry.reason;
   const Title = thread ? "button" : "span";
   const time = done ? ended || (!completed ? uiText(task.status) : "") : age;
   const showApprove = thread && approval && mayApprove && !failed;
   const showRetry = thread && retryRunId;
-  const activityLabel = attention ? reason : done ? null : summary;
+  const activityLabel = attention
+    ? reason === "Stopped by user"
+      ? uiText("Stopped by user")
+      : reason
+    : done
+      ? null
+      : summary;
   return (
     <li
       className={styles.row}

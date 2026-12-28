@@ -1,3 +1,4 @@
+import { assistantToolLabel, approvalCopy } from "./i18n/approval";
 import { testUiLocale } from "../test/uiLocale";
 import { expect, it } from "vite-plus/test";
 import { RuntimeRequestId, NodeId, PlanId, RunId, TurnItemId } from "@t3tools/contracts";
@@ -113,4 +114,25 @@ it("shows only server-resolved decisions belonging to the displayed plan's run",
     "no",
   ]);
   expect(trailApprovalResults(data, { ...progress, planId: "missing" })).toEqual([]);
+});
+
+it("localizes built-in approval labels without rewriting commands or arguments", () => {
+  using _locale = testUiLocale("zh-CN");
+  const request = {
+    requestId: RuntimeRequestId.make("id"),
+    createdAt: "",
+    responseCapability: "live" as const,
+    requestKind: "mcp-elicitation" as const,
+    appName: "t3-code-direct",
+    detail: "Allow the t3-code-direct server to run the org_report_round tool?\n/path/t3-code",
+  };
+  expect(approvalCopy(request, "en").appName).toBe("MCP server name · Stardust");
+  expect(assistantToolLabel("mcp__t3-code__org_report_round")).toBe("星尘 · 汇报工作进度");
+  expect(assistantToolLabel("t3-code-direct.delegate_task", "en")).toBe(
+    "Stardust · Delegate a subtask",
+  );
+  expect(approvalPresentation(request).detail).toBe(
+    "允许星尘运行「汇报工作进度」工具吗？\n/path/t3-code",
+  );
+  expect(approvalPresentation({ ...request, requestKind: "command" }).detail).toBe(request.detail);
 });

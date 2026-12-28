@@ -24,6 +24,31 @@ const completed = (at: string) =>
   ({ status: "completed", completedAt: at }) as WorkThread["latestRun"];
 
 describe("assistant mascots", () => {
+  it("credits the assigned assistant and chief independently, including descendant work", () => {
+    const child = thread({
+      id: "child" as never,
+      lineage: {
+        parentThreadId: "assistant-thread",
+        rootThreadId: "assistant-thread",
+        relationshipToParent: "subagent",
+        assignedBotId: "info",
+      } as WorkThread["lineage"],
+    });
+    const running = { status: "running" } as WorkThread["runtime"];
+    const states = (...rows: WorkThread[]) =>
+      assistantMascotStates(empty, [thread(), ...rows], owners, now);
+    expect(states({ ...child, runtime: running }).get("info")).toBe("working");
+    expect(states({ ...child, hasPendingApprovals: true }).get("info")).toBe("waiting");
+    expect(states({ ...child, latestRun: completed(passedMinutes(1)) }).get("info")).toBe("done");
+    const nested = thread({
+      id: "nested" as never,
+      runtime: running,
+      lineage: { ...child.lineage, assignedBotId: undefined, parentThreadId: child.id },
+    });
+    expect(states(child, nested).get("info")).toBe("working");
+    expect(states(child, nested).get("bot-release")).toBe("working");
+  });
+
   it("matches stable IDs and gives renamed chiefs and new bots an avatar", () => {
     expect(snapshot.bots.map(mascotId)).toEqual(["xingbao", "fabanguan", "zhubian", "xunjian"]);
     expect(mascotId({ id: "new-id", isChief: false })).toBe("default");

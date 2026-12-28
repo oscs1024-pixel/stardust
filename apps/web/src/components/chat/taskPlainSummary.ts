@@ -80,7 +80,9 @@ export function nowPhrase(activities: readonly TrailActivity[], text: Translate)
     case "check":
       return text("Running checks");
     case "delegate":
-      return text("Handing off a subtask");
+      return activities.some((entry) => entry.status === "running" || entry.status === "waiting")
+        ? text("Handing off a subtask")
+        : text("Thinking.");
     default:
       return text("Working on it");
   }

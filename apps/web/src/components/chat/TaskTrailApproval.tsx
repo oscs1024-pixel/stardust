@@ -185,11 +185,11 @@ function ApprovalCard({
         ) : null}
       </div>
       {info.risk ? <span className="trail-approval-risk">{info.risk}</span> : null}
-      {approval.appName ? <p>{approval.appName}</p> : null}
-      {approval.reason ? (
+      {info.appName ? <p>{info.appName}</p> : null}
+      {info.reason ? (
         <p>
           {uiText("Why:")}
-          {approval.reason}
+          {info.reason}
         </p>
       ) : null}
       {info.detail ? (

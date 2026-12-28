@@ -1,3 +1,4 @@
+import { approvalCopy } from "./i18n/approval";
 import { uiText } from "./i18n";
 import type { ProviderApprovalDecision } from "@t3tools/contracts";
 import type { ThreadPendingApproval } from "@t3tools/client-runtime/state/thread-requests";
@@ -5,7 +6,8 @@ import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { TaskProgressSnapshot } from "./taskProgress";
 
 export function approvalPresentation(approval: ThreadPendingApproval) {
-  const detail = approval.detail?.trim() ?? "";
+  const copy = approvalCopy(approval);
+  const detail = copy.detail?.trim() ?? "";
   const destructive =
     /\b(rm|rmdir|sudo|chmod|chown|mkfs|diskutil|truncate)\b|\bgit\s+(reset\s+--hard|clean)\b/i.test(
       detail,
@@ -40,8 +42,8 @@ export function approvalPresentation(approval: ThreadPendingApproval) {
           : approval.requestKind === "file-read" || readOnly
             ? uiText("Read-only · Low risk")
             : null;
-  const summary = (detail || approval.appName || title).replace(/\s+/g, " ").slice(0, 100);
-  return { title, risk, summary, detail };
+  const summary = (detail || copy.appName || title).replace(/\s+/g, " ").slice(0, 100);
+  return { ...copy, title, risk, summary, detail };
 }
 
 export function approvalResultLabel(decision: ProviderApprovalDecision) {

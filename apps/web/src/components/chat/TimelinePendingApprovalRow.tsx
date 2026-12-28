@@ -1,3 +1,4 @@
+import { approvalCopy } from "../../i18n/approval";
 import {
   FULL_ACCESS_OVERRIDE_QUESTION,
   fullAccessOverrideExplanation,
@@ -51,6 +52,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
 }) {
   const { respondingRequestIds, canOperateThread, onRespondToApproval } = use(TimelineRowCtx);
   const m = useMessages();
+  const info = approvalCopy(approval);
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   // T3 Code's own question reads as the app asking: a plain sentence, then what it names.
   const { pushHooks } = approval;
@@ -77,7 +79,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
           </span>
         ) : (
           <ApprovalText
-            text={approval.detail || m(presentation.label)}
+            text={info.detail || m(presentation.label)}
             label={m(presentation.detailLabel)}
           />
         )
@@ -85,11 +87,11 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
     >
       <div className="ms-7.5 flex min-w-0 flex-col gap-1 pb-1 text-xs">
         {pushHooks ? <PushHooksApprovalDetails pushHooks={pushHooks} /> : null}
-        {approval.appName ? (
-          <span className="text-muted-foreground wrap-anywhere">{approval.appName}</span>
+        {info.appName ? (
+          <span className="text-muted-foreground wrap-anywhere">{info.appName}</span>
         ) : null}
-        {approval.reason ? (
-          <span className="text-muted-foreground select-text wrap-anywhere">{approval.reason}</span>
+        {info.reason ? (
+          <span className="text-muted-foreground select-text wrap-anywhere">{info.reason}</span>
         ) : null}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {canRespond ? (

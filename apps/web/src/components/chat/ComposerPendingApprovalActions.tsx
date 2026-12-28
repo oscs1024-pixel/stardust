@@ -3,6 +3,7 @@ import {
   type ProviderApprovalOption,
   type RuntimeRequestId,
 } from "@t3tools/contracts";
+import { approvalOptionLabel } from "../../i18n/approval";
 import { uiText } from "../../i18n";
 import { msg, useGT, useMessages } from "gt-react";
 import { memo } from "react";
@@ -60,8 +61,8 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
 }: ComposerPendingApprovalActionsProps) {
   const gt = useGT();
   const m = useMessages();
-  // Provider options carry server-authored labels; only the built-in defaults are translated.
-  const optionLabel = (label: string) => (options === DEFAULT_APPROVAL_OPTIONS ? m(label) : label);
+  const optionLabel = (label: string) =>
+    options === DEFAULT_APPROVAL_OPTIONS ? m(label) : approvalOptionLabel(label);
   const primaryOptions = options.filter(
     (option) => option.decision === "decline" || option.decision === "accept",
   );

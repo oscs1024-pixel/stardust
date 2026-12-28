@@ -1,3 +1,4 @@
+import { approvalCopy } from "../../i18n/approval";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
 import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
@@ -28,6 +29,7 @@ function ChildApproval({ group }: { group: ChildThreadApproval[] }) {
   const [responding, setResponding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { approval } = entry;
+  const info = approvalCopy(approval);
   return (
     <section
       aria-label={gt("Approval from {title}", { title: entry.title })}
@@ -44,7 +46,7 @@ function ChildApproval({ group }: { group: ChildThreadApproval[] }) {
           <PushHooksApprovalDetails pushHooks={approval.pushHooks} />
         </>
       ) : (
-        <ApprovalText text={approval.detail || approval.requestKind} />
+        <ApprovalText text={info.detail || approval.requestKind} />
       )}
       {group.slice(1).map(({ approval: a }) => (
         <div key={a.requestId}>
@@ -52,13 +54,13 @@ function ChildApproval({ group }: { group: ChildThreadApproval[] }) {
           {a.reason && <p>{a.reason}</p>}
         </div>
       ))}
-      {approval.appName ? <p className="mt-2 text-muted-foreground">{approval.appName}</p> : null}
+      {info.appName ? <p className="mt-2 text-muted-foreground">{info.appName}</p> : null}
       {approval.responseCapability !== "live" ? (
         <p className="mt-2 text-warning">
           <T>Provider process is gone. Interrupt or restart the child thread to respond.</T>
         </p>
       ) : null}
-      {approval.reason ? <p className="mt-2 text-muted-foreground">{approval.reason}</p> : null}
+      {info.reason ? <p className="mt-2 text-muted-foreground">{info.reason}</p> : null}
       {approval.fullAccessOverride ? (
         <p className="mt-2 text-muted-foreground">
           {fullAccessOverrideExplanation(approval.fullAccessOverride, messages)}
