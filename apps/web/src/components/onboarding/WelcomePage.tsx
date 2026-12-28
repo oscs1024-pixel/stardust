@@ -148,9 +148,8 @@ export function WelcomePage({
 }) {
   const { environments } = useEnvironments();
   const gt = useGT();
-  const label =
-    environments.find((environment) => environment.environmentId === environmentId)?.label ??
-    gt("this computer");
+  const computerName = environments.find((environment) => environment.environmentId === environmentId)?.label;
+  const label = !computerName || computerName === "primary" ? gt("this computer") : computerName;
   const agentReady = useWelcomeAgents(environmentId).readyCount > 0;
   // The phone and `t3` on PATH belong to the primary computer, so only it offers them.
   const isPrimary = usePrimaryEnvironmentId() === environmentId;
@@ -761,7 +760,7 @@ function AgentsSection({
       (provider) =>
         needsInstallOrSignIn(provider) || codexNeedsSetup(provider, serverConfig?.settings),
     )
-      ? gt("This connection cannot control terminals.")
+      ? privacyText("You can’t install tools here. Install them on the connected computer, then check again.")
       : null,
     !canManageProviders &&
     (acpAllowed ||
@@ -1630,7 +1629,7 @@ function SetupTerminal({
       <div className="flex items-center justify-between border-b border-border/60 bg-background/60 px-3 py-1.5">
         <span className="text-2xs font-medium text-muted-foreground">
           {!canOperateTerminal ? (
-            gt("This connection cannot control terminals.")
+            privacyText("You can’t install tools here. Install them on the connected computer, then check again.")
           ) : setupState === "writeFailed" ? (
             <T>
               Run{" "}

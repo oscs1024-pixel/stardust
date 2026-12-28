@@ -1,5 +1,5 @@
 import { chiefExamples } from "./chiefExamples";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 import { syncCustomLocale } from "../../i18n/customLocale";
 import { assistantDisplayName } from "./assistantDisplayName";
 import { providerStartupMessage, welcomeStatusMessage } from "../chat/providerStartupMessage";

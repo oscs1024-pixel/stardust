@@ -72,7 +72,7 @@ describe("Stardust privacy source guard", () => {
         for (const [index, line] of source.split("\n").entries()) {
           const matches = scanLine(line);
           if (matches.length === 0) continue;
-          const key = `${path}\0${line.trim()}`;
+          const key = `${path.replaceAll("\\", "/")}\0${line.trim()}`;
           if (!allowed.has(key) || seen.has(key)) {
             violations.push(`${path}:${index + 1}: ${matches.join(", ")}`);
           } else {

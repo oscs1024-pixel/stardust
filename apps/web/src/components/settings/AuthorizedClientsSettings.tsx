@@ -1,3 +1,4 @@
+import { readUiLocale } from "~/i18n";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
@@ -533,7 +534,7 @@ const ConnectedClientListRow = memo(function ConnectedClientListRow({
     clientSession.client.ipAddress ?? null,
   ].filter((value): value is string => value !== null);
   const primaryLabel =
-    clientSession.client.label ??
+    clientSession.client.label?.replace(/^T3 Code · /, readUiLocale() === "zh-CN" ? "星尘 · " : "Stardust · ") ??
     ([clientSession.client.os, clientSession.client.browser].filter(Boolean).join(" · ") ||
       clientSession.subject);
 

@@ -9962,6 +9962,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "above the {count} GiB reserve by ": "离 {count} GiB 安全线只差 ",
   "Cleanup pauses below the reserve. ": "低于安全线时不会执行清理。",
   "Confirmation needed": "需确认",
+  "You can’t install tools here. Install them on the connected computer, then check again.": "这里无法安装工具。请在连接的电脑上安装，再重新检查。",
   Recheck: "重新检查",
   "View usage": "查看用量",
   "Could not start. Check the installation or try again.": "无法启动，请检查安装或重试。",

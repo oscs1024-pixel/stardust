@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { installRequest } from "./activeInstall.ts";
 
 it("rebuilds a fixed destination, four fields and version-free headers", () => {

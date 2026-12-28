@@ -2,6 +2,7 @@ import * as OrganizationStore from "../../../organization/OrganizationStore.ts";
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import { OrchestratorToolkit } from "./tools.ts";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as PeerLinkRequests from "../../../peer/PeerLinkRequests.ts";
@@ -14,6 +15,8 @@ import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
 import { chiefArticle } from "../../../organization/ChiefArticle.ts";
 import { reportRound } from "../../../organization/OrganizationRounds.ts";
 import * as ThreadMetadataMcpService from "../../ThreadMetadataMcpService.ts";
+
+const encodeReviewer = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 const handlers = {
   usage_limits: McpToolAccess.reads((input) =>
@@ -47,7 +50,7 @@ const handlers = {
           ...input,
           title: title?.trim().slice(0, 512) || fallback,
           task: reviewer
-            ? `Reviewer profile: ${JSON.stringify({ id: reviewer.id, role: reviewer.role })}\n${input.task}`
+            ? `Reviewer profile: ${encodeReviewer({ id: reviewer.id, role: reviewer.role })}\n${input.task}`
             : input.task,
         });
       }

@@ -987,7 +987,82 @@ interface StagePackageJson {
 
 export const STAGE_INSTALL_ARGS = ["install", "--prod"] as const;
 export const DESKTOP_ELECTRON_LANGUAGES = ["en-US"] as const;
+export function monitorRustFlags(root: string, env: NodeJS.ProcessEnv) {
+  const home = env.USERPROFILE || env.HOME;
+  const mappings = [
+    [root, "/src"],
+    [env.CARGO_HOME || (home && home + "/.cargo"), "/cargo"],
+    [env.RUSTUP_HOME || (home && home + "/.rustup"), "/rustup"],
+    [home, "/home/build"],
+  ] as const;
+  const flags = env.CARGO_ENCODED_RUSTFLAGS?.split("\x1f") ?? env.RUSTFLAGS?.split(/\s+/) ?? [];
+  // Rust uses the last matching prefix. Map the most specific roots last.
+  for (const [from, to] of [...mappings].sort(([a], [b]) => (a?.length ?? 0) - (b?.length ?? 0))) {
+    if (!from) continue;
+    for (const prefix of new Set([
+      from,
+      from.replaceAll("\\", "/"),
+      ...(env.USERPROFILE ? [from.replaceAll("/", "\\")] : []),
+    ])) {
+      flags.push(`--remap-path-prefix=${prefix}=${to}`);
+    }
+  }
+  return flags.filter(Boolean).join("\x1f");
+}
+
+export function assertNoBuildPaths(data: Buffer, roots: readonly (string | undefined)[]) {
+  for (const root of roots) {
+    if (!root || root.length < 4) continue;
+    const unix = root.replaceAll("\\", "/");
+    for (const value of new Set([unix, unix.replaceAll("/", "\\"), unix.replaceAll("/", "\\\\")])) {
+      if (data.includes(value) || data.includes(Buffer.from(value, "utf16le"))) {
+        throw new Error("Packaged artifact contains an absolute build path");
+      }
+    }
+  }
+}
+
+class BuildPathAuditError extends Schema.TaggedError<BuildPathAuditError>()("BuildPathAuditError", {
+  message: Schema.String,
+}) {}
+
+const checkBuildPaths = (resources: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      const env = process.env;
+      const roots = [
+        process.cwd(),
+        env.USERPROFILE,
+        env.HOME,
+        env.CARGO_HOME,
+        env.RUSTUP_HOME,
+        env.TMPDIR === "/tmp" ? undefined : env.TMPDIR,
+        env.TEMP,
+        env.npm_config_store_dir,
+      ];
+      const files = await NodeFSP.readdir(resources, { recursive: true, withFileTypes: true });
+      for (const file of files) {
+        if (!file.isFile()) continue;
+        const data = await NodeFSP.readFile(`${file.parentPath}/${file.name}`);
+        assertNoBuildPaths(data, roots);
+        if (file.name.endsWith(".asar")) {
+          const header = data.subarray(16, 16 + data.readUInt32LE(12)).toString();
+          if (
+            header.includes('".modules.yaml":') ||
+            header.includes('".pnpm-workspace-state-v1.json":')
+          )
+            throw new BuildPathAuditError({
+              message: "Packaged artifact contains pnpm build metadata",
+            });
+        }
+      }
+    },
+    catch: (cause) => new BuildPathAuditError({ message: String(cause) }),
+  });
+
 export const DESKTOP_FILE_EXCLUSIONS = [
+  "!**/node_modules/.modules.yaml",
+  "!**/node_modules/.pnpm-workspace-state-v1.json",
   // Cursor walks from argv[1] to platform assets; helpers and native addons need real paths outside ASAR.
   "!**/node_modules/@cursor/sdk-*/**/*",
   "!apps/desktop/prod-resources/cursor-sdk",
@@ -1044,6 +1119,8 @@ export const WINDOWS_SERVER_ASAR_UNPACK_GLOBS = [
 ] as const;
 // Keep sidecar exclusions aligned with the app; .bin symlinks are unused and unsupported by ASAR extraction.
 export const WINDOWS_SERVER_ASAR_IGNORE_GLOBS = [
+  "**/node_modules/.modules.yaml",
+  "**/node_modules/.pnpm-workspace-state-v1.json",
   "**/node_modules/@cursor/sdk-*",
   "**/node_modules/@cursor/sdk-*/**",
   "**/node_modules/@anthropic-ai/claude-agent-sdk-*",
@@ -2417,6 +2494,8 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
       yield* runCommand(
         ChildProcess.make(spawnCommand.command, spawnCommand.args, {
           cwd: input.repoRoot,
+          env: { CARGO_ENCODED_RUSTFLAGS: monitorRustFlags(input.repoRoot, process.env) },
+          extendEnv: true,
           shell: spawnCommand.shell,
         }),
         {
@@ -2847,8 +2926,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   arch?: typeof BuildArch.Type,
 ) {
   const buildConfig: Record<string, unknown> = {
-    // Keep Windows within the NSIS loose-file budget. It can compile the cache at runtime.
-    ...(platform === "win"
+    // Windows has a loose-file budget and macOS cache seeds can carry build paths.
+    ...(platform === "win" || platform === "mac"
       ? {}
       : {
           afterPack: (yield* Path.Path).join(
@@ -3534,6 +3613,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
     });
   }
 
+  yield* checkBuildPaths(resourcesDir);
   const wslArchivePath = path.join(resourcesDir, WSL_RUNTIME_ARCHIVE_NAME);
   const wslArchiveHashPath = path.join(resourcesDir, WSL_RUNTIME_ARCHIVE_HASH_NAME);
   const [hasWslArchive, hasWslArchiveHash] = yield* Effect.all([
@@ -3683,6 +3763,7 @@ export const validateMacPackagedPayload = Effect.fn("desktopArtifact.validateMac
       return yield* new MacPackagedAppMissingError({ stageDistDir: input.stageDistDir });
     }
     for (const asarPath of asarPaths) {
+      yield* checkBuildPaths(path.dirname(asarPath));
       yield* verifyPackagedBundleIsSelfContained({
         asarPath,
         verbose: input.verbose ?? false,

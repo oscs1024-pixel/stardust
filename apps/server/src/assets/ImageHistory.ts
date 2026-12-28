@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Atomic, no-replace publication and disk space checks.
 import { createHash, randomUUID, webcrypto } from "node:crypto";
 import * as fs from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { crc32 } from "node:zlib";
 import { join } from "node:path";
 import { readImageDimensions } from "@t3tools/shared/imageDimensions";
@@ -21,7 +22,7 @@ async function removeFile(file: string) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === "ENOENT") return;
       if (attempt >= 3 || (code !== "EBUSY" && code !== "EPERM")) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
+      await delay(30 * (attempt + 1));
     }
   }
 }

@@ -109,7 +109,7 @@ export function useComposerSelection(input: ComposerSelectionInput) {
   const openProviderSetup = (instanceId?: ProviderInstanceId) => {
     void navigate({
       to: "/settings/providers",
-      search: { environmentId, instanceId },
+      search: { environmentId, ...(instanceId ? { instanceId } : {}) },
     });
   };
   const openProviderSetupStable = useStableCallback(openProviderSetup);

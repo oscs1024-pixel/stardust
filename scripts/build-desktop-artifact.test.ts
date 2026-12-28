@@ -31,6 +31,7 @@ import {
   readWorkspaceConfig,
   createBuildConfig,
   DESKTOP_FILE_EXCLUSIONS,
+  assertNoBuildPaths, monitorRustFlags, resolveWindowsServerAsarIgnoreGlobs,
   InvalidMacPasskeyRpDomainError,
   InvalidMacPasskeyPublishableKeyError,
   UnsupportedDesktopBuildArchitectureError,
@@ -158,8 +159,14 @@ const makeWindowsPayloadFixture = Effect.fn("test.makeWindowsPayloadFixture")(fu
   yield* fs.writeFileString(serverEntryPath, input.serverEntrySource ?? "console.log('server');\n");
   yield* fs.writeFileString(nativePath, "MZ native-binary");
 
+  const privateFiles = [".modules.yaml", ".pnpm-workspace-state-v1.json"];
+  for (const name of privateFiles) {
+    yield* fs.writeFileString(path.join(sourceDir, "node_modules", name), tempDir);
+  }
   const generatedAsarPath = path.join(tempDir, WINDOWS_SERVER_ASAR_RESOURCE);
   yield* packWindowsServerAsar({ sourceDir, asarPath: generatedAsarPath, arch: "x64" });
+  const archive = Buffer.from(yield* fs.readFile(generatedAsarPath));
+  for (const name of privateFiles) assert.isFalse(archive.includes(name));
 
   const stageDistDir = path.join(tempDir, "dist");
   const packagedAppDir = path.join(stageDistDir, "win-unpacked");
@@ -2079,3 +2086,26 @@ it.effect("never bakes the upstream project's update feed into a build", () =>
     );
   }),
 );
+
+it("keeps build paths and pnpm state out of desktop packages", () => {
+  const root = "G:\\QA builds\\src";
+  const flags = monitorRustFlags(root, {
+    USERPROFILE: "G:\\QA builds",
+    CARGO_HOME: "G:\\QA builds\\cargo",
+  });
+  assert.include(flags.split("\x1f"), "--remap-path-prefix=G:\\QA builds\\src=/src");
+  assert.include(flags.split("\x1f"), "--remap-path-prefix=G:/QA builds/cargo=/cargo");
+  for (const path of [root, "G:/QA builds/src", "G:\\\\QA builds\\\\src", "/Volumes/sample/repo"]) {
+    for (const encoding of ["utf8", "utf16le"] as const) {
+      assert.throws(() =>
+        assertNoBuildPaths(Buffer.from(path, encoding), [root, "/Volumes/sample/repo"]),
+      );
+    }
+  }
+  assertNoBuildPaths(Buffer.from("/src/main.rs"), [root]);
+  for (const file of [".modules.yaml", ".pnpm-workspace-state-v1.json"]) {
+    const pattern = "**/node_modules/" + file;
+    assert.include(resolveWindowsServerAsarIgnoreGlobs("x64"), pattern);
+    assert.include([...DESKTOP_FILE_EXCLUSIONS], "!" + pattern);
+  }
+});
