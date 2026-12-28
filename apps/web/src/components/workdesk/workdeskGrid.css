@@ -519,15 +519,92 @@ html[data-workbench="orca"]
   contain-intrinsic-block-size: auto 26px;
 }
 
-/* Windows overlays the caption buttons on the app. Keep the entire toolbar row
-   clear, even when a narrow window switches the inspector to a modal sheet. */
+/* Windows draws its caption buttons over the app. Cover the conversation all
+   the way to the top, leaving a hit area only for the floating controls. */
 html:root.wco[data-workbench="orca"] {
   [data-thread-details-panel="inline"]:not([aria-hidden="true"]) [data-thread-details-card] {
     anchor-name: --workdesk-inspector;
   }
 
+  &:has([data-orca-command-overlay]:not([data-workdesk-page="chief"])) [data-chat-header] {
+    min-height: 50px;
+    border-bottom: 0;
+    [data-liquid-chat-header] {
+      visibility: hidden;
+    }
+  }
+
+  &:has([data-thread-details-panel="inline"]:not([aria-hidden="true"]) [data-thread-details-card]) {
+    --workdesk-inline-space: var(--thread-details-panel-width);
+  }
+
+  &:has([data-workdesk-quota-slot="floating"]:not(:empty)) {
+    --workdesk-tools-width: var(--workdesk-floating-width, 286px);
+  }
+
   [data-orca-command-overlay]:not([data-workdesk-page="chief"]) {
-    inset: max(54px, var(--native-titlebar-height)) 0 0;
+    inset: 0;
     right: max(anchor(--workdesk-inspector left, 0px), anchor(--glass-tools left, 0px));
+    --workdesk-header-clearance: max(0px, calc(
+      var(--workspace-controls-right) + var(--workdesk-tools-width, var(--workspace-titlebar-controls-reserve))
+      - var(--workdesk-inline-space, 0px)
+    ));
+    --workdesk-actions-edge: calc(100% - var(--workdesk-header-clearance));
+    clip-path: polygon(0 0, var(--workdesk-actions-edge) 0, var(--workdesk-actions-edge) 50px,
+      100% 50px, 100% 100%, 0 100%);
+
+    [data-workdesk-page-header] > div:first-child {
+      height: 54px;
+      width: calc(100% - var(--workdesk-header-clearance));
+      margin-left: 0;
+      -webkit-app-region: drag;
+    }
+    [data-workdesk-page-header] :is(button, a, input),
+    [data-workdesk-skills-tablist] {
+      -webkit-app-region: no-drag;
+    }
+    [data-workdesk-skills-tablist] {
+      right: calc(62px + var(--workdesk-header-clearance));
+    }
+  }
+
+  @container tool-shelf (width < 730px) {
+    [data-orca-command-overlay][data-workdesk-page="automations"] [data-workdesk-page-header] {
+      padding-inline: 10px;
+    }
+  }
+
+  /* The account capsule and native controls can occupy most of a narrow header. */
+  &:has([data-workdesk-quota-slot="floating"]:not(:empty)) {
+    @container tool-shelf (width < 890px) {
+      [data-workdesk-page-header] {
+        padding-inline: 10px;
+        > div:first-child, div:has(> [data-shelf-action]) {
+          gap: 4px;
+        }
+        [data-shelf-action] {
+          padding-inline: 4px;
+        }
+      }
+      [data-workdesk-skills-tablist] {
+        right: calc(44px + var(--workdesk-header-clearance));
+        [data-workdesk-skills-tab] {
+          padding-inline: 2px;
+        }
+      }
+    }
+    @container tool-shelf (width < 820px) {
+      /* Keep the labelled plus button when the full action text will not fit. */
+      [data-workdesk-page-header] [data-shelf-action="new"] {
+        font-size: 0;
+        gap: 0;
+        width: 28px;
+      }
+    }
+    @media (width < 1050px) {
+      [data-orca-command-overlay] [data-workdesk-page-header] {
+        padding-inline: 10px;
+      }
+    }
   }
 }
