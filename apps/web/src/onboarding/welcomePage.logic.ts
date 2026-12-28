@@ -20,6 +20,18 @@ type FoundState = keyof typeof FOUND_ORDER;
 
 const isFoundState = (state: string): state is FoundState => state in FOUND_ORDER;
 
+export function agentLaunchFailed(provider: ServerProvider) {
+  return (
+    provider.enabled &&
+    provider.auth.status === "unknown" &&
+    (provider.status === "error" || provider.status === "warning") &&
+    (/\b(EACCES|EPERM|ENOEXEC)\b|^Failed to execute Claude Agent CLI|^Claude Agent CLI is installed but failed to run|^Agent startup timed out/.test(
+      provider.message ?? "",
+    ) ||
+      (provider.installed && provider.message?.startsWith("Could not start Codex CLI") === true))
+  );
+}
+
 const ACP_REGISTRY_DRIVER = ProviderDriverKind.make("acpRegistry");
 
 /**
@@ -35,6 +47,7 @@ export function welcomeAgentState(
   if (settings && !resolveProjectProviderInstanceEnabled(settings, null, provider.instanceId)) {
     return "disabled";
   }
+  if (agentLaunchFailed(provider)) return "attention";
   const state = getOnboardingProviderState(provider);
   if (state === "ready" && provider.compatibilityAdvisory?.status === "broken") return "attention";
   // An ACP agent that is not prepared reports the same fields as one still being checked.

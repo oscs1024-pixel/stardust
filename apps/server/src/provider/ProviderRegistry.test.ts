@@ -1061,6 +1061,25 @@ for await (const line of createInterface({ input: process.stdin })) {
       }),
     );
 
+    it.effect("reports a blocked Codex executable as a launch failure", () =>
+      Effect.gen(function* () {
+        const status = yield* checkCodexProviderStatus(
+          decodeCodexSettings({ binaryPath: "codex" }),
+          () =>
+            Effect.fail(
+              new CodexErrors.CodexAppServerSpawnError({
+                command: "codex app-server",
+                cause: new Error("spawn codex EACCES"),
+              }),
+            ),
+        );
+        assert.strictEqual(status.status, "error");
+        assert.strictEqual(status.installed, true);
+        assert.strictEqual(status.version, null);
+        assert.match(status.message ?? "", /Could not start Codex/);
+      }),
+    );
+
     it.effect("does not run --version when the Codex executable cannot start", () =>
       Effect.gen(function* () {
         if ((yield* HostProcess.Platform) === "win32") return;

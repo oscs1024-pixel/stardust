@@ -17,7 +17,14 @@ import {
   SlidersHorizontalIcon,
   ZapIcon,
 } from "~/components/stardust-icons";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { resolveThreadProviderStack } from "@t3tools/client-runtime/state/models";
 import { useQuietThreadShell } from "../../state/entities";
@@ -58,11 +65,13 @@ import {
   quotaState,
   quotaWindow,
   sortQuotaAccounts,
+  chatGptUsageLink,
   type QuotaAccount,
   type QuotaPreferences,
   type QuotaProfileMigration,
 } from "./quotaTopbarModel";
 import styles from "./quotaTopbar.module.css";
+import { ensureLocalApi } from "../../localApi";
 import { QuotaCapsuleChip } from "./QuotaCapsule";
 import { useLiteGlassActive } from "../../liteGlassActive";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -673,7 +682,8 @@ export function QuotaTopbarView({
               : "";
           // One short line: 「Claude 81 号 · 本周 · 剩 23%」. Name, window and state are each said
           // once; the panel behind the click has the plan and reset time.
-          const stateText = stateLabel(status.state);
+          const usageLink = chatGptUsageLink(account);
+          const stateText = usageLink ? copy("View usage") : stateLabel(status.state);
           const fastChip = fastBadge && account.id === shown.followedId;
           const label = [
             account.title,
@@ -701,7 +711,10 @@ export function QuotaTopbarView({
                     onPointerDown={(event) => {
                       if (open) event.stopPropagation();
                     }}
-                    onClick={(event) => show(account.id, event.currentTarget)}
+                    onClick={(event) => {
+                      if (usageLink) void ensureLocalApi().shell.openExternal(usageLink);
+                      else show(account.id, event.currentTarget);
+                    }}
                   />
                 }
               >

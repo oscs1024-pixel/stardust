@@ -1017,3 +1017,62 @@ it.each(["offline", "password", "choice", "cancel", "success"])(
     }
   },
 );
+
+it("offers a targeted recheck and settings when an agent fails to start", async () => {
+  using _now = setup();
+  appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
+    {
+      ...readyClaude,
+      installed: false,
+      status: "warning",
+      auth: { status: "unknown" },
+      message: "spawn claude EACCES",
+    },
+  ]);
+  await using _screen = await mountWelcome();
+  expect(pageText()).toContain("Could not start");
+  expect(document.querySelector('a[href*="/settings/providers"]')).not.toBeNull();
+  await click("Recheck");
+  await vi.waitFor(() =>
+    expect(state.refreshProviders).toHaveBeenCalledWith({
+      environmentId: primaryId,
+      input: { instanceId: readyClaude.instanceId },
+    }),
+  );
+});
+
+it("recovers a stalled Codex check without affecting a ready Claude", async () => {
+  using _now = setup();
+  const codex = {
+    ...readyClaude,
+    driver: ProviderDriverKind.make("codex"),
+    instanceId: ProviderInstanceId.make("codex"),
+  };
+  const providers = state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>;
+  appAtomRegistry.set(providers, [
+    readyClaude,
+    {
+      ...codex,
+      installed: false,
+      status: "warning",
+      auth: { status: "unknown" },
+      message: "Codex provider status has not been checked in this session yet.",
+    },
+  ]);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await using _screen = await mountWelcome();
+    expect(pageText()).toContain("Checking");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(25001);
+    });
+    expect(pageText()).toContain("Could not start");
+    expect(pageText()).toContain("Ready");
+    await act(async () => {
+      appAtomRegistry.set(providers, [readyClaude, codex]);
+    });
+    expect(pageText()).not.toContain("Could not start");
+  } finally {
+    vi.useRealTimers();
+  }
+});

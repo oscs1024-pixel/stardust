@@ -1,5 +1,9 @@
 import type { ServerProviderUsageWindow } from "@t3tools/contracts";
-import { quotaAccounts, type QuotaAccount as HostQuotaAccount } from "@t3tools/shared/usageLimits";
+import {
+  CHATGPT_USAGE_URL,
+  quotaAccounts,
+  type QuotaAccount as HostQuotaAccount,
+} from "@t3tools/shared/usageLimits";
 export { quotaAccounts } from "@t3tools/shared/usageLimits";
 import * as Schema from "effect/Schema";
 
@@ -10,6 +14,17 @@ export type QuotaAccount = HostQuotaAccount & {
   readonly equivalentIds?: readonly string[];
   readonly migratedIds?: ReadonlyArray<{ readonly previous: string; readonly current: string }>;
 };
+export function chatGptUsageLink(account: QuotaAccount) {
+  const limits = account.limits;
+  return account.driver === "codex" &&
+    !account.failed &&
+    limits?.unavailable?.reason === "unsupported" &&
+    limits.windows.length === 0 &&
+    limits.externalUsage?.url === CHATGPT_USAGE_URL
+    ? CHATGPT_USAGE_URL
+    : null;
+}
+
 export interface QuotaProfileMigration {
   readonly previous: string;
   readonly current: string;

@@ -42,6 +42,7 @@ import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import { codexAppServerArgs, resolveCodexLaunchArgs } from "./codexLaunchArgs.ts";
 import {
   buildServerProvider,
+  isCommandMissingCause,
   COMPACT_SLASH_COMMAND,
   DEFAULT_TIMEOUT_MS,
   providerModelsFromSettings,
@@ -1074,8 +1075,12 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
 
   if (Result.isFailure(probeResult)) {
     const error = probeResult.failure;
-    const installed = !isCodexAppServerSpawnError(error);
-    const version = installed
+    const spawnFailed = isCodexAppServerSpawnError(error);
+    // A blocked executable needs repair, not another version probe.
+    const installed =
+      !spawnFailed ||
+      !(isCommandMissingCause(error.cause) || /\bENOENT\b/.test(String(error.cause)));
+    const version = !spawnFailed
       ? yield* probeCodexCliVersion({
           binaryPath: codexSettings.binaryPath,
           homePath: codexSettings.homePath,
@@ -1094,7 +1099,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
         version,
         status: "error",
         auth: { status: "unknown" },
-        message: installed
+        message: !spawnFailed
           ? `Codex app-server provider probe failed: ${error.message}.`
           : `Could not start Codex CLI (\`${codexSettings.binaryPath}\`). Check Settings → Providers → Codex → Binary path on the server.` +
             (codexSettings.binaryPath === "codex"

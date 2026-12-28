@@ -5,6 +5,7 @@ import { readUiLocale, uiText as copy } from "~/i18n";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import styles from "./quotaCapsule.module.css";
 import {
+  chatGptUsageLink,
   quotaCapsuleHeadline,
   quotaCapsuleReading,
   quotaCapsuleWindows,
@@ -137,7 +138,11 @@ export function QuotaCapsuleChip({
   return (
     <span className={styles["chip"]} data-layout={layout}>
       <Ring account={account} reading={ring} badge={badge} fast={fast} />
-      {layout === "num" ? (
+      {chatGptUsageLink(account) ? (
+        <span className={styles["message"]} data-quota-remaining="">
+          {copy("View usage")}
+        </span>
+      ) : layout === "num" ? (
         <span
           className={styles["number"]}
           data-quota-remaining=""

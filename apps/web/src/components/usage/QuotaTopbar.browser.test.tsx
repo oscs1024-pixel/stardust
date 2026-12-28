@@ -589,3 +589,46 @@ describe("the workbench capsule", () => {
     });
   });
 });
+
+const openUsage = vi.hoisted(() => vi.fn());
+vi.mock("../../localApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../localApi")>()),
+  ensureLocalApi: () => ({ shell: { openExternal: openUsage } }),
+}));
+
+it("offers ChatGPT usage for unsupported Codex limits", async () => {
+  const fresh = [
+    {
+      ...accounts[0]!,
+      limits: {
+        checkedAt: new Date(now).toISOString(),
+        windows: [],
+        unavailable: { reason: "unsupported" as const },
+        externalUsage: { label: "ChatGPT usage", url: "https://chatgpt.com/#settings/Usage" },
+      },
+    },
+  ];
+  await using screen = await render(<Harness fresh={fresh} />);
+  expect(screen.container.querySelector("[data-quota-id]")?.textContent).toContain("View usage");
+  screen.container.querySelector<HTMLButtonElement>("[data-quota-id]")!.click();
+  expect(openUsage).toHaveBeenCalledWith("https://chatgpt.com/#settings/Usage");
+});
+
+it("keeps the failure label when a Codex usage probe fails", async () => {
+  const fresh = [
+    {
+      ...accounts[0]!,
+      failed: true,
+      limits: {
+        checkedAt: new Date(now).toISOString(),
+        windows: [],
+        unavailable: { reason: "probeFailed" as const },
+        externalUsage: { label: "ChatGPT usage", url: "https://chatgpt.com/#settings/Usage" },
+      },
+    },
+  ];
+  await using screen = await render(<Harness fresh={fresh} />);
+  expect(screen.container.querySelector("[data-quota-id]")?.textContent).toContain(
+    "Quota unavailable",
+  );
+});

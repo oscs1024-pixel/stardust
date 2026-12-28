@@ -80,6 +80,7 @@ import {
   groupWelcomeAgents,
   isBrokenVersion,
   turnedOnInstance,
+  agentLaunchFailed,
   welcomeAgentState,
   welcomeOffersPhone,
 } from "../../onboarding/welcomePage.logic";
@@ -454,7 +455,33 @@ interface AgentTerminalSession {
 
 // Shared by the page (to enable Start) and the agents section, so both agree on what is ready.
 function useWelcomeAgents(environmentId: EnvironmentId) {
-  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
+  const snapshots = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
+  const [expired, setExpired] = useState<ReadonlySet<string>>(new Set());
+  // A failed refresh may leave the initial snapshot in the registry. Allow the
+  // normal 20s Codex probe plus teardown, without timing out a newer check.
+  const pendingKey = (p: ServerProvider) =>
+    JSON.stringify([environmentId, p.instanceId, p.checkedAt]);
+  const pending = JSON.stringify(
+    snapshots
+      ?.filter(
+        (p) =>
+          (p.driver === "codex" || p.driver === "claudeAgent") &&
+          welcomeAgentState(p, null) === "checking",
+      )
+      .map(pendingKey) ?? [],
+  );
+  useEffect(() => {
+    if (pending === "[]") return;
+    const timer = setTimeout(() => setExpired(new Set<string>(JSON.parse(pending))), 25000);
+    return () => clearTimeout(timer);
+  }, [pending]);
+  const providers = expired.size
+    ? (snapshots?.map((p) =>
+        expired.has(pendingKey(p)) && welcomeAgentState(p, null) === "checking"
+          ? { ...p, status: "error" as const, message: "Agent startup timed out" }
+          : p,
+      ) ?? snapshots)
+    : snapshots;
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const managedPolicy = serverConfig?.managedPolicy;
   return {
@@ -653,6 +680,22 @@ function AgentsSection({
         >
           <T>Turn on</T>
         </Button>
+      );
+    }
+    if (agentLaunchFailed(provider)) {
+      return (
+        <div className="flex flex-wrap gap-1">
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() =>
+              void refreshProviders({ environmentId, input: { instanceId: provider.instanceId } })
+            }
+          >
+            {privacyText("Recheck")}
+          </Button>
+          {settingsAction(privacyText("Settings"))}
+        </div>
       );
     }
     // Settings updates a broken CLI the way it was installed, including a custom binary path.
@@ -1350,8 +1393,9 @@ function AgentRow({
   const brokenMessage = isBrokenVersion(provider)
     ? (provider.compatibilityAdvisory?.message ?? null)
     : null;
-  const detail =
-    state === "install"
+  const detail = agentLaunchFailed(provider)
+    ? privacyText("Could not start. Check the installation or try again.")
+    : state === "install"
       ? isInstallableDriver(provider.driver)
         ? null
         : gt("Not installed")
