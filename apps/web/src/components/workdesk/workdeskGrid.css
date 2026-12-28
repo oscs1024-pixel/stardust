@@ -190,6 +190,8 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
   --workdesk-sidebar-child: light-dark(#62626a, var(--color-sidebar-muted-foreground));
   --workdesk-sidebar-label: light-dark(#77777f, var(--color-sidebar-muted-foreground));
   --workdesk-sidebar-meta: light-dark(#92929a, var(--color-sidebar-muted-foreground));
+  --workdesk-sidebar-wait: light-dark(#b9620a, #f0a84a);
+  --workdesk-sidebar-cut: light-dark(#fff, #1f1f23);
   --workdesk-sidebar-guide: light-dark(#d9d9df, var(--border));
   --workdesk-sidebar-selected: light-dark(#e5e5ea, var(--sidebar-row-active));
 
@@ -246,12 +248,12 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
     padding-inline: 4px;
     border-radius: 8px;
     background: var(--workdesk-sidebar-ink);
-    color: var(--sidebar);
+    color: var(--workdesk-sidebar-cut);
     font-size: 9.5px;
     font-weight: 600;
     line-height: 14px;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 2px var(--sidebar);
+    box-shadow: 0 0 0 2px var(--workdesk-sidebar-cut);
   }
 
   [data-workdesk-list="work"] > :is(section, [data-workdesk-project-heading]) {
@@ -387,7 +389,10 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
     font-variant-numeric: tabular-nums;
   }
 
-  [data-workdesk-row-status]:not([data-workdesk-row-status="running"]) {
+  [data-workdesk-row-status]:is(
+    [data-workdesk-row-status="review"],
+    [data-workdesk-row-status="failed"]
+  ) {
     height: 18px;
     padding-inline: 6px;
     border-radius: 6px;
@@ -443,9 +448,6 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
     border-radius: 50%;
     transform: none;
   }
-  [data-workdesk-waiting-dot] {
-    background: var(--lg-attention);
-  }
   [data-workdesk-row] > [data-star-activity="think"] [data-star-part] {
     animation: none;
   }
@@ -482,29 +484,146 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
     margin-inline-end: 8px;
   }
 
-  /*
-   * Endless motion, transform only, on the outer <svg> so it never repaints or lays out.
-   * Stepped at 8 poses a second or less: a smooth 60 fps loop recomposites the window every
-   * frame and cost an extra tenth of a CPU core, whether one avatar moved or nine.
-   * observeVisibleAnimation pauses it off screen, in a hidden window and for reduced motion.
-   */
-  @media (prefers-reduced-motion: no-preference) {
-    [data-workdesk-assistant][data-busy] .sidebar-assistant-avatar svg {
-      animation: workdeskBusyHop 1.5s infinite;
-      animation-play-state: var(--visible-animation-state, paused);
-      will-change: var(--visible-animation-will-change, auto);
-    }
-    [data-workdesk-assistant][data-busy] .sidebar-assistant-avatar :is([data-crew-pose], .f) {
-      animation: none;
-    }
-    [data-workdesk-row][data-busy] > [data-star-activity="run"] {
-      animation: workdeskBusyFly 1.5s infinite;
-      animation-play-state: var(--visible-animation-state, paused);
-      will-change: var(--visible-animation-will-change, auto);
-    }
-    [data-workdesk-row][data-busy] > [data-star-activity="run"] [data-star-part] {
-      animation: none;
-    }
+  /* A busy avatar rests in its own face; only real progress moves it (sidebarBeatMotion.ts). */
+  [data-workdesk-assistant][data-busy] .sidebar-assistant-avatar :is([data-crew-pose], .f) {
+    animation: none;
+  }
+
+  [data-beat-eyes] {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 3×3 dots, one per conversation at work. Their resting brightness is set on each dot. */
+  [data-workdesk-dots] {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 9.5px;
+    display: grid;
+    grid-template-columns: repeat(3, 4px);
+    gap: 1.5px;
+    margin-block-start: -7.5px;
+  }
+  [data-workdesk-dots] i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--workdesk-sidebar-accent);
+  }
+
+  /* Idle: a faint ring. Just finished: a grey check. */
+  [data-workdesk-row] > [data-workdesk-mark] {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 8px;
+    width: 18px;
+    height: 18px;
+    margin-block-start: -9px;
+  }
+  [data-workdesk-mark]::before {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+  }
+  [data-workdesk-mark="idle"]::before {
+    inset: 5.8px;
+    border: 1.2px solid var(--workdesk-sidebar-meta);
+    border-radius: 50%;
+    opacity: 0.6;
+  }
+  [data-workdesk-row] > [data-workdesk-mark="done"]::before {
+    top: 3.5px;
+    left: 6px;
+    width: 6px;
+    height: 10px;
+    border: solid var(--workdesk-sidebar-meta);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+
+  /* Needs you: an amber "!" wherever the waiting dot stood. */
+  [data-workdesk-waiting-dot] {
+    inset-inline-start: 9.5px;
+    width: 15px;
+    height: 15px;
+    margin-block-start: -7.5px;
+  }
+  [data-workdesk-waiting-dot],
+  [data-workdesk-mark="waiting"] {
+    background: var(--workdesk-sidebar-wait);
+  }
+  :is([data-workdesk-waiting-dot], [data-workdesk-mark="waiting"])::before,
+  :is([data-workdesk-waiting-dot], [data-workdesk-mark="waiting"])::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1px);
+    width: 2px;
+    border-radius: 1px;
+    background: var(--workdesk-sidebar-cut);
+  }
+  :is([data-workdesk-waiting-dot], [data-workdesk-mark="waiting"])::before {
+    top: 22%;
+    height: 36%;
+  }
+  :is([data-workdesk-waiting-dot], [data-workdesk-mark="waiting"])::after {
+    top: 68%;
+    height: 2px;
+  }
+
+  /* On an assistant the same marks sit on the avatar's lower corner. */
+  [data-workdesk-assistant] .sidebar-assistant-avatar .badge {
+    display: none;
+  }
+  [data-workdesk-assistant-avatar] > [data-workdesk-mark] {
+    position: absolute;
+    right: -3px;
+    bottom: -2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--workdesk-sidebar-cut);
+  }
+  [data-workdesk-assistant-avatar] > [data-workdesk-mark="done"] {
+    background: var(--workdesk-sidebar-cut);
+  }
+  [data-workdesk-assistant-avatar] > [data-workdesk-mark="done"]::before {
+    top: 2px;
+    left: 4.5px;
+    width: 4px;
+    height: 7px;
+    border: solid var(--workdesk-sidebar-meta);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+
+  [data-workdesk-row][data-waiting] > .truncate,
+  [data-workdesk-inbox-entry]:not([data-workdesk-row]) > .truncate,
+  [data-workdesk-assistant][data-waiting] [data-workdesk-assistant-name] {
+    font-weight: 600;
+  }
+  [data-workdesk-row-status="confirm"],
+  [data-workdesk-row-status="blocked"],
+  [data-workdesk-assistant-notice="waiting"] {
+    box-sizing: border-box;
+    flex: none;
+    height: 18px;
+    padding-inline: 6px;
+    border: 1.5px solid var(--workdesk-sidebar-wait);
+    border-radius: 9px;
+    color: var(--workdesk-sidebar-wait);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 15px;
+    white-space: nowrap;
+  }
+  [data-workdesk-assistant-notice="done"] {
+    flex: none;
+    white-space: nowrap;
+    color: var(--workdesk-sidebar-meta);
+    font-size: 11px;
+  }
+  [data-workdesk-assistant] > [data-workdesk-assistant-notice] {
+    margin-inline-end: 8px;
   }
 
   [data-workdesk-failure-dot] {
@@ -650,50 +769,5 @@ html:root.wco[data-workbench="orca"] {
         padding-inline: 10px;
       }
     }
-  }
-}
-
-/*
- * Every stop sits on a twelfth of the loop, so each step lasts the same 125 ms. The last
- * quarter rests, which leaves nine poses a loop to composite.
- */
-@keyframes workdeskBusyHop {
-  0% {
-    transform: none;
-    animation-timing-function: steps(2);
-  }
-  16.667% {
-    transform: translateY(5%) scale(1.07, 0.9);
-    animation-timing-function: steps(3);
-  }
-  41.667% {
-    transform: translateY(-13%) rotate(-6deg);
-    animation-timing-function: steps(2);
-  }
-  58.333% {
-    transform: rotate(3deg);
-    animation-timing-function: steps(2);
-  }
-  75%,
-  100% {
-    transform: none;
-  }
-}
-@keyframes workdeskBusyFly {
-  0% {
-    transform: none;
-    animation-timing-function: steps(2);
-  }
-  16.667% {
-    transform: translate(-1px, 1px) rotate(-8deg);
-    animation-timing-function: steps(3);
-  }
-  41.667% {
-    transform: translate(1.5px, -1.5px) rotate(8deg);
-    animation-timing-function: steps(4);
-  }
-  75%,
-  100% {
-    transform: none;
   }
 }

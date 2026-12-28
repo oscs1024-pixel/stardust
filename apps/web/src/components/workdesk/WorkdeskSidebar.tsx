@@ -53,7 +53,16 @@ import { workdeskNewThreadShortcut } from "../../keybindings";
 import { useWorkdeskCopy } from "./useWorkdeskCopy";
 import { useTaskBoard } from "../../taskBoard";
 import { failureBrief } from "./workdeskInbox";
-import { memo, startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  memo,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { isElectron } from "../../env";
@@ -65,6 +74,7 @@ import { platformProfile } from "../../lib/PlatformProfile";
 import { MOTION } from "../../lib/workbenchMotion";
 import { cn, isMacPlatform } from "../../lib/utils";
 import { readThreadShell, useProjects, useVisibleThreadShells } from "../../state/entities";
+import { liveShellEnvironmentIdsAtom } from "../../state/shell";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import { useLegacyBotImport, useOrgSnapshot } from "../../state/organization";
@@ -135,7 +145,14 @@ import { useAssistantMascotStates } from "./AssistantAvatar";
 import { SidebarAssistantAvatar } from "./SidebarAssistantAvatar";
 import "./workdeskGrid.css";
 import { StarActivity } from "../StarActivity";
-import { threadNeedsUser } from "./assistantMascotState";
+import { assistantsBehind, recentlyDone, threadNeedsUser } from "./assistantMascotState";
+import { createBeat, createProgressReader } from "./progressBeat";
+import {
+  DOT_REST,
+  playSidebarBeat,
+  settleSidebarMotion,
+  stopSidebarMotion,
+} from "./sidebarBeatMotion";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import "./workdeskGlass.css";
 import "./workdeskSidebar.css";
@@ -194,6 +211,13 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
   const status = state?.kind;
   // "In progress" comes from the work item too; the row only moves while something really runs.
   const busy = status === "running" && [thread, ...children].some(isBusy);
+  // Nothing to report: the row keeps its date, or says it just finished.
+  const quiet = !status || (status === "running" && !busy);
+  const done =
+    quiet &&
+    !isWorking(thread) &&
+    thread.latestRun?.status === "completed" &&
+    recentlyDone(thread.latestRun.completedAt, nowMs);
   if (renaming) {
     return (
       <div key={rowKey} className="flex flex-col">
@@ -243,6 +267,7 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
           data-stale={stale ? "true" : undefined}
           data-focus-row={status !== null ? "" : undefined}
           data-busy={busy || undefined}
+          data-waiting={status === "confirm" || status === "blocked" || undefined}
           ref={busy ? observeVisibleAnimation : undefined}
           onClick={() => openThreadRef(thread.environmentId, thread.id)}
           onContextMenu={(event) => {
@@ -251,9 +276,15 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
           }}
           className={ROW}
         >
-          {status === "running" || status === "review" ? (
-            <StarActivity running={status === "running"} />
+          {busy ? (
+            <span data-workdesk-dots="" aria-hidden>
+              {DOT_REST.map((rest, dot) => (
+                // oxlint-disable-next-line react/no-array-index-key -- nine fixed dots
+                <i key={dot} style={{ opacity: rest }} />
+              ))}
+            </span>
           ) : null}
+          {status === "review" ? <StarActivity /> : null}
           {status === "confirm" || status === "blocked" ? (
             <span data-workdesk-waiting-dot="" aria-hidden />
           ) : null}
@@ -263,6 +294,8 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
               data-workdesk-stale-dot=""
               aria-label={uiText("Unfinished and idle for 3 days")}
             />
+          ) : quiet ? (
+            <span data-workdesk-mark={done ? "done" : "idle"} aria-hidden />
           ) : null}
           <span className="min-w-0 flex-1 truncate">
             {(judgment?.signal?.decision?.id.startsWith("org-accept:")
@@ -280,11 +313,12 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
             >
               {busy ? deskText("进行中", "Working") : state?.label}
             </span>
-          ) : (
+          ) : null}
+          {quiet ? (
             <span data-workdesk-project-meta="" className="shrink-0">
-              {sidebarActivityTime(recency, nowMs)}
+              {done ? deskText("刚完成", "Just finished") : sidebarActivityTime(recency, nowMs)}
             </span>
-          )}
+          ) : null}
         </button>
         {children.length > 0 ? (
           <button
@@ -1081,6 +1115,9 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
   };
 
   const mascotStates = useAssistantMascotStates();
+  useSidebarBeat(threads, rows, org.snapshot, botOwners);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels DOM animations on rows that stopped working
+  useLayoutEffect(settleSidebarMotion);
   const assistantRow = (bot: OrgBot) => {
     const active =
       activePanel?.kind === "chief"
@@ -1088,7 +1125,9 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         : pendingThreadId !== null
           ? pendingThreadId === `bot:${bot.id}`
           : currentBotId === bot.id && activePanel === null;
-    const busy = mascotStates.get(bot.id) === "working";
+    const mascot = mascotStates.get(bot.id);
+    const busy = mascot === "working";
+    const notice = mascot === "waiting" || mascot === "done" ? mascot : null;
     return (
       <button
         key={bot.id}
@@ -1097,6 +1136,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         data-workdesk-chief={bot.isChief ? bot.id : undefined}
         data-active={active || undefined}
         data-busy={busy || undefined}
+        data-waiting={notice === "waiting" || undefined}
         aria-current={active ? "page" : undefined}
         onClick={() => openBot(bot)}
         className="flex h-[38px] w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg text-left hover:bg-sidebar-row-hover"
@@ -1104,9 +1144,10 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         <span
           data-workdesk-assistant-avatar=""
           ref={busy ? observeVisibleAnimation : undefined}
-          className="flex size-7 shrink-0"
+          className="relative flex size-7 shrink-0"
         >
-          <SidebarAssistantAvatar bot={bot} state={mascotStates.get(bot.id)} />
+          <SidebarAssistantAvatar bot={bot} state={mascot} />
+          {notice ? <span data-workdesk-mark={notice} aria-hidden /> : null}
         </span>
         <span className="min-w-0 flex-1 truncate">
           <span data-workdesk-assistant-name="" className="truncate">
@@ -1123,6 +1164,13 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         {busy ? (
           <span data-workdesk-busy="" className="shrink-0">
             {deskText("进行中", "Working")}
+          </span>
+        ) : null}
+        {notice ? (
+          <span data-workdesk-assistant-notice={notice} className="shrink-0">
+            {notice === "waiting"
+              ? deskText("等你", "Waiting")
+              : deskText("刚完成", "Just finished")}
           </span>
         ) : null}
         {active && activePanel?.kind === "chief" ? (
@@ -1635,6 +1683,41 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
       </nav>
     </div>
   );
+}
+
+/** Moves the rows that really took a step, together and at most every five seconds. */
+function useSidebarBeat(
+  threads: readonly EnvironmentThreadShell[],
+  rows: readonly WorkRow<EnvironmentThreadShell>[],
+  snapshot: Parameters<typeof assistantsBehind>[0],
+  botOwners: ReadonlyMap<string, string>,
+) {
+  const live = useAtomValue(liveShellEnvironmentIdsAtom);
+  const [read] = useState(createProgressReader);
+  const [beat] = useState(() => createBeat(playSidebarBeat));
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds the beat timer and animations until unmount
+  useEffect(
+    () => () => {
+      beat.dispose();
+      stopSidebarMotion();
+    },
+    [beat],
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds new steps to the beat timer, which moves DOM rows
+  useEffect(() => {
+    const progressed = read(threads, live);
+    if (progressed.size === 0) return;
+    const targets: string[] = [];
+    for (const row of rows) {
+      if ([row.thread, ...row.children].some((thread) => progressed.has(workThreadKey(thread)))) {
+        targets.push(`row:${row.key}`);
+      }
+    }
+    for (const bot of assistantsBehind(snapshot, threads, botOwners, progressed)) {
+      targets.push(`bot:${bot}`);
+    }
+    beat.add(targets);
+  }, [threads, live, rows, snapshot, botOwners, read, beat]);
 }
 
 function markWorkdeskHeader(header: HTMLDivElement | null) {

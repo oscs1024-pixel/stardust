@@ -24,7 +24,7 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
-import { cdp, commands, page, userEvent } from "vite-plus/test/browser";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
@@ -2216,6 +2216,51 @@ it("leaves ordinary conversations as they were", async () => {
   });
 });
 
+it("moves a working row and its assistant only when a new step really arrives", async () => {
+  const run = work("beat-run", "节拍会话", P_STAR, 1, { status: "running" });
+  await withChief(
+    chiefChatThread("chat"),
+    "light",
+    async ({ q }) => {
+      const row = () => q('[data-workdesk-row$=":beat-run"]')!;
+      await vi.waitFor(() => expect(q("[data-workdesk-bot-header]")).not.toBeNull());
+      await emitThreadShell(run);
+      await vi.waitFor(() => expect(row()?.dataset.busy).toBe("true"));
+      await vi.waitFor(() =>
+        expect(row().style.getPropertyValue("--visible-animation-state")).toBe("running"),
+      );
+      const played: Element[] = [];
+      const animate = Element.prototype.animate;
+      using _spy = vi.spyOn(Element.prototype, "animate").mockImplementation(function (
+        this: Element,
+        ...args
+      ) {
+        if (this.closest('[data-workdesk-row$=":beat-run"]')) played.push(this);
+        return animate.apply(this, args);
+      });
+      // The same content again is not progress, however new its timestamp.
+      await emitThreadShell({ ...run, at: minutesAgo(0) });
+      await emitThreadShell({ ...run, title: "节拍会话二" });
+      await vi.waitFor(() => expect(row().textContent).toContain("节拍会话二"));
+      expect(played).toHaveLength(0);
+      await emitThreadShell({ ...run, items: [...run.items, run.items[0]!] });
+      await vi.waitFor(() => expect(played).toHaveLength(8));
+      await emitThreadShell({ ...run, status: "completed", items: [...run.items, run.items[0]!] });
+      await vi.waitFor(() =>
+        expect(q('[data-workdesk-row$=":beat-run"] [data-workdesk-dots]')).toBeNull(),
+      );
+      expect(
+        document
+          .getAnimations()
+          .filter((animation) => played.includes((animation.effect as KeyframeEffect).target!)),
+      ).toHaveLength(0);
+    },
+    [run],
+    [CLAUDE, CODEX],
+    true,
+  );
+});
+
 it("shows 进行中 / 等你 and restores the underlying session after opening tools beside the inspector", async () => {
   await withChief(chiefChatThread("chat"), "light", async ({ q, all, router }) => {
     await vi.waitFor(() => expect(q('[data-inbox-fold="running"]')).not.toBeNull());
@@ -2226,7 +2271,7 @@ it("shows 进行中 / 等你 and restores the underlying session after opening t
     );
     expect(statuses).toContain("running");
     expect(statuses).toContain("confirm");
-    // The star glides within a fixed leading slot. The accessible label remains unchanged.
+    // Nine dots rest in a fixed leading slot. The accessible label remains unchanged.
     const running = q('[data-workdesk-row-status="running"]')!;
     expect(running.textContent).toBe("进行中");
     expect(getComputedStyle(running).fontSize).toBe("11px");
@@ -2234,50 +2279,32 @@ it("shows 进行中 / 等你 and restores the underlying session after opening t
     expect(getComputedStyle(running).color).not.toBe(
       getComputedStyle(q('[data-workdesk-project-meta]')!).color,
     );
-    const ring = running
-      .closest("[data-workdesk-row]")!
-      .querySelector<HTMLElement>("[data-workdesk-run-ring]")!;
-    expect(ring).not.toBeNull();
-    const bounds = ring.getBoundingClientRect();
-    expect(bounds.width).toBe(16);
-    expect(
-      bounds.left +
-        bounds.width / 2 -
-        ring.closest("[data-workdesk-row]")!.getBoundingClientRect().left,
-    ).toBeCloseTo(17, 0);
-    const star = ring.querySelector('[data-star-part="fly"]')!;
-    // Only the outer <svg> moves, for as long as the row is busy; its parts stay still.
-    await vi.waitFor(() => expect(getComputedStyle(ring).animationPlayState).toBe("running"));
-    expect(getComputedStyle(ring).animationName).toBe("workdeskBusyFly");
-    expect(getComputedStyle(ring).animationIterationCount).toBe("infinite");
-    expect(getComputedStyle(star).animationName).toBe("none");
-    // The SVG can stay centred while a nested transform paints its path below the row.
-    const checkFlightBounds = () => {
-      const row = running.closest("[data-workdesk-row]")!.getBoundingClientRect();
-      const slot = ring.getBoundingClientRect();
-      const glyph = star.querySelector("path")!.getBoundingClientRect();
-      expect(glyph.width).toBeGreaterThan(10);
-      expect(glyph.top).toBeGreaterThanOrEqual(row.top);
-      expect(glyph.bottom).toBeLessThanOrEqual(row.bottom);
-      expect(glyph.left).toBeGreaterThanOrEqual(slot.left - 1);
-      expect(glyph.right).toBeLessThanOrEqual(slot.right + 1);
-    };
-    checkFlightBounds();
-    await commands.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
-    try {
-      await vi.waitFor(() => expect(getComputedStyle(ring).animationName).toBe("none"));
-      expect(getComputedStyle(running).position).not.toBe("absolute");
-      expect(running.textContent).toBe("进行中");
-      checkFlightBounds();
-    } finally {
-      await commands.emulateMediaFeatures([]);
-    }
+    const row = running.closest<HTMLElement>("[data-workdesk-row]")!;
+    const dots = row.querySelector<HTMLElement>("[data-workdesk-dots]")!;
+    const bounds = dots.getBoundingClientRect();
+    expect(bounds.width).toBe(15);
+    expect(bounds.left + bounds.width / 2 - row.getBoundingClientRect().left).toBeCloseTo(17, 0);
+    expect([...dots.children].map((dot) => getComputedStyle(dot).opacity)).toEqual([
+      "1",
+      "1",
+      "1",
+      "0.6",
+      "0.2",
+      "0.2",
+      "0.2",
+      "0.2",
+      "0.2",
+    ]);
+    // Resting means resting: nothing animates and no layer is held.
+    expect(row.getAnimations({ subtree: true })).toHaveLength(0);
+    expect(getComputedStyle(dots).willChange).toBe("auto");
     expect(
       running.closest("[data-workdesk-row]")?.querySelector("[data-workdesk-project-meta]"),
     ).toBeNull();
     const tag = q('[data-workdesk-row-status="confirm"]')!;
     expect(tag.textContent).toBe("待确认");
-    expect(getComputedStyle(tag).borderTopLeftRadius).toBe("6px");
+    expect(getComputedStyle(tag).borderTopLeftRadius).toBe("9px");
+    expect(getComputedStyle(tag).borderTopStyle).toBe("solid");
 
     const capsule = () => q("[data-quota-topbar]")!.getBoundingClientRect();
     const card = () => q("[data-thread-details-card]")!.getBoundingClientRect();
@@ -2453,9 +2480,7 @@ it("keeps the quota and the side-thread tabs and controls clickable at 1280, 144
       expect(newThread.getAttribute("data-stardust-icon")).toBe("pencil-edit-02");
       expect(getComputedStyle(newThread).strokeWidth).toBe("2px");
       expect(q('[data-inbox-fold="running"]')?.getAttribute("aria-expanded")).toBe("true");
-      const star = q("[data-workdesk-run-ring]")!;
-      expect(star.getAttribute("data-star-activity")).toBe("run");
-      expect(star.querySelector('[data-star-part="dash"]')).not.toBeNull();
+      expect(q("[data-workdesk-row][data-busy] [data-workdesk-dots]")).not.toBeNull();
       expect(accountIds).toHaveLength(2);
 
       if (validationDir) {

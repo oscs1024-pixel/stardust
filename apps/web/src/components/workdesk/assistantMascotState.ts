@@ -41,6 +41,11 @@ export function threadNeedsUser(
 
 const DONE_WINDOW = 10 * 60_000;
 
+export function recentlyDone(date: string | null | undefined, now: number): boolean {
+  const completed = date ? Date.parse(date) : NaN;
+  return completed < now + 60_000 && completed > now - DONE_WINDOW;
+}
+
 /** The threads that handed this one its work, however far up the chain. */
 function dispatchersOf(
   thread: WorkThread,
@@ -80,6 +85,43 @@ function dispatchersOf(
   return found;
 }
 
+function assignedThreads(snapshot: Pick<OrgSnapshot, "workItems" | "duties">) {
+  const threadOwners = new Map<string, string>();
+  for (const duty of snapshot.duties) {
+    if (duty.threadId) threadOwners.set(duty.threadId, duty.botId);
+  }
+  for (const item of snapshot.workItems) {
+    if (item.threadId) threadOwners.set(item.threadId, item.botId);
+  }
+  return threadOwners;
+}
+
+/** The assistants whose own or handed-out work is among `keys` and still running. */
+export function assistantsBehind(
+  snapshot: Pick<OrgSnapshot, "workItems" | "duties">,
+  threads: readonly WorkThread[],
+  owners: ReadonlyMap<string, string>,
+  keys: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const bots = new Set<string>();
+  if (keys.size === 0) return bots;
+  const threadOwners = assignedThreads(snapshot);
+  const byKey = new Map(threads.map((thread) => [workThreadKey(thread), thread]));
+  const ownerOf = (key: string, threadId: string | null) =>
+    owners.get(key) ?? (threadId ? threadOwners.get(threadId) : undefined);
+  for (const key of keys) {
+    const thread = byKey.get(key);
+    if (!thread || threadNeedsUser(thread) || !isBusy(thread)) continue;
+    const owner = ownerOf(key, thread.id);
+    if (owner) bots.add(owner);
+    for (const dispatcher of dispatchersOf(thread, byKey, snapshot.workItems)) {
+      const boss = dispatcher.botId ?? ownerOf(dispatcher.key, dispatcher.threadId);
+      if (boss) bots.add(boss);
+    }
+  }
+  return bots;
+}
+
 export function assistantMascotStates(
   snapshot: Pick<OrgSnapshot, "workItems" | "duties" | "decisions">,
   threads: readonly WorkThread[],
@@ -87,24 +129,15 @@ export function assistantMascotStates(
   now: number,
 ): ReadonlyMap<string, MascotState> {
   const states = new Map<string, MascotState>();
-  const threadOwners = new Map<string, string>();
+  const threadOwners = assignedThreads(snapshot);
   const set = (id: string, state: MascotState) => {
     if (mascotStates.indexOf(state) > mascotStates.indexOf(states.get(id) ?? "idle")) {
       states.set(id, state);
     }
   };
-  const recentlyDone = (date: string | null) => {
-    const completed = date ? Date.parse(date) : NaN;
-    return completed < now + 60_000 && completed > now - DONE_WINDOW;
-  };
-
-  for (const duty of snapshot.duties) {
-    if (duty.threadId) threadOwners.set(duty.threadId, duty.botId);
-  }
   for (const item of snapshot.workItems) {
-    if (item.threadId) threadOwners.set(item.threadId, item.botId);
     if (item.status === "waiting_user") set(item.botId, "waiting");
-    if (item.status === "done" && recentlyDone(item.updatedAt)) set(item.botId, "done");
+    if (item.status === "done" && recentlyDone(item.updatedAt, now)) set(item.botId, "done");
   }
   for (const decision of snapshot.decisions) {
     if (decision.status === "open") set(decision.botId, "waiting");
@@ -125,7 +158,7 @@ export function assistantMascotStates(
         set(owner, "working");
       } else if (
         thread.latestRun?.status === "completed" &&
-        recentlyDone(thread.latestRun.completedAt)
+        recentlyDone(thread.latestRun.completedAt, now)
       ) {
         set(owner, "done");
       }

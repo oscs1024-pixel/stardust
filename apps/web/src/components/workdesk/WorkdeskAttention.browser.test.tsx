@@ -290,7 +290,7 @@ it("renders the attention-first sidebar and opens scheduled results from Automat
     q('[data-workdesk-tool="skills"]')?.getBoundingClientRect().top,
   );
   expect(q("[data-workdesk-all-tasks]")).not.toBeNull();
-  expect(q('[data-workdesk-attention="running"] [data-star-activity="run"]')).not.toBeNull();
+  expect(q('[data-workdesk-attention="running"] [data-workdesk-dots]')).not.toBeNull();
   expect(q("[data-workdesk-tool-count], [data-workdesk-usage-line]")).toBeNull();
   expect(q("[data-workdesk-assistant]")?.getAttribute("data-workdesk-assistant")).toBe("bot-chief");
   expect(
@@ -344,7 +344,7 @@ it("renders the attention-first sidebar and opens scheduled results from Automat
       .getBoundingClientRect();
     const title = row.querySelector(".truncate")!.getBoundingClientRect();
     const tag = row.querySelector("[data-workdesk-row-status]")!.getBoundingClientRect();
-    expect(dot.width).toBe(7);
+    expect(dot.width).toBe(15);
     expect(dot.left + dot.width / 2 - row.getBoundingClientRect().left).toBeCloseTo(17, 0);
     expect(tag.height).toBe(18);
     expect(title.left - dot.right).toBeGreaterThanOrEqual(8);

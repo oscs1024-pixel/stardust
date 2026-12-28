@@ -4142,6 +4142,91 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
     }),
   );
 
+  it.effect("raises a running shell's itemCount once per new step, not per streamed update", () =>
+    Effect.gen(function* () {
+      const eventSink = yield* EventSink.EventSinkV2;
+      const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+      const now = yield* DateTime.now;
+      const threadId = ThreadId.make("thread:foundation-progress");
+      const runId = RunId.make("run:foundation-progress");
+      const step = (index: number, output: string) =>
+        ({
+          id: EventId.make(`event:foundation-progress:${index}:${output}`),
+          type: "turn-item.updated",
+          threadId,
+          runId,
+          providerInstanceId,
+          occurredAt: now,
+          payload: {
+            id: TurnItemId.make(`turn-item:foundation-progress:${index}`),
+            threadId,
+            runId,
+            nodeId: null,
+            providerThreadId: null,
+            providerTurnId: null,
+            nativeItemRef: null,
+            parentItemId: null,
+            ordinal: index,
+            status: "running" as const,
+            title: null,
+            startedAt: now,
+            completedAt: null,
+            updatedAt: now,
+            type: "dynamic_tool" as const,
+            toolName: `tool-${index}`,
+            input: { index },
+            output: { text: output },
+          },
+        }) satisfies OrchestrationV2DomainEvent;
+      const count = projectionStore
+        .getThreadShell(threadId)
+        .pipe(Effect.map((shell) => shell?.itemCount));
+
+      yield* eventSink.write({
+        events: [
+          threadCreatedEvent({
+            id: "event:foundation-progress:thread",
+            thread: makeThread(threadId, now),
+            now,
+          }),
+          {
+            id: EventId.make("event:foundation-progress:run"),
+            type: "run.created",
+            threadId,
+            runId,
+            providerInstanceId,
+            occurredAt: now,
+            payload: {
+              id: runId,
+              threadId,
+              ordinal: 1,
+              providerInstanceId,
+              modelSelection,
+              providerThreadId: null,
+              userMessageId: MessageId.make("message:foundation-progress"),
+              rootNodeId: null,
+              activeAttemptId: null,
+              status: "running",
+              queuePosition: null,
+              requestedAt: now,
+              startedAt: now,
+              completedAt: null,
+              checkpointId: null,
+              contextHandoffId: null,
+            },
+          },
+        ],
+      });
+      assert.equal(yield* count, 0);
+      yield* eventSink.write({ events: [step(1, "")] });
+      assert.equal(yield* count, 1);
+      yield* eventSink.write({ events: [step(1, "more")] });
+      assert.equal(yield* count, 1);
+      yield* eventSink.write({ events: [step(2, "")] });
+      assert.equal(yield* count, 2);
+    }),
+  );
+
   it.effect("allocates collision-free positions beyond 100 items and rebuilds equivalently", () =>
     Effect.gen(function* () {
       const eventSink = yield* EventSink.EventSinkV2;
