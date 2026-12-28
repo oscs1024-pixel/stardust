@@ -7,7 +7,7 @@ import type { OrgSnapshot } from "@t3tools/contracts";
  */
 export function hasUsedAssistants(
   snapshot: Pick<OrgSnapshot, "bots" | "workItems" | "duties" | "decisions" | "rounds">,
-  threads: readonly { readonly environmentId: string; readonly title: string }[],
+  threads: readonly AssistantThread[],
   primaryEnvironmentId: string | null,
 ): boolean {
   if (
@@ -19,6 +19,56 @@ export function hasUsedAssistants(
     return true;
   const names = new Set(snapshot.bots.map((bot) => bot.name));
   return threads.some(
-    (thread) => thread.environmentId === primaryEnvironmentId && names.has(thread.title.trim()),
+    (thread) =>
+      thread.environmentId === primaryEnvironmentId &&
+      !isAssistantTask(thread) &&
+      names.has(thread.title.trim()),
   );
+}
+
+interface AssistantThread {
+  readonly environmentId: string;
+  readonly title: string;
+  readonly lineage?: {
+    readonly relationshipToParent?: string | null;
+    readonly assignedBotId?: string | undefined;
+  };
+  readonly delegatedFrom?: unknown;
+}
+
+export function isAssistantTask(thread: Pick<AssistantThread, "lineage" | "delegatedFrom">) {
+  return (
+    thread.lineage?.relationshipToParent === "subagent" ||
+    thread.lineage?.assignedBotId !== undefined ||
+    thread.delegatedFrom != null
+  );
+}
+
+type Ref = { readonly environmentId: string; readonly threadId: string };
+
+export function findAssistantConversation<
+  T extends AssistantThread & {
+    readonly id: string;
+    readonly deletedAt?: unknown;
+    readonly archivedAt?: unknown;
+  },
+>(
+  threads: readonly T[],
+  name: string,
+  saved: readonly Ref[],
+  available: (ref: Ref) => boolean,
+): T | undefined {
+  const eligible = (thread: T) =>
+    !thread.deletedAt &&
+    !thread.archivedAt &&
+    !isAssistantTask(thread) &&
+    available({ environmentId: thread.environmentId, threadId: thread.id });
+  for (const ref of saved) {
+    const existing = threads.find(
+      (t) => t.id === ref.threadId && t.environmentId === ref.environmentId && eligible(t),
+    );
+    if (existing) return existing;
+  }
+  // A user-renamed conversation still counts when neither store has a usable reference.
+  return threads.find((t) => t.title?.trim() === name && eligible(t));
 }

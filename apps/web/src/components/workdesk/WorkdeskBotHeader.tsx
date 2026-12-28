@@ -1,3 +1,4 @@
+import { isAssistantTask } from "./assistantUse";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useWorkdeskStore } from "./workdeskStore";
@@ -105,7 +106,9 @@ export function WorkdeskBotHeader({
                     ...[local?.primaryThreadKey, ...(local?.threadKeys ?? [])].map((k) =>
                       k ? parseScopedThreadKey(k) : null,
                     ),
-                  ];
+                  ].filter((ref) => !ref || !threads.some(
+                    (thread) => thread.id === ref.threadId && thread.environmentId === ref.environmentId && isAssistantTask(thread),
+                  ));
                   if (refs.some((r) => r && r.environmentId !== environmentId)) {
                     toastManager.add({ type: "error", title: deskText("请先核实其他环境中的助手会话。", "Check this assistant’s conversations in other environments first.") });
                     return;

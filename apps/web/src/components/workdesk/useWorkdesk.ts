@@ -30,7 +30,8 @@ import { useMemo } from "react";
 import { useWorkflowEnvironmentIds } from "../workflows/useWorkflowEnvironmentIds";
 import { workflowAttention } from "../workflows/workflowAttention";
 import { useNowMinute } from "../../hooks/useNowMinute";
-import { useProjects, useVisibleThreadShells } from "../../state/entities";
+import { findAssistantConversation, isAssistantTask } from "./assistantUse";
+import { useProjects, useQuietThreadShells, useVisibleThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useOrgSnapshot } from "../../state/organization";
 import { useEnvironmentQuery } from "../../state/query";
@@ -172,6 +173,7 @@ export function useEnsureChatRoute(): () => void {
 /** `environmentId:threadId` of every Bot's own conversation, mapped to its Bot id. */
 export function useBotThreadOwners(): ReadonlyMap<string, string> {
   const { snapshot, live } = useOrgSnapshot();
+  const threads = useQuietThreadShells();
   const botThreads = useWorkdeskStore((state) => state.botThreads);
   const localBots = useOrcaBotStore((state) => state.bots);
   return useMemo(() => {
@@ -185,8 +187,11 @@ export function useBotThreadOwners(): ReadonlyMap<string, string> {
     if (live)
       for (const [key, id] of owners)
         if (!snapshot.bots.some((b) => b.id === id)) owners.delete(key);
+    for (const thread of threads) {
+      if (isAssistantTask(thread)) owners.delete(threadKeyOf(thread.environmentId, thread.id));
+    }
     return owners;
-  }, [botThreads, localBots, live, snapshot.bots]);
+  }, [threads, botThreads, localBots, live, snapshot.bots]);
 }
 
 /** The Bot whose own conversation this thread is, or null for work and plain threads. */
@@ -326,33 +331,17 @@ export function useOpenBotThread(
       store.botThreads[bot.id] ?? null,
       parseThreadKey(local?.primaryThreadKey ?? null),
     ].filter((ref): ref is WorkRef => ref !== null);
-    for (const saved of candidates) {
-      if (!available(saved)) continue;
-      const shell = threads.find(
-        (thread) =>
-          thread.id === saved.threadId &&
-          thread.environmentId === saved.environmentId &&
-          !thread.deletedAt &&
-          !thread.archivedAt,
-      );
-      if (shell) {
-        if (store.botThreads[bot.id]?.threadId !== saved.threadId) remember(bot.id, saved);
-        await openRef(saved);
-        return;
+    const own = findAssistantConversation(threads, bot.name, candidates, available);
+    if (own) {
+      const ref = { environmentId: own.environmentId, threadId: own.id };
+      const saved = store.botThreads[bot.id];
+      if (
+        saved?.threadId !== own.id ||
+        saved.environmentId !== own.environmentId ||
+        (local && local.primaryThreadKey !== threadKeyOf(own.environmentId, own.id))
+      ) {
+        remember(bot.id, ref);
       }
-    }
-    // No conversation yet, or the old one is gone: a conversation already titled with the Bot's
-    // name (a thread the user renamed to it counts) is the one to return to.
-    const named = threads.find(
-      (thread) =>
-        !thread.deletedAt &&
-        !thread.archivedAt &&
-        thread.title?.trim() === bot.name &&
-        available({ environmentId: thread.environmentId, threadId: thread.id }),
-    );
-    if (named) {
-      const ref = { environmentId: named.environmentId, threadId: named.id };
-      remember(bot.id, ref);
       await openRef(ref);
       return;
     }
@@ -384,7 +373,7 @@ export function useOpenBotThread(
       if (!request && useWorkdeskStore.getState().teamBotId !== bot.id) return;
     }
     const recent = threads
-      .filter((thread) => !thread.deletedAt && thread.modelSelection)
+      .filter((thread) => !thread.deletedAt && !isAssistantTask(thread) && thread.modelSelection)
       .toSorted(
         (a, b) =>
           Number(b.projectId === project.id) - Number(a.projectId === project.id) ||

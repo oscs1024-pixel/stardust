@@ -55,6 +55,7 @@ import {
 } from "@t3tools/client-runtime/environment";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useAutoModelRoute, useAutoRouteStore } from "./useAutoModelRoute";
+import { isAssistantTask } from "../workdesk/assistantUse";
 import { isChiefConsoleThread } from "../orcaSidebar/orcaBotStore";
 import { shouldAutoRouteNewConversation } from "./autoModelRouting";
 import { hasExplicitComposerModelSelection } from "../../lib/chatThreadActions";
@@ -1960,7 +1961,10 @@ export function useComposerSend(input: ComposerSendInput) {
       return true;
     }
     // The chief butler's console stays on Opus; the chief picks models itself when it dispatches.
-    if (input.chiefConversation || isChiefConsoleThread(routeThreadKey)) return true;
+    if (
+      input.chiefConversation ||
+      ((!activeThread || !isAssistantTask(activeThread)) && isChiefConsoleThread(routeThreadKey))
+    ) return true;
     const context = composerRef.current?.getSendContext();
     if (!context || context.answeringPendingUserInput) return true;
     if (context.multipleModelSelections && context.multipleModelSelections.length > 1) return true;

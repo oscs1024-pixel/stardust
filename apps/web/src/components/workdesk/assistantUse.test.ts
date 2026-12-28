@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { emptyOrgSnapshot } from "../organization/orgLogic";
-import { hasUsedAssistants } from "./assistantUse";
+import { findAssistantConversation, hasUsedAssistants, isAssistantTask } from "./assistantUse";
 
 const bot = { id: "bot-chief", name: "星尘总管家" };
 const snapshot = { ...emptyOrgSnapshot(), bots: [bot as never] };
@@ -21,5 +21,42 @@ describe("hasUsedAssistants", () => {
 
   it("counts recorded assistant work", () => {
     expect(hasUsedAssistants({ ...snapshot, workItems: [{} as never] }, [], "a")).toBe(true);
+  });
+});
+
+describe("assistant conversation routing", () => {
+  const task = {
+    environmentId: "a",
+    id: "child",
+    title: bot.name,
+    lineage: { relationshipToParent: "subagent" },
+  };
+  it("does not mistake a named subtask for a phone conversation", () => {
+    expect(hasUsedAssistants(snapshot, [task], "a")).toBe(false);
+  });
+  it.each(["信息助手", "Research assistant", "星尘总管家", "Stardust chief"])(
+    "repairs a saved task for %s",
+    (title) => {
+      const child = { ...task, title };
+      const own = { id: "own", environmentId: "a", title };
+      const saved = { environmentId: "a", threadId: child.id };
+      expect(findAssistantConversation([child], title, [saved], () => true)).toBeUndefined();
+      expect(findAssistantConversation([child, own], title, [saved], () => true)).toBe(own);
+      expect(findAssistantConversation([child, own], title, [], () => true)).toBe(own);
+      expect(findAssistantConversation([own], title, [], () => true)).toBe(own);
+    },
+  );
+  it("keeps two assistants separate and excludes even partial assignment records from model history", () => {
+    const threads = ["信息助手", "写作助手"].flatMap((title) => [
+      { environmentId: "a", title, id: title + "-task", lineage: { assignedBotId: title } },
+      { environmentId: "a", title, id: title },
+    ]);
+    expect(threads.filter((t) => !isAssistantTask(t)).map((t) => t.id)).toEqual([
+      "信息助手",
+      "写作助手",
+    ]);
+    for (const title of ["信息助手", "写作助手"]) {
+      expect(findAssistantConversation(threads, title, [], () => true)?.id).toBe(title);
+    }
   });
 });
