@@ -1348,7 +1348,7 @@ export const layerMcpTransport = <RA, RE, RR>(
   instructions?: string,
 ) =>
   McpServer.layerHttp({
-    name: "T3 Code",
+    name: "Stardust",
     version: packageJson.version,
     instructions,
     path: MCP_HTTP_PATH,

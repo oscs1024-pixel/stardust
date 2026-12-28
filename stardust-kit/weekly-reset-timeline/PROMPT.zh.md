@@ -2,7 +2,7 @@
 
 状态：**设计稿**。时间轴本体已在星尘里（UsageResetTimeline.tsx）；这里展示的「悬停改为点击展开」是设计稿，应用里目前仍是悬停高亮。
 
-直接把下面这段提示词发给 Claude Code / Codex / T3 Code：
+直接把下面这段提示词发给 Claude Code / Codex / 星尘：
 
 ```text
 请参考 `stardust-kit/weekly-reset-timeline/demo.html` 的交互，改造我项目里的「这周的重置」时间轴（原型源码见同目录 `UsageResetTimeline.tsx`）：

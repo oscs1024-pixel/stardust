@@ -2,7 +2,7 @@
 
 状态：**已在星尘里**。输入区的模型选择器按钮。
 
-直接把下面这段提示词发给 Claude Code / Codex / T3 Code：
+直接把下面这段提示词发给 Claude Code / Codex / 星尘：
 
 ```text
 请参考 `stardust-kit/model-chip/` 里的 `modelChip.css`、`ProviderModelPicker.chip-excerpt.tsx.txt` 和 `demo.html`，把输入区的模型选择器按钮改成紧凑的「模型胶囊」：

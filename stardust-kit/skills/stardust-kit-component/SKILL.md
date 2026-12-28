@@ -43,7 +43,7 @@ Never upgrade a badge because it would look better. If the app changes, update t
 3. **Proportions verified with a uniform scale.** Compare any thumbnail/embedded copy to the original with
    `ui-screenshot-matrix/scripts/proportion-check.mjs`; width and height must scale by the same factor.
 4. **Prompts must install, not describe.** An agent with only the prompt and the folder must be able to add the component
-   to a Stardust/T3 Code workbench: file list, where to mount, the numbered behaviour list, theme variables, tests to run.
+   to a Stardust/Stardust workbench: file list, where to mount, the numbered behaviour list, theme variables, tests to run.
 5. **Sample data only.** No real accounts, emails, paths, tokens or usage numbers.
 6. **Both languages and both themes** where the component is themed; demo supports `?lang=en`.
 7. **Motion uses shared tokens** and respects `prefers-reduced-motion` (see `stardust-motion-audit`). Look follows

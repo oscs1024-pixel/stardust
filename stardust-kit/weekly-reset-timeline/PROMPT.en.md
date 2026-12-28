@@ -2,7 +2,7 @@
 
 Status: **Design draft**. The timeline itself ships (UsageResetTimeline.tsx). The “click instead of hover” interaction shown here is a design draft; the app still highlights on hover.
 
-Send the prompt below to Claude Code / Codex / T3 Code as is:
+Send the prompt below to Claude Code / Codex / Stardust as is:
 
 ```text
 Using the interaction in `stardust-kit/weekly-reset-timeline/demo.html`, rework my “this week’s resets” timeline (prototype source: `UsageResetTimeline.tsx` in the same folder):

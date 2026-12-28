@@ -2,7 +2,7 @@
 
 状态：**已在星尘里**。星尘的应用图标（T2）；侧栏里的星形标记在 StardustMark.tsx。
 
-直接把下面这段提示词发给 Claude Code / Codex / T3 Code：
+直接把下面这段提示词发给 Claude Code / Codex / 星尘：
 
 ```text
 请参考 `stardust-kit/stardust-icon/` 里的 SVG 图标集和 `demo.html`，为我的项目做一套自己的「星环」风格图标（可以换成你自己的形状）：

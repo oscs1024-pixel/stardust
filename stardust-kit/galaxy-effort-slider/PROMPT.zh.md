@@ -2,7 +2,7 @@
 
 状态：**已在星尘里**。现行应用里的推理滑块。
 
-直接把下面这段提示词发给 Claude Code / Codex / T3 Code：
+直接把下面这段提示词发给 Claude Code / Codex / 星尘：
 
 ```text
 请参考仓库目录 `stardust-kit/galaxy-effort-slider/` 里的 `GalaxyEffortSlider.tsx`、`galaxyEffortCanvas.js`、`galaxyEffort.css`、`galaxyEffortLevels.ts` 和 `demo.html`，把「银河推理滑块」装进我当前工作台的推理强度选择器：

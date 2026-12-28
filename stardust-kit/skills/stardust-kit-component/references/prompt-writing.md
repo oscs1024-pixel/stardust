@@ -1,13 +1,13 @@
 # Writing install prompts that actually install
 
-Audience: an AI coding agent (Claude Code, Codex, Gemini/Antigravity, T3 Code) that can read the repo folder but knows
+Audience: an AI coding agent (Claude Code, Codex, Gemini/Antigravity, Stardust) that can read the repo folder but knows
 nothing else. Success = the component works in the user's workbench after one run.
 
 ## Shape
 
 1. Heading: `Install “<title>” in your workbench` / `把「<标题>」装进你的工作台`.
 2. `Status:` line with the honest badge and where it lives in the app.
-3. "Send the prompt below to Claude Code / Codex / T3 Code as is:" then one fenced `text` block.
+3. "Send the prompt below to Claude Code / Codex / Stardust as is:" then one fenced `text` block.
 4. Inside the block:
    - First sentence names the folder and files: "Using `A.tsx`, `b.css` and `demo.html` in `stardust-kit/<name>/`, add ... to my workbench's <mount point>:".
    - **3-6 numbered, testable requirements**: exact sizes (28px chip, 5x2px segments), counts (five levels), what is hidden
@@ -20,7 +20,7 @@ nothing else. Success = the component works in the user's workbench after one ru
 
 - Reference only files that exist in the folder. Check each name.
 - Prefer numbers to adjectives. "28px tall" beats "compact".
-- State mount point in Stardust/T3 Code terms (composer model picker, top bar, reasoning-effort picker, sidebar).
+- State mount point in Stardust/Stardust terms (composer model picker, top bar, reasoning-effort picker, sidebar).
 - Say what NOT to change (keep the popover height; keep single-account chips unbadged).
 - Keep zh and en identical in substance; translate, do not rewrite.
 

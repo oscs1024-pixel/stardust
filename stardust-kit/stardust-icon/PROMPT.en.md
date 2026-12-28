@@ -2,7 +2,7 @@
 
 Status: **In Stardust**. Stardust’s app icon (T2); the in-app star mark lives in StardustMark.tsx.
 
-Send the prompt below to Claude Code / Codex / T3 Code as is:
+Send the prompt below to Claude Code / Codex / Stardust as is:
 
 ```text
 Using the SVG icon set and `demo.html` in `stardust-kit/stardust-icon/`, make your own “ringed star” style icon set for my project (swap in your own shape if you like):

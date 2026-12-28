@@ -208,7 +208,7 @@ const MemoryProposeTool = Tool.make("memory_propose", {
 const MemoryListTool = Tool.make("memory_list", {
   ...shared,
   description:
-    "Read approved T3 memories, global plus this thread's project by default. Pending proposals are never returned. Project scope may only name this thread's project.",
+    "Read approved Stardust memories, global plus this thread's project by default. Pending proposals are never returned. Project scope may only name this thread's project.",
   parameters: Schema.Struct({ scope: Schema.optional(MemoryScope) }),
   success: Schema.Array(MemoryEntry),
   dependencies: [...shared.dependencies, ServerSettings.ServerSettingsService],

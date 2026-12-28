@@ -2,7 +2,7 @@
 
 Status: **Design draft**. This is the toggle in this page’s nav bar. It is still a design draft and is not in the app.
 
-Send the prompt below to Claude Code / Codex / T3 Code as is:
+Send the prompt below to Claude Code / Codex / Stardust as is:
 
 ```text
 Using `stardust-kit/theme-toggle/demo.html`, build a light/dark theme toggle for my nav bar:

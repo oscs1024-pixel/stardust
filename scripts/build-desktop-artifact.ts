@@ -2905,8 +2905,8 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 
 export function resolveDesktopProductName(version: string): string {
   return resolveDesktopUpdateChannel(version) === "nightly"
-    ? "T3 Code (Nightly)"
-    : (desktopPackageJson.productName ?? "T3 Code");
+    ? "Stardust (Nightly)"
+    : (desktopPackageJson.productName ?? "Stardust");
 }
 
 export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
@@ -2942,7 +2942,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       platform === "win"
         ? "Stardust-v${version}-Windows-${arch}-Setup.${ext}"
         : "Stardust-${version}-${arch}.${ext}",
-    ...(platform === "win" ? { copyright: STARDUST_WINDOWS_BRAND.publisher } : {}),
+    copyright: platform === "win" ? STARDUST_WINDOWS_BRAND.publisher : "Copyright © 2026 OpenSource Xiaoxin",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -3091,7 +3091,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       icon: "icons",
       category: "Development",
       synopsis: "Desktop GUI for coding agents",
-      maintainer: "T3 Tools <hello@t3.codes>",
+      maintainer: "OpenSource Xiaoxin",
       protocols: [
         {
           name: "Stardust",
@@ -4160,7 +4160,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
         : "Stardust is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
     homepage: "https://github.com/zds-xiaoxin/stardust",
-    author: options.platform === "win" ? STARDUST_WINDOWS_BRAND.publisher : "T3 Tools",
+    author: options.platform === "win" ? STARDUST_WINDOWS_BRAND.publisher : "OpenSource Xiaoxin",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,
@@ -4489,7 +4489,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
 }).pipe(
-  Command.withDescription("Build a desktop artifact for T3 Code."),
+  Command.withDescription("Build a desktop artifact for Stardust."),
   Command.withHandler((input) => Effect.flatMap(resolveBuildOptions(input), buildDesktopArtifact)),
 );
 

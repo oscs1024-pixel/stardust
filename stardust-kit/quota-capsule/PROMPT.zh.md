@@ -2,7 +2,7 @@
 
 状态：**已在星尘里**。有订阅额度读数时才显示。
 
-直接把下面这段提示词发给 Claude Code / Codex / T3 Code：
+直接把下面这段提示词发给 Claude Code / Codex / 星尘：
 
 ```text
 请参考 `stardust-kit/quota-capsule/` 里的 `QuotaTopbar.tsx`、`quotaTopbar.module.css`、`quotaTopbarModel.ts`，给我的工作台顶栏加一组「额度胶囊」：

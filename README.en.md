@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/brand/stardust-icon.png">
-    <img src="assets/brand/stardust-icon-animated.svg" width="128" height="128" alt="Stardust Agent icon">
+    <img src="assets/brand/stardust-icon.png" width="128" height="128" alt="Stardust Agent icon">
   </picture>
 </p>
 

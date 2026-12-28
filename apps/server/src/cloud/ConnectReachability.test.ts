@@ -449,7 +449,7 @@ describe("ConnectReachability DNS failures", () => {
   );
 });
 
-describe("T3 Connect troubleshooting links", () => {
+describe("Remote Connect troubleshooting links", () => {
   it("each section names a heading in the user guide", () => {
     const guide = NodeFS.readFileSync(
       new URL("../../../../docs/user/t3-connect-troubleshooting.md", import.meta.url),
@@ -464,6 +464,10 @@ describe("T3 Connect troubleshooting links", () => {
           .replace(/ /g, "-"),
       ),
     );
+    // Preserve old deep links with explicit anchors directly above renamed headings.
+    for (const match of guide.matchAll(/^<a id="([a-z0-9-]+)"><\/a>\n\n## /gm)) {
+      anchors.add(match[1]!);
+    }
     for (const section of T3_CONNECT_TROUBLESHOOTING_SECTIONS) {
       expect(anchors, section).toContain(section);
     }

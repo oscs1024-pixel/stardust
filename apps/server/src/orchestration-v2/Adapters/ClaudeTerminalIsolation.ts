@@ -116,7 +116,7 @@ export function isolateClaudeTerminalOptions(
     root === NodePath.parse(root).root ||
     protectedPaths.some((p) => within(root, p) || within(p, root))
   ) {
-    fail("the sandbox overlaps the default Claude or T3 account");
+    fail("the sandbox overlaps the default Claude or external account");
   }
   rejectLinks(root);
   const marker = NodePath.join(root, ".t3-claude-tui-sandbox");

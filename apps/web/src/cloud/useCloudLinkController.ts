@@ -79,7 +79,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     const message =
       thrownErrorMessage(cause, m) ?? m(msg("Could not update Remote Connect access."));
     const traceId = findErrorTraceId(cause);
-    console.error("[t3-connect] Could not update T3 Connect", { message, traceId, cause });
+    console.error("[t3-connect] Could not update Remote Connect", { message, traceId, cause });
     setOperationError(
       traceId ? m(msg("{message} Trace ID: {traceId}", { message, traceId })) : message,
     );

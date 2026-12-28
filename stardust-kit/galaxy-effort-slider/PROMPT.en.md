@@ -2,7 +2,7 @@
 
 Status: **In Stardust**. The effort slider the current app ships.
 
-Send the prompt below to Claude Code / Codex / T3 Code as is:
+Send the prompt below to Claude Code / Codex / Stardust as is:
 
 ```text
 Using `stardust-kit/galaxy-effort-slider/` (`GalaxyEffortSlider.tsx`, `galaxyEffortCanvas.js`, `galaxyEffort.css`, `galaxyEffortLevels.ts` and `demo.html`), install the “galaxy effort slider” in my workbench’s reasoning-effort picker:

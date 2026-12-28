@@ -242,7 +242,7 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Create\nCreating\nCreated\nT3 threads",
+    "Create\nCreating\nCreated\nStardust threads",
     {
       detail: msg(
         "{status, select, inProgress {Creating Stardust threads} completed {Created Stardust threads} failed {Failed to create Stardust threads} declined {Declined to create Stardust threads} stopped {Stopped creating Stardust threads} other {Creating Stardust threads}}",
@@ -258,7 +258,7 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "List\nListing\nListed\nT3 threads",
+    "List\nListing\nListed\nStardust threads",
     {
       detail: msg(
         "{status, select, inProgress {Listing Stardust threads} completed {Listed Stardust threads} failed {Failed to list Stardust threads} declined {Declined to list Stardust threads} stopped {Stopped listing Stardust threads} other {Listing Stardust threads}}",
@@ -682,7 +682,7 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Update\nUpdating\nUpdated\nT3 thread metadata",
+    "Update\nUpdating\nUpdated\nStardust thread metadata",
     {
       detail: msg(
         "{status, select, inProgress {Updating Stardust thread metadata} completed {Updated Stardust thread metadata} failed {Failed to update Stardust thread metadata} declined {Declined to update Stardust thread metadata} stopped {Stopped updating Stardust thread metadata} other {Updating Stardust thread metadata}}",

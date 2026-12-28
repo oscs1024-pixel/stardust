@@ -2,7 +2,7 @@
 
 状态：**设计稿**。这就是本页导航栏右上角正在用的开关；仍是设计稿，应用里没有它。
 
-直接把下面这段提示词发给 Claude Code / Codex / T3 Code：
+直接把下面这段提示词发给 Claude Code / Codex / 星尘：
 
 ```text
 请参考 `stardust-kit/theme-toggle/demo.html`，给我的导航栏做一个深浅主题开关：

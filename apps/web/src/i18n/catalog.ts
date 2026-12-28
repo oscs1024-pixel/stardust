@@ -461,7 +461,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Ask AI to connect it": "让 AI 帮我接入",
   "Try another": "换一个",
   "Claude/GPT-OSS shared": "Claude/GPT-OSS 共用",
-  "T3 does not use this": "星尘未使用",
   "Stardust does not use this": "星尘未使用",
   "It's a little early to use this": "现在用有点早",
   "Choose a reset credit": "选择要用的重置卡",
@@ -638,7 +637,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   按小时: "按小时",
   把鼠标移到格子上看那一小时: "把鼠标移到格子上看那一小时",
   未定价: "未定价",
-  "不在 T3 会话里": "不在星尘会话里",
   "不在 Stardust 会话里": "不在星尘会话里",
   此服务器未上报: "此服务器未上报",
   按模型: "按模型",
@@ -826,8 +824,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Daily tokens": "每日令牌",
   "Cursor usage is not included · Sign in to Cursor CLI using this Mac's keychain":
     "Cursor 的用量还没算进来 · 需要在本机钥匙串里登录一次 Cursor 命令行",
-  "Run this command in your own terminal, then enable keychain usage. T3 will not run a login command for you.":
-    "在本机终端运行下方命令，登录后再启用用量读取。星尘不会自动执行登录命令。",
   "Run this command in your own terminal, then enable keychain usage. Stardust will not run a login command for you.":
     "在本机终端运行下方命令，登录后再启用用量读取。星尘不会自动执行登录命令。",
   "I signed in · Enable usage": "已登录 · 启用用量读取",
@@ -873,10 +869,8 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Could not write a review guide": "无法生成审阅指南",
   "Side chat": "侧聊",
   "Side chats": "旁聊",
-  "It's no longer on your T3 Connect account.": "它已不在你的第三方远程连接账号中。",
-  "This doesn't change your T3 Connect account. To deregister it there, use":
+  "This doesn't change your Remote Connect account. To deregister it there, use":
     "此操作不会更改你的第三方远程连接账号。如需在账号中注销，请使用",
-  "On the computer with your code, start T3 Code or run": "在存放代码的电脑上启动星尘，或运行",
   "On the computer with your code, start Stardust or run": "在存放代码的电脑上启动星尘，或运行",
   ", then run:": "，然后运行：",
   "On a tailnet, run": "如使用 Tailscale 网络，请改为运行",
@@ -918,7 +912,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "This environment did not accept your session. Reconnect to try again.":
     "此环境未接受当前连接。请重新连接后重试。",
   "Could not verify your permissions. Retrying automatically.": "无法核验权限，正在自动重试。",
-  "T3 Code home": "星尘首页",
   "Stardust home": "星尘首页",
   "{label} source": "{label}来源",
   "{label} reference": "{label}引用",
@@ -933,8 +926,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Enter the 1Password account.": "请输入 1Password 账号。",
   "The name needs at least one letter or digit.": "名称至少需要包含一个英文字母或数字。",
   "A secret provider with this name exists.": "已存在同名密钥提供方。",
-  "Update T3 Code on {environment} to manage its secret providers.":
-    "更新{environment}上的星尘，以管理密钥提供方。",
   "Update Stardust on {environment} to manage its secret providers.":
     "更新{environment}上的星尘，以管理密钥提供方。",
   "Connect an environment to manage the secret providers its provider variables read from.":
@@ -972,8 +963,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Preview cleanup of rotated logs older than 30 days": "预览清理 30 天前的轮转日志",
   "A verified compressed copy is kept for recovery.": "保留已校验压缩副本，可恢复。",
   "Files in this plan": "本次文件清单",
-  "The overview covers T3 data directories and Codex history. Other detected caches and registered archives are listed below; this is not a whole-disk scan.":
-    "概览统计星尘数据目录和 Codex 历史；其他已识别缓存及登记归档列在下方，未进行全盘扫描。",
   "The overview covers Stardust data directories and Codex history. Other detected caches and registered archives are listed below; this is not a whole-disk scan.":
     "概览统计星尘数据目录和 Codex 历史；其他已识别缓存及登记归档列在下方，未进行全盘扫描。",
   "Storage breakdown and measurement scope": "占用分布与统计范围",
@@ -1025,7 +1014,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Cleanup rules and run": "清理规则与执行",
   "Measure sizes": "测量容量",
   "Refresh sizes": "刷新容量",
-  "T3 data volume": "星尘数据所在磁盘",
   "Stardust data volume": "星尘数据所在磁盘",
   "All inspected volumes": "全部已检查磁盘",
   "Storage volume": "所在磁盘",
@@ -1120,9 +1108,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Ultrafast mode on": "已开启极速模式",
   "Fast mode on": "已开启快速模式",
   Ultrafast: "极速",
-  "Install T3 Code on your phone and sign in to T3 Connect to get push notifications and Live Activities.":
-    "在手机上安装星尘并登录第三方远程连接，即可接收推送通知和实时活动。",
-  "Install Stardust on your phone and sign in to T3 Connect to get push notifications and Live Activities.":
+  "Install Stardust on your phone and sign in to Remote Connect to get push notifications and Live Activities.":
     "在手机上安装星尘并登录第三方远程连接，即可接收推送通知和实时活动。",
   "Mobile devices that get notifications from your environments.":
     "接收来自你的环境的通知的移动设备。",
@@ -1240,8 +1226,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "No settings found": "未找到设置",
   "Settings search results": "设置搜索结果",
   Language: "语言",
-  "Choose the language used by T3 Code. Follow system uses your browser or operating system language.":
-    "选择星尘的界面语言。跟随系统时，将使用浏览器或操作系统的语言。",
   "Choose the language used by Stardust. Follow system uses your browser or operating system language.":
     "选择星尘的界面语言。跟随系统时，将使用浏览器或操作系统的语言。",
   "App language": "应用语言",
@@ -1260,7 +1244,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Glass opacity": "玻璃透明度",
   "Glass effect": "玻璃效果",
   "The desktop picture shows through the window edges, sidebar, right panel and top capsules. Works with the Stardust and Apple themes. Turns off while macOS “Reduce transparency” is on.":
-    "让桌面壁纸透过窗口四周、侧栏、右栏和顶部胶囊。仅 Stardust 和 Apple 主题支持。macOS 开启“减少透明度”时自动关闭。",
+    "让桌面壁纸透过窗口四周、侧栏、右栏和顶部胶囊。仅星尘和 Apple 主题支持。macOS 开启“减少透明度”时自动关闭。",
   "Reset glass opacity to default": "将玻璃透明度恢复默认",
   "Environment identification": "环境标识",
   "Interface font": "界面字体",
@@ -1618,7 +1602,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   Average: "平均值",
   Current: "当前",
   Peak: "峰值",
-  "T3 system footprint": "星尘系统资源占用",
   "Stardust system footprint": "星尘系统资源占用",
   "Live native counters for the server, providers, terminals, desktop processes, and the monitor itself.":
     "实时显示服务器、服务提供方、终端、桌面进程及监控器自身的原生资源数据。",
@@ -1642,8 +1625,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Waiting for collector health.": "正在等待采集器状态。",
   "Identity: PID + start time": "标识：PID + 启动时间",
   "Logical bytes by operation": "按操作统计的逻辑字节数",
-  "Native counters identify which process is reading or writing. These application-level counters identify known T3 operations so process spikes can be correlated with specific persistence and logging paths.":
-    "原生计数器用于识别具体读写进程；应用级计数器用于识别已知的星尘操作，以便将资源波动关联到具体的持久化和日志路径。",
   "Native counters identify which process is reading or writing. These application-level counters identify known Stardust operations so process spikes can be correlated with specific persistence and logging paths.":
     "原生计数器用于识别具体读写进程；应用级计数器用于识别已知的星尘操作，以便将资源波动关联到具体的持久化和日志路径。",
   "{count} process": "{count} 个进程",
@@ -1676,7 +1657,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   GPU: "GPU",
   "Electron utility": "Electron 工具进程",
   Monitor: "监控器",
-  "T3 process": "星尘进程",
   "Stardust process": "星尘进程",
   "Storage bytes": "存储字节数",
   "Logical bytes": "逻辑字节数",
@@ -1686,8 +1666,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "当前服务器进程的所有实时子进程 CPU 总用量，不含桌面外壳及其他父进程。",
   "Total resident memory across live child processes of the current server process. The desktop shell and other parent processes are not included.":
     "当前服务器进程的所有实时子进程常驻内存总量，不含桌面外壳及其他父进程。",
-  "Approximate active CPU time for the T3 server root process and its descendants during the selected window.":
-    "所选时间范围内，星尘服务器根进程及其子进程的近似活跃 CPU 时间。",
   "Approximate active CPU time for the Stardust server root process and its descendants during the selected window.":
     "所选时间范围内，星尘服务器根进程及其子进程的近似活跃 CPU 时间。",
   "In-memory process samples retained by the server. This resets when the server restarts.":
@@ -1702,8 +1680,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Failed to send {signal} to process {pid}.": "向进程 {pid} 发送 {signal} 失败。",
   "Could not send {signal}": "无法发送 {signal}",
   "Process already exited": "进程已退出",
-  "The process is not a child of the T3 Server. It might already have exited.":
-    "此进程已不再是星尘服务器的子进程，可能已经退出。",
   "The process is not a child of the Stardust Server. It might already have exited.":
     "此进程已不再是星尘服务器的子进程，可能已经退出。",
   "No available editors found.": "未找到可用的编辑器。",
@@ -1723,8 +1699,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "这会比默认的缓冲输出慢很多，并影响阅读体验。此开关仅用于向后兼容。",
   "Brings back the original sidebar with per-project thread trees. The default sidebar shows one flat list: active work as rich cards, settled threads as compact rows.":
     "恢复按项目显示任务树的原版侧栏。默认侧栏使用一个扁平列表：活跃工作显示为详细卡片，已收起任务显示为紧凑行。",
-  "Choose how T3 Code looks. Use a built-in theme or make your own.":
-    "选择星尘的显示方式。使用内置主题，或创建自己的主题。",
   "Choose how Stardust looks. Use a built-in theme or make your own.":
     "选择星尘的显示方式。使用内置主题，或创建自己的主题。",
   "Appearance mode": "外观模式",
@@ -1808,7 +1782,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Update existing": "更新现有主题",
   "Keep both": "全部保留",
   "Theme file": "主题文件",
-  "Drop T3 Code or VS Code .json files": "将星尘或 VS Code 的 .json 文件拖到此处",
   "Drop Stardust or VS Code .json files": "将星尘或 VS Code 的 .json 文件拖到此处",
   "Add theme": "添加主题",
   "Search community themes": "搜索社区主题",
@@ -1995,7 +1968,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "API endpoint": "API 地址",
   "Override the Cursor API endpoint for this instance.": "覆盖此实例使用的 Cursor API 地址。",
   "Server URL": "服务器 URL",
-  "Leave blank to let T3 Code spawn the server when needed.": "留空时，由星尘在需要时启动服务器。",
   "Leave blank to let Stardust spawn the server when needed.": "留空时，由星尘在需要时启动服务器。",
   "Server password": "服务器密码",
   "Stored in plain text on disk.": "以明文形式保存在磁盘上。",
@@ -2016,8 +1988,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Checking provider status": "正在检查服务提供方状态",
   "Waiting for the server to report installation and authentication details.":
     "正在等待服务器返回安装和认证信息。",
-  "This provider is installed but disabled for new sessions in T3 Code.":
-    "此服务提供方已安装，但不会用于新会话。",
   "This provider is installed but disabled for new sessions in Stardust.":
     "此服务提供方已安装，但不会用于新会话。",
   "Not found": "未找到",
@@ -2033,7 +2003,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   Available: "可用",
   "Installed and ready, but authentication could not be verified.":
     "已安装并可使用，但无法验证认证状态。",
-  "{provider} is disabled in T3 Code settings.": "已在星尘设置中禁用 {provider}。",
   "{provider} is disabled in Stardust settings.": "已在星尘设置中禁用 {provider}。",
   "{provider} CLI ({command}) is not installed or not on PATH.":
     "未安装 {provider} CLI（{command}），或其不在 PATH 中。",
@@ -2225,28 +2194,14 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Exposed on all interfaces. Pairing links use {host}.":
     "已在所有网络接口上开放。配对链接使用 {host}。",
   "Add environment": "添加环境",
-  "Sign in to T3 Connect to manage this environment.": "请登录第三方远程连接以管理此环境。",
-  "Your session does not have permission to manage T3 Connect access.":
-    "当前会话无权管理第三方远程连接访问权限。",
-  "T3 Connect linked": "已连接第三方远程连接",
-  "T3 Connect tunnel disabled": "已停用第三方远程连接隧道",
-  "T3 Connect unlinked": "已断开第三方远程连接",
-  "This environment is available through T3 Connect.": "此环境现可通过第三方远程连接访问。",
+  "Sign in to Remote Connect to manage this environment.": "请登录第三方远程连接以管理此环境。",
   "The managed tunnel was removed. Agent activity publishing stays on.":
     "托管隧道已移除，Agent 动态发布仍保持开启。",
-  "This environment is no longer available through T3 Connect.":
-    "此环境已无法通过第三方远程连接访问。",
   "Agent activity enabled": "已启用 Agent 动态",
   "Agent activity disabled": "已停用 Agent 动态",
   "This environment publishes agent activity to your mobile clients.":
     "此环境会向移动客户端发布 Agent 活动。",
   "This environment will stop publishing agent activity.": "此环境将停止发布 Agent 动态。",
-  "This environment is available to your other devices through T3 Connect.":
-    "其他设备现在可以通过第三方远程连接访问此环境。",
-  "Make this environment available to your other devices through T3 Connect.":
-    "让其他设备可通过第三方远程连接访问此环境。",
-  "Send activity to mobile notifications and Live Activities without T3 Connect.":
-    "无需第三方远程连接，即可将动态发送到移动端通知和实时活动。",
   "Publish agent activity to mobile clients": "向移动客户端发布 Agent 动态",
   "SSH host or alias": "SSH 主机或别名",
   "Search hosts or type devbox": "搜索主机或输入 devbox",
@@ -2266,18 +2221,12 @@ export const zhCN: Readonly<Record<string, string>> = {
   Remove: "移除",
   "Removing...": "正在移除...",
   "No saved remote environments": "暂无已保存的远程环境",
-  "Click “Add environment” to pair another environment, or connect one from T3 Connect.":
-    "点击“添加环境”以配对其他环境，也可以从第三方远程连接连接环境。",
   "Click “Add environment” to pair another environment.": "点击“添加环境”以配对其他环境。",
   "Enable network access": "启用网络访问",
   "Enable network access?": "启用网络访问？",
   "Disable network access?": "停用网络访问？",
-  "T3 Code will restart to expose this environment over the network.":
-    "星尘将重新启动，并允许通过网络访问此环境。",
   "Stardust will restart to expose this environment over the network.":
     "星尘将重新启动，并允许通过网络访问此环境。",
-  "T3 Code will restart and limit this environment back to this machine.":
-    "星尘将重新启动，并把此环境限制为仅本机可访问。",
   "Stardust will restart and limit this environment back to this machine.":
     "星尘将重新启动，并把此环境限制为仅本机可访问。",
   "Restarting...": "正在重新启动...",
@@ -2289,26 +2238,16 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Start the WSL backend": "启动 WSL 后端",
   "Run only the WSL backend?": "仅运行 WSL 后端？",
   "Re-enable the Windows backend?": "重新启用 Windows 后端？",
-  "T3 Code will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.":
-    "星尘将在 Windows 后端上重新启动。通过 WSL 打开的任务和项目会安全保留在发行版中，重新启用 WSL 后即可再次使用。",
   "Stardust will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.":
     "星尘将在 Windows 后端上重新启动。通过 WSL 打开的任务和项目会安全保留在发行版中，重新启用 WSL 后即可再次使用。",
-  "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in T3 Code until you re-enable WSL.":
-    "WSL 后端将停止。通过 WSL 打开的任务和项目会安全保留在发行版中，但在重新启用 WSL 前无法在星尘中访问。",
   "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Stardust until you re-enable WSL.":
     "WSL 后端将停止。通过 WSL 打开的任务和项目会安全保留在发行版中，但在重新启用 WSL 前无法在星尘中访问。",
-  "T3 Code will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.":
-    "星尘将在新的发行版上重新启动 WSL 后端。当前发行版中仍在运行的会话会被中断。",
   "Stardust will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.":
     "星尘将在新的发行版上重新启动 WSL 后端。当前发行版中仍在运行的会话会被中断。",
   "Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.":
     "可以让 WSL 与 Windows 后端同时运行，也可以停止 Windows 后端并仅使用 WSL。之后仍可在设置中更改。",
-  "T3 Code will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.":
-    "星尘将重新启动并仅运行 WSL 后端。再次关闭此选项前，Windows 侧的项目将无法访问。",
   "Stardust will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.":
     "星尘将重新启动并仅运行 WSL 后端。再次关闭此选项前，Windows 侧的项目将无法访问。",
-  "T3 Code will restart and bring the Windows backend back up alongside WSL.":
-    "星尘将重新启动，并在 WSL 之外恢复 Windows 后端。",
   "Stardust will restart and bring the Windows backend back up alongside WSL.":
     "星尘将重新启动，并在 WSL 之外恢复 Windows 后端。",
   "Applying...": "正在应用...",
@@ -2405,8 +2344,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   Off: "关",
   "Default distro": "默认发行版",
   "WSL only": "仅使用 WSL",
-  "Stop the Windows backend and run only the WSL backend. Useful if you develop entirely inside WSL and don't want a second backend process. T3 Code restarts when you change this.":
-    "停止 Windows 后端，仅运行 WSL 后端。适合完全在 WSL 中开发且不需要第二个后端进程的情况。修改后星尘会重启。",
   "Stop the Windows backend and run only the WSL backend. Useful if you develop entirely inside WSL and don't want a second backend process. Stardust restarts when you change this.":
     "停止 Windows 后端，仅运行 WSL 后端。适合完全在 WSL 中开发且不需要第二个后端进程的情况。修改后星尘会重启。",
   "Run WSL only": "仅运行 WSL 后端",
@@ -2421,13 +2358,9 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Enter a port from 1 to 65535.": "请输入 1 到 65535 之间的端口。",
   "Pending MagicDNS endpoint": "等待生成 MagicDNS 地址",
   "Disable Tailscale HTTPS?": "禁用 Tailscale HTTPS？",
-  "T3 Code will restart the local backend without Tailscale Serve.":
-    "星尘将重启本地后端，并停止使用 Tailscale Serve。",
   "Stardust will restart the local backend without Tailscale Serve.":
     "星尘将重启本地后端，并停止使用 Tailscale Serve。",
   "Set up Tailscale HTTPS?": "设置 Tailscale HTTPS？",
-  "T3 Code will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.":
-    "星尘将重启本地后端、启用 Tailscale Serve，并让 Tailscale 将 HTTPS 流量转发到此后端。",
   "Stardust will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.":
     "星尘将重启本地后端、启用 Tailscale Serve，并让 Tailscale 将 HTTPS 流量转发到此后端。",
   "Administrative access": "管理权限",
@@ -2497,8 +2430,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Install Git on the server, add optional hosting integrations or credentials your workspace needs, then rescan.":
     "请在服务器上安装 Git，并按工作区需要添加可选的托管服务集成或凭据，然后重新扫描。",
   Scan: "扫描",
-  "Some shortcuts may be claimed by the browser before T3 Code sees them. Use the desktop app for better keybinding support.":
-    "部分快捷键可能会先被浏览器占用，星尘无法接收。使用桌面应用可获得更完整的快捷键支持。",
   "Some shortcuts may be claimed by the browser before Stardust sees them. Use the desktop app for better keybinding support.":
     "部分快捷键可能会先被浏览器占用，星尘无法接收。使用桌面应用可获得更完整的快捷键支持。",
   Keybinding: "快捷键",
@@ -2540,8 +2471,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "请先修正上方表达式，再继续使用可视化编辑。",
   "Unknown condition: {condition}": "未知条件：{condition}",
   "Unknown conditions: {conditions}": "未知条件：{conditions}",
-  "T3 Code does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.":
-    "星尘暂时无法识别此条件。仍可保存，但只有运行时提供该条件时才可能匹配。",
   "Stardust does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.":
     "星尘暂时无法识别此条件。仍可保存，但只有运行时提供该条件时才可能匹配。",
   "Conflicts with {binding}.": "与 {binding} 冲突。",
@@ -2975,18 +2904,15 @@ export const zhCN: Readonly<Record<string, string>> = {
   "The project is still available. Try opening the draft again.": "项目仍然可用，请重新打开草稿。",
   "Add a project to start your first thread.": "添加项目以开始第一个任务。",
   "Connect an environment to get started": "连接环境以开始使用",
-  "Sign in to T3 Connect to connect a linked environment through its managed tunnel, or add a reachable backend manually.":
+  "Sign in to Remote Connect to connect a linked environment through its managed tunnel, or add a reachable backend manually.":
     "登录第三方远程连接，通过托管隧道连接已关联的环境，或手动添加可访问的后端。",
   "Add a reachable backend manually to start working from this browser.":
     "手动添加可访问的后端，即可在此浏览器中开始工作。",
   "Open Connections": "打开连接设置",
-  "Connect to a computer running T3 Code": "连接运行星尘的设备",
   "Connect to a computer running Stardust": "连接运行星尘的设备",
-  "This browser connects to T3 Code running on your computer or a server. Start the T3 Code desktop app or command-line server on that machine and keep it running.":
-    "此浏览器会连接到电脑或服务器上运行的星尘。请在该设备上启动星尘桌面客户端或命令行服务器，并保持其运行。",
   "This browser connects to Stardust running on your computer or a server. Start the Stardust desktop app or command-line server on that machine and keep it running.":
     "此浏览器会连接到电脑或服务器上运行的星尘。请在该设备上启动星尘桌面客户端或命令行服务器，并保持其运行。",
-  "Enable T3 Connect on that machine, then open Connections here to sign in with the same account. You can also add the machine using a pairing link.":
+  "Enable Remote Connect on that machine, then open Connections here to sign in with the same account. You can also add the machine using a pairing link.":
     "请在该设备上启用第三方远程连接，再在此处打开“连接”并使用同一账号登录；也可以使用配对链接添加设备。",
   "Open Connections and add that machine using its pairing link. This browser must be able to reach it.":
     "请打开“连接”，使用该设备的配对链接进行添加。此浏览器必须能够访问该设备。",
@@ -3081,7 +3007,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Loading...": "正在加载...",
   "Load more pull requests": "加载更多拉取请求",
   "Pull requests unavailable": "拉取请求不可用",
-  "Update your T3 Code servers to browse pull requests.": "请更新星尘服务器后再浏览拉取请求。",
   "Update your Stardust servers to browse pull requests.": "请更新星尘服务器后再浏览拉取请求。",
   "This host could not be read.": "无法读取此托管服务。",
   "The latest request failed. Showing the last pull requests loaded.":
@@ -3606,27 +3531,14 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Validating executable": "正在验证可执行文件",
   "Activating installation": "正在启用安装",
   "Install relay client?": "安装中继客户端？",
-  "T3 Code is preparing this environment for secure access through T3 Connect.":
-    "星尘正在为此环境配置通过第三方远程连接的安全访问。",
-  "Stardust is preparing this environment for secure access through T3 Connect.":
-    "星尘正在为此环境配置通过第三方远程连接的安全访问。",
-  "T3 Code needs the relay client to make this environment available through T3 Connect.":
-    "星尘需要安装中继客户端，才能通过第三方远程连接访问此环境。",
-  "Stardust needs the relay client to make this environment available through T3 Connect.":
-    "星尘需要安装中继客户端，才能通过第三方远程连接访问此环境。",
   "{current} of {total}": "第 {current} 项，共 {total} 项",
   "Relay client installation progress": "中继客户端安装进度",
-  "Keep T3 Code open while the relay client is installed.": "安装中继客户端期间请保持星尘运行。",
   "Keep Stardust open while the relay client is installed.": "安装中继客户端期间请保持星尘运行。",
   "Managed relay client": "托管中继客户端",
-  "T3 Code will download and install version {version} locally.":
-    "星尘将在本机下载并安装版本 {version}。",
   "Stardust will download and install version {version} locally.":
     "星尘将在本机下载并安装版本 {version}。",
   "Download and install": "下载并安装",
   "SSH Password Required": "需要 SSH 密码",
-  "T3 needs your SSH password to connect to {target}. The password is passed to the local SSH process for this connection attempt and is not saved by T3 Code.":
-    "星尘需要使用 SSH 密码连接到 {target}。密码只会传递给本机 SSH 进程完成本次连接，星尘不会保存该密码。",
   "Stardust needs your SSH password to connect to {target}. The password is passed to the local SSH process for this connection attempt and is not saved by Stardust.":
     "星尘需要使用 SSH 密码连接到 {target}。密码只会传递给本机 SSH 进程完成本次连接，星尘不会保存该密码。",
   Password: "密码",
@@ -3635,10 +3547,8 @@ export const zhCN: Readonly<Record<string, string>> = {
   "SSH password prompt failed.": "SSH 密码请求失败。",
   "Use SSH keys to avoid repeated password prompts on new SSH sessions.":
     "使用 SSH 密钥可避免在新的 SSH 会话中重复输入密码。",
-  "Set up T3 Connect": "设置第三方远程连接",
   "Mesh your devices together - publish this environment and connect the rest, all in one place.":
     "发布当前环境并连接其他设备，在一个位置完成设备互联。",
-  "T3 Connect enabled": "已启用第三方远程连接",
   "Don't show this again": "不再显示",
   "Not now": "暂不设置",
   "Step {index}": "第 {index} 步",
@@ -3651,12 +3561,10 @@ export const zhCN: Readonly<Record<string, string>> = {
   "No other environments are published to your account yet. Publish one from another device and it will show up here.":
     "你的账号还没有发布其他环境。请从另一台设备发布环境，随后会显示在这里。",
   "Environment added": "已添加环境",
-  "Connecting to {environment} through T3 Connect.": "正在通过第三方远程连接连接到 {environment}。",
   "Could not connect environment": "无法连接环境",
-  "Could not connect the T3 Connect environment.": "无法连接第三方远程连接环境。",
   "Copy trace ID": "复制跟踪 ID",
   "You appear to be offline.": "当前似乎处于离线状态。",
-  "Could not load T3 Connect environments": "无法加载第三方远程连接环境",
+  "Could not load Remote Connect environments": "无法加载第三方远程连接环境",
   "Available - Relay online": "可用 - 中继在线",
   "Available - Relay offline": "可用 - 中继离线",
   "Available - Checking relay status...": "可用 - 正在检查中继状态...",
@@ -3987,8 +3895,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "This draft no longer points to an available project.": "此草稿指向的项目已不可用。",
   "Could not start implementation thread": "无法启动实施任务",
   "An error occurred while creating the new thread.": "创建新任务时发生错误。",
-  "Update this environment's T3 Code server to browse pull requests.":
-    "请更新此环境的星尘服务端以浏览拉取请求。",
   "Update this environment's Stardust server to browse pull requests.":
     "请更新此环境的星尘服务端以浏览拉取请求。",
   "Scroll to end": "滚动到底部",
@@ -4061,11 +3967,11 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Ready to code.": "可以开始编程了。",
   "Summarize your review (required to request changes)": "总结评审意见（要求修改时必填）",
   "Refreshing pull request": "正在刷新拉取请求",
-  "T3 Connect · Not added · Client not supported": "第三方远程连接 · 未添加 · 不支持此客户端",
-  "T3 Connect · Not added · Relay online": "第三方远程连接 · 未添加 · 中继在线",
-  "T3 Connect · Not added · Relay offline": "第三方远程连接 · 未添加 · 中继离线",
-  "T3 Connect · Not added · Checking relay status…": "第三方远程连接 · 未添加 · 正在检查中继状态…",
-  "T3 Connect · Not added · Relay status unavailable": "第三方远程连接 · 未添加 · 中继状态不可用",
+  "Remote Connect · Not added · Client not supported": "第三方远程连接 · 未添加 · 不支持此客户端",
+  "Remote Connect · Not added · Relay online": "第三方远程连接 · 未添加 · 中继在线",
+  "Remote Connect · Not added · Relay offline": "第三方远程连接 · 未添加 · 中继离线",
+  "Remote Connect · Not added · Checking relay status…": "第三方远程连接 · 未添加 · 正在检查中继状态…",
+  "Remote Connect · Not added · Relay status unavailable": "第三方远程连接 · 未添加 · 中继状态不可用",
   "Awaiting review": "待验收",
   "Use template": "使用模板",
   "Copy as Markdown": "复制为 Markdown",
@@ -4153,8 +4059,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Unpriced usage details": "未定价用量详情",
   "ChatGPT shared usage": "ChatGPT 共享用量",
   Unpriced: "未定价",
-  "This app connects to T3 Code running on your computer or a server. Start the T3 Code desktop app or command-line server on that machine and keep it running.":
-    "此应用连接到你电脑或服务器上运行的星尘。请在该设备上启动星尘桌面应用或命令行服务器，并保持运行。",
   "This app connects to Stardust running on your computer or a server. Start the Stardust desktop app or command-line server on that machine and keep it running.":
     "此应用连接到你电脑或服务器上运行的星尘。请在该设备上启动星尘桌面应用或命令行服务器，并保持运行。",
   "Filter by provider": "按提供商筛选",
@@ -4440,7 +4344,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   Agents: "智能体",
   "Could not finish setup": "无法完成设置",
   "Your settings could not be saved. Try again.": "无法保存设置，请重试。",
-  "Set up T3 Code": "设置星尘",
   "Set up Stardust": "设置星尘",
   "Connect your computers": "连接你的设备",
   "Choose one or more computers. We’ll set up agents and projects on each.":
@@ -4451,15 +4354,12 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Loading computers…": "正在加载设备…",
   "No computers linked yet.": "尚未关联设备。",
   "Run this on each computer you want to connect.": "请在每台要连接的设备上运行此命令。",
-  "Keep T3 Code running. Select the computers you want to set up above.":
-    "请保持星尘运行，并在上方选择要设置的设备。",
   "Keep Stardust running. Select the computers you want to set up above.":
     "请保持星尘运行，并在上方选择要设置的设备。",
   "Pairing failed.": "配对失败。",
   "Need a pairing link?": "需要配对链接？",
   Pair: "配对",
   "Run this on the computer with your code.": "请在存放代码的设备上运行此命令。",
-  "Start T3 Code first, or run": "请先启动星尘，或运行",
   "Start Stardust first, or run": "请先启动星尘，或运行",
   "Add --tailscale to use your tailnet.": "如需使用 Tailnet，请添加 --tailscale。",
   "Your agents": "你的 Agent",
@@ -4508,7 +4408,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Select an environment to see and change its model prices.": "选择一个环境以查看和修改模型价格。",
   "Model ID": "模型标识",
   "Cache read": "缓存读取",
-  "Not in a T3 thread": "未关联星尘会话",
   "Not in a Stardust thread": "未关联星尘会话",
   "Not reported by this server": "此服务器未提供项目归属",
   "Cache write": "缓存写入",
@@ -4552,7 +4451,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Could not read settings": "无法读取设置",
   "Still connecting": "仍在连接",
   "Your saved settings could not be loaded.": "无法加载已保存的设置。",
-  "T3 Code could not confirm this workspace.": "星尘无法确认此工作区。",
   "Stardust could not confirm this workspace.": "星尘无法确认此工作区。",
   Reload: "重新加载",
   "No actions configured.": "尚未配置操作。",
@@ -4736,7 +4634,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   Accept: "接受",
   "Take control to respond.": "取得控制后再回复。",
   "Browser connection was refused.": "浏览器连接被拒绝。",
-  "Could not update T3 Connect": "无法更新第三方远程连接",
   Threads: "会话",
   "Message matches": "消息内容匹配",
   "Search refs...": "搜索引用…",
@@ -4941,8 +4838,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Could not start update download": "无法开始下载更新",
   "Restoring your threads…": "正在恢复你的会话…",
   "Nightly needs the beta mobile app": "夜间版需要测试版移动应用",
-  "Nightly uses the new orchestrator. The App Store and Google Play versions of T3 Code cannot connect to it.":
-    "夜间版使用新的编排器。App Store 和 Google Play 上的星尘无法连接它。",
   "Nightly uses the new orchestrator. The App Store and Google Play versions of Stardust cannot connect to it.":
     "夜间版使用新的编排器。App Store 和 Google Play 上的星尘无法连接它。",
   "Mobile app": "移动应用",
@@ -5139,7 +5034,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Loading earlier turns…": "正在加载更早的回合…",
   "User message": "用户消息",
   "Sent by automation": "由自动化发送",
-  "Sent by T3 Code": "由星尘发送",
   "Sent by Stardust": "由星尘发送",
   "Open sending thread": "打开发送方会话",
   "Sent by another agent": "由另一个智能体发送",
@@ -5316,28 +5210,24 @@ export const zhCN: Readonly<Record<string, string>> = {
   "from this device?": "从此设备移除吗？",
   "This forgets its pairing, credentials, and cached threads here.":
     "这将忘记它在这里的配对、凭据和缓存的会话。",
-  "It stays on your T3 Connect account and keeps its host space. Deregister it in":
+  "It stays on your Remote Connect account and keeps its host space. Deregister it in":
     "它仍留在你的第三方远程连接账户中，并保留其主机名额。请在",
-  "T3 Connect settings": "第三方远程连接设置",
   "to free it.": "中解除登记以释放名额。",
   "Remove from this device": "从此设备移除",
-  "T3 Connect": "第三方远程连接",
-  "Sign in to T3 Connect": "登录第三方远程连接",
+  "Sign in to Remote Connect": "登录第三方远程连接",
   Deregister: "解除登记",
   "Deregister server": "解除服务器登记",
   "” will be removed from this account.": "”将从此账户中移除。",
-  "T3 Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.":
+  "Remote Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.":
     "第三方远程连接访问将被撤销，所有托管隧道都会移除，并空出一个主机名额。你设备上的本地连接不会改变。",
   "Deregistering…": "正在解除登记…",
   "Server deregistered": "服务器已解除登记",
-  "T3 Connect access was revoked and a host space is now available.":
-    "第三方远程连接访问已撤销，现在有一个可用的主机名额。",
   "Could not deregister server": "无法解除服务器登记",
   "Environments registered to your account. Connections on this device are managed in Settings.":
     "已登记到你账户的环境。此设备上的连接在设置中管理。",
   "Loading environments…": "正在加载环境…",
-  "No T3 Connect environments": "没有第三方远程连接环境",
-  "Link an environment from its local Settings to make it available through T3 Connect.":
+  "No Remote Connect environments": "没有第三方远程连接环境",
+  "Link an environment from its local Settings to make it available through Remote Connect.":
     "从环境的本地设置中关联它，即可通过第三方远程连接使用。",
   "Client not supported": "不支持此客户端",
   "Add route": "添加路由",
@@ -5347,14 +5237,9 @@ export const zhCN: Readonly<Record<string, string>> = {
   "The link is missing its authorization request. Run the connection command again and open the new link.":
     "链接缺少授权请求。请重新运行连接命令，打开新链接。",
   "Connecting your terminal": "正在连接你的终端",
-  "Redirecting to authorize T3 Connect for your CLI…":
-    "正在跳转，以便为你的 CLI 授权第三方远程连接…",
-  "Sign in to continue authorizing T3 Connect for your CLI.":
-    "请登录以继续为你的 CLI 授权第三方远程连接。",
   "Sign in": "去登录",
   "Don&apos;t show this again": "不再显示",
   "Enabling…": "正在启用…",
-  "T3 Code will download and install version": "星尘将下载并安装版本",
   "Stardust will download and install version": "星尘将下载并安装版本",
   "locally.": "（本地）。",
   "Reconnecting…": "正在重新连接…",
@@ -5364,7 +5249,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Snapshot taken, but no project is available": "已拍摄快照，但没有可用项目",
   "Add a project, then capture the window again.": "请添加项目，然后重新捕获该窗口。",
   "Snapshot failed": "快照失败",
-  "T3 needs your SSH password to connect to": "星尘需要你的 SSH 密码才能连接到",
   "Stardust needs your SSH password to connect to": "星尘需要你的 SSH 密码才能连接到",
   "Unable to open release notes": "无法打开发行说明",
   "Read more": "阅读更多",
@@ -5576,8 +5460,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Not connected, so setup skips": "未连接，因此设置会跳过",
   them: "它们",
   "up later from Settings.": "稍后可在设置中配置。",
-  "T3 Code collects anonymous usage data to help us improve it. To read more about how your data is used and how to opt out, see our":
-    "星尘会收集匿名用量数据，以帮助我们改进产品。若要了解数据如何使用以及如何退出，请参阅我们的",
   "Stardust collects anonymous usage data to help us improve it. To read more about how your data is used and how to opt out, see our":
     "星尘会收集匿名用量数据，以帮助我们改进产品。若要了解数据如何使用以及如何退出，请参阅我们的",
   "privacy policy": "隐私政策",
@@ -5612,7 +5494,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Profile:": "配置文件：",
   "Clear cookies": "清除 Cookie",
   "Clear cache": "清除缓存",
-  "Preview is only available in the T3 Code desktop app.": "预览仅在星尘桌面应用中可用。",
   "Preview is only available in the Stardust desktop app.": "预览仅在星尘桌面应用中可用。",
   "Pair this client again with preview access to control browser previews.":
     "请重新配对此客户端并授予预览权限，才能控制浏览器预览。",
@@ -5638,7 +5519,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Unable to capture screenshot": "无法截取屏幕",
   "Could not capture the picked element": "无法捕获所选元素",
   "The annotation was kept without the screenshot.": "标注已保留，但没有截图。",
-  "This tab is open in the T3 Code desktop app.": "此标签页在星尘桌面应用中打开。",
   "This tab is open in the Stardust desktop app.": "此标签页在星尘桌面应用中打开。",
   "Recording preview": "录制预览",
   "Open in right panel": "在右侧面板中打开",
@@ -5652,13 +5532,11 @@ export const zhCN: Readonly<Record<string, string>> = {
   "It opens as a draft. Nothing runs until you press Send.":
     "它会作为草稿打开。按下发送之前不会运行。",
   "This prompt had hidden characters, it may be malicious": "此提示含有隐藏字符，可能是恶意内容",
-  "T3 Code removed": "星尘已移除",
   "Stardust removed": "星尘已移除",
   "hidden character": "个隐藏字符",
   "Open in app": "在应用中打开",
   "Open in desktop app": "在桌面应用中打开",
   "Continue here": "在此继续",
-  "Get T3 Code": "获取星尘",
   "Get Stardust": "获取星尘",
   "Remember my choice": "记住我的选择",
   "Opening the link...": "正在打开链接…",
@@ -5856,7 +5734,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "ACP provider disabled": "ACP 模型通道已禁用",
   "Logged out of ACP agent": "已退出 ACP 智能体",
   "Native sessions": "原生会话",
-  "Resume agent-owned conversations as T3 threads.": "把智能体自己的对话作为星尘会话继续。",
   "Resume agent-owned conversations as Stardust threads.": "把智能体自己的对话作为星尘会话继续。",
   "Logging out": "正在退出登录",
   "Log out": "退出登录",
@@ -5919,20 +5796,15 @@ export const zhCN: Readonly<Record<string, string>> = {
   "is open, so its cookies can&rsquo;t be read yet. Quit it, then continue.":
     "正打开着，因此还不能读取其 Cookie。请退出它，然后继续。",
   "I&rsquo;ve quit it": "我已退出",
-  "Let T3 Code read": "允许星尘读取",
   "Let Stardust read": "允许星尘读取",
   "&rsquo;s cookies": "的 Cookie",
   "To import cookies from": "要从以下来源导入 Cookie：",
   // oxlint-disable-next-line t3code/no-em-dash-copy -- Exact upstream strings are translation lookup keys.
-  ", T3 Code needs Full Disk Access. Turn it on in System Settings, then come back to finish the import — you can revoke it again once the import is done.":
+  ", Stardust needs Full Disk Access. Turn it on in System Settings, then come back to finish the import — you can revoke it again once the import is done.":
     "，星尘需要完全磁盘访问权限。请在系统设置中开启，然后返回完成导入，导入完成后可以再次关闭。",
   "Full Disk Access": "完全磁盘访问权限",
-  "Access is still required. Quit and reopen T3 Code if you just allowed it, then retry the import.":
-    "仍需要访问权限。若刚刚允许，请退出并重新打开星尘，然后重试导入。",
   "Access is still required. Quit and reopen Stardust if you just allowed it, then retry the import.":
     "仍需要访问权限。若刚刚允许，请退出并重新打开星尘，然后重试导入。",
-  "If access doesn't update after you allow it, quit and reopen T3 Code, then retry the import.":
-    "若允许后访问权限没有更新，请退出并重新打开星尘，然后重试导入。",
   "If access doesn't update after you allow it, quit and reopen Stardust, then retry the import.":
     "若允许后访问权限没有更新，请退出并重新打开星尘，然后重试导入。",
   "Choose which cookies to import for": "选择要为以下对象导入哪些 Cookie：",
@@ -5954,20 +5826,15 @@ export const zhCN: Readonly<Record<string, string>> = {
     "只会保存这些更改。我们会保留一份备份。",
   "Save shortcut": "保存快捷键",
   "Remove shortcut": "移除快捷键",
-  "Allow T3 Code to read your desktop settings. You'll review any changes here before saving.":
-    "允许星尘读取你的桌面设置。保存前，你可以在这里查看任何更改。",
   "Allow Stardust to read your desktop settings. You'll review any changes here before saving.":
     "允许星尘读取你的桌面设置。保存前，你可以在这里查看任何更改。",
   "Preparing changes…": "正在准备更改…",
   "Review changes": "查看更改",
-  "Update T3 Code to finish setting up your shortcut.": "请更新星尘，以完成快捷键设置。",
   "Update Stardust to finish setting up your shortcut.": "请更新星尘，以完成快捷键设置。",
   "Connecting to your desktop…": "正在连接你的桌面…",
-  "Restart T3 Code to finish connecting your shortcut.": "请重启星尘，以完成快捷键连接。",
   "Restart Stardust to finish connecting your shortcut.": "请重启星尘，以完成快捷键连接。",
   Troubleshooting: "故障排除",
   "Settings file": "设置文件",
-  "T3 Code also reads any files included by this file.": "星尘也会读取此文件包含的所有文件。",
   "Stardust also reads any files included by this file.": "星尘也会读取此文件包含的所有文件。",
   "Linked to": "已链接到",
   "Choose a different file…": "选择其他文件…",
@@ -5985,8 +5852,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "把此绑定添加到 Hyprland 配置，然后保存。",
   "Change the keys if needed.": "需要的话可以改键。",
   "Copy shortcut": "复制快捷键",
-  "Turn capture off in T3 Code to stop it. Remove the shortcut from":
-    "在星尘中关闭捕获即可停止。请从",
   "Turn capture off in Stardust to stop it. Remove the shortcut from":
     "在星尘中关闭捕获即可停止。请从",
   "to free up the keys.": "中移除该快捷键以释放按键。",
@@ -5998,8 +5863,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Use a different account": "使用其他账户",
   "Continue with ChatGPT": "使用 ChatGPT 继续",
   "Your ChatGPT plan is connected": "你的 ChatGPT 套餐已连接",
-  "Eligible usage in T3 Code uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.":
-    "星尘中符合条件的用量会计入你的 ChatGPT 套餐。共享用量和积分设置请在 ChatGPT 中管理。",
   "Eligible usage in Stardust uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.":
     "星尘中符合条件的用量会计入你的 ChatGPT 套餐。共享用量和积分设置请在 ChatGPT 中管理。",
   "Signed in as": "登录身份",
@@ -6012,15 +5875,12 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Finishing sign-in...": "正在完成登录…",
   "Open ChatGPT sign-in": "打开 ChatGPT 登录",
   "Signing in...": "正在登录…",
-  "If sign-in doesn't return to T3 Code, paste the URL from the final localhost page.":
-    "若登录没有回到星尘，请粘贴最终 localhost 页面上的 URL。",
   "If sign-in doesn't return to Stardust, paste the URL from the final localhost page.":
     "若登录没有回到星尘，请粘贴最终 localhost 页面上的 URL。",
   "ChatGPT sign-in redirect URL": "ChatGPT 登录重定向 URL",
   "Paste the URL from the sign-in tab": "粘贴登录标签页中的 URL",
   "Try sign-in in your browser": "尝试在浏览器中登录",
   "Other ways to connect": "其他连接方式",
-  "Use T3 desktop for automatic return": "使用星尘桌面版以自动返回",
   "Use Stardust desktop for automatic return": "使用星尘桌面版以自动返回",
   "Having trouble signing in?": "登录遇到问题？",
   "Connected to ChatGPT.": "已连接到 ChatGPT。",
@@ -6030,7 +5890,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Change account": "更改账户",
   "Could not read Codex setup status. Reconnect and try again.":
     "无法读取 Codex 设置状态。请重新连接后再试。",
-  "Selected by T3 Code.": "由星尘选择。",
   "Selected by Stardust.": "由星尘选择。",
   "Codex binary path": "Codex 二进制路径",
   "Could not read runtime path": "无法读取运行时路径",
@@ -6060,14 +5919,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Hide routes": "隐藏路由",
   "Copy MCP URL": "复制 MCP URL",
   "Remove from this device…": "从此设备移除…",
-  "This environment was removed from T3 Connect. Turn it on to link it again.":
-    "此环境已从第三方远程连接移除。打开它即可重新关联。",
-  "T3 Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn T3 Connect on to repair it.":
-    "第三方远程连接已不同步。此环境的关联只用于发布智能体活动，因此其他设备无法连接。请打开第三方远程连接以修复。",
-  "This environment was removed from T3 Connect. Run `t3 connect link` on the host to link it again.":
-    "此环境已从第三方远程连接移除。请在主机上运行 `t3 connect link` 重新关联。",
-  "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: T3 Connect only forwards requests and stores nothing.":
-    "此环境离线时，最多保留 Webhook 请求 24 小时，然后再投递。关闭后：第三方远程连接只转发请求，不保存任何内容。",
   "To edit these settings, pair this connection with both View relay and Manage relay permissions.":
     "要编辑这些设置，此连接需要同时具备查看中继和管理中继权限。",
   "Could not update network access": "无法更新网络访问",
@@ -6084,9 +5935,9 @@ export const zhCN: Readonly<Record<string, string>> = {
   "The environment is saved and will reconnect on app startup.":
     "环境已保存，应用启动时会重新连接。",
   "Could not remove backend": "无法移除后端",
-  "This machine is on your T3 Connect account. Use it as a fallback route.":
+  "This machine is on your Remote Connect account. Use it as a fallback route.":
     "此机器在你的第三方远程连接账户中。可把它用作备用路由。",
-  "Add T3 Connect": "添加第三方远程连接",
+  "Add Remote Connect": "添加第三方远程连接",
   'No hosts match "': '没有匹配的主机 "',
   root: "root",
   "Could not change WSL backend": "无法更改 WSL 后端",
@@ -6096,8 +5947,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "让所选 WSL 发行版与 Windows 一起运行。项目仍留在当前文件系统上。",
   "WSL backend couldn't start:": "WSL 后端无法启动：",
   "(default)": "（默认）",
-  "Run only the WSL backend. T3 Code restarts when this changes.":
-    "只运行 WSL 后端。更改后星尘会重启。",
   "Run only the WSL backend. Stardust restarts when this changes.":
     "只运行 WSL 后端。更改后星尘会重启。",
   "This connection cannot view or change network exposure.": "此连接无法查看或更改网络暴露。",
@@ -6113,14 +5962,8 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Up to date": "已是最新",
   "This connection can create access links but cannot view authorized clients.":
     "此连接可以创建访问链接，但不能查看已授权的客户端。",
-  "Let your other devices connect to T3 Code over the network. Pair devices to give them access. T3 Code will restart.":
-    "让其他设备通过网络连接到星尘。配对设备以授予访问权限。星尘将会重启。",
   "Let your other devices connect to Stardust over the network. Pair devices to give them access. Stardust will restart.":
     "让其他设备通过网络连接到星尘。配对设备以授予访问权限。星尘将会重启。",
-  "Devices connected over your local network will disconnect. Existing tunnels, such as T3 Connect or Tailscale HTTPS, keep working. T3 Code will restart.":
-    "通过本地网络连接的设备将会断开。现有隧道（如第三方远程连接或 Tailscale HTTPS）会继续工作。星尘将会重启。",
-  "Devices connected over your local network will disconnect. Existing tunnels, such as T3 Connect or Tailscale HTTPS, keep working. Stardust will restart.":
-    "通过本地网络连接的设备将会断开。现有隧道（如第三方远程连接或 Tailscale HTTPS）会继续工作。星尘将会重启。",
   "Applying…": "正在应用…",
   "No environment selected": "未选择环境",
   "Connect an environment to view its settings and access.": "连接环境后即可查看其设置和访问权限。",
@@ -6158,8 +6001,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   Checked: "已检查",
   "Connect an environment to see diagnostics.": "连接环境后即可查看诊断。",
   "Checking diagnostics access…": "正在检查诊断访问…",
-  "Approximate active CPU time for the T3 server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.":
-    "所选时间窗口内，星尘服务器根进程及其子进程的大致活跃 CPU 时间。只有被采样的进程使用 CPU 时它才会增加，窗口移动后较旧的样本会离开。",
   "Approximate active CPU time for the Stardust server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.":
     "所选时间窗口内，星尘服务器根进程及其子进程的大致活跃 CPU 时间。只有被采样的进程使用 CPU 时它才会增加，窗口移动后较旧的样本会离开。",
   "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.":
@@ -6219,13 +6060,9 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Where links in the chat and terminal open. Hold ⌘ or Ctrl while clicking a link to open it in your default browser either way.":
     "对话和终端中的链接在哪里打开。无论此设置如何，按住 ⌘ 或 Ctrl 点击链接都会用默认浏览器打开。",
   "link target": "链接目标",
-  "Clicking a pull request link opens it in T3 Code. Turn off to open pull request links like any other link, on GitHub or your git host.":
-    "点击拉取请求链接会在星尘中打开。关闭后，拉取请求链接会像其他链接一样，在 GitHub 或你的 Git 托管上打开。",
   "Clicking a pull request link opens it in Stardust. Turn off to open pull request links like any other link, on GitHub or your git host.":
     "点击拉取请求链接会在星尘中打开。关闭后，拉取请求链接会像其他链接一样，在 GitHub 或你的 Git 托管上打开。",
-  "open pull requests in T3 Code": "在星尘中打开拉取请求",
   "open pull requests in Stardust": "在星尘中打开拉取请求",
-  "Open pull requests in T3 Code": "在星尘中打开拉取请求",
   "Open pull requests in Stardust": "在星尘中打开拉取请求",
   "Device settings not saved on all environments": "设备设置未在所有环境上保存",
   "Check versions": "检查版本",
@@ -6257,26 +6094,18 @@ export const zhCN: Readonly<Record<string, string>> = {
     "此连接可以查看快捷键，但不能更改。",
   "New threads in shared projects start on the machine with the most free CPU and memory, weighted by each machine's preference.":
     "共享项目中的新会话会在空闲 CPU 和内存最多的机器上启动，并按每台机器的偏好加权。",
-  "Run agents on this computer. Turn off to use T3 Code only with remote environments.":
-    "在这台计算机上运行智能体。关闭后，星尘只使用远程环境。",
   "Run agents on this computer. Turn off to use Stardust only with remote environments.":
     "在这台计算机上运行智能体。关闭后，星尘只使用远程环境。",
   "Turned off. Agents only run in remote environments.": "已关闭。智能体只在远程环境中运行。",
   "Local environment": "本地环境",
   "Turn off local environment?": "关闭本地环境？",
   "Turn on local environment?": "打开本地环境？",
-  "T3 Code will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.":
-    "星尘将重启，并且不再在这台计算机上运行服务器。这里正在运行的智能体和终端会停止，其他设备也将无法再连接到这台计算机。你的项目、历史和远程环境不受影响。",
   "Stardust will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.":
     "星尘将重启，并且不再在这台计算机上运行服务器。这里正在运行的智能体和终端会停止，其他设备也将无法再连接到这台计算机。你的项目、历史和远程环境不受影响。",
-  "T3 Code will restart and start running a server on this computer again.":
-    "星尘将重启，并再次在这台计算机上运行服务器。",
   "Stardust will restart and start running a server on this computer again.":
     "星尘将重启，并再次在这台计算机上运行服务器。",
   "Restart and turn off": "重启并关闭",
   "Restart and turn on": "重启并打开",
-  "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while T3 Code is open.":
-    "会话完成、失败或需要输入或批准时发出系统提醒。仅当星尘在此设备上打开时生效。",
   "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while Stardust is open.":
     "会话完成、失败或需要输入或批准时发出系统提醒。仅当星尘在此设备上打开时生效。",
   "Thread notifications": "会话通知",
@@ -6640,8 +6469,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Connect an environment to choose its text generation model.":
     "连接环境后才能选择其文本生成模型。",
   "Text generation model not saved": "文本生成模型未保存",
-  "How we handle your data, including the anonymous usage data T3 Code collects.":
-    "我们如何处理你的数据，包括星尘收集的匿名用量数据。",
   "How we handle your data, including the anonymous usage data Stardust collects.":
     "我们如何处理你的数据，包括星尘收集的匿名用量数据。",
   "View policy": "查看政策",
@@ -6649,8 +6476,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "查看此环境上的进程、资源使用和日志。",
   "Inspect processes, resource use, and logs on one environment at a time.":
     "一次查看一个环境上的进程、资源使用和日志。",
-  "Notices for dependencies, assets, and optional tools used by T3 Code.":
-    "星尘所用依赖、资源和可选工具的声明。",
   "Notices for dependencies, assets, and optional tools used by Stardust.":
     "星尘所用依赖、资源和可选工具的声明。",
   "View licenses": "查看许可证",
@@ -6680,8 +6505,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Animate captured windows into your draft.": "把被捕获的窗口动画进你的草稿。",
   "Animate snapshots": "为快照加上动画",
   "Install the extension": "安装扩展",
-  "The T3 Code GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.":
-    "星尘的 GNOME 扩展可以捕获其他窗口并带入草稿。安装后请退出登录一次。",
   "Extension installed": "扩展已安装",
   "Save your work, then sign out and back in. Your setup will be waiting here.":
     "请保存工作，然后退出登录再登录。你的设置会留在这里。",
@@ -6691,15 +6514,12 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Open GNOME Extensions and turn on extensions, then check again.":
     "打开 GNOME Extensions 并打开扩展，然后再次检查。",
   "Enable the extension": "启用扩展",
-  "Enable T3 Code SnapShots to start capturing windows.": "启用星尘 SnapShots 以开始捕获窗口。",
   "Capture is ready": "捕获已就绪",
   "Next, choose your shortcut.": "接下来，选择你的快捷键。",
   "Automatic capture isn't available": "自动捕获不可用",
   "Use Take snapshot from the command palette to choose a window.":
     "请从命令面板使用「拍摄快照」来选择窗口。",
   "Couldn't set up the extension": "无法设置扩展",
-  "Check T3 Code SnapShots in GNOME Extensions, then try again.":
-    "请在 GNOME Extensions 中检查星尘 SnapShots，然后重试。",
   "Let's try that again": "再试一次",
   "Couldn't check snapshots. Try again to continue.": "无法检查快照。请重试以继续。",
   "Check capture access": "检查捕获访问权限",
@@ -6707,8 +6527,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Let's fix capture access": "我们来修复捕获访问权限",
   "Try reinstalling the capture helper, then check again.":
     "请尝试重新安装捕获助手，然后再次检查。",
-  "T3 Code's capture helper lets you capture other apps and return to your draft. It's included with T3 Code.":
-    "星尘的捕获助手可以捕获其他应用并返回草稿。它随星尘一起提供。",
   "Stardust's capture helper lets you capture other apps and return to your draft. It's included with Stardust.":
     "星尘的捕获助手可以捕获其他应用并返回草稿。它随星尘一起提供。",
   "Choose a window each time": "每次选择一个窗口",
@@ -6722,7 +6540,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Capture needs attention. Go back to check access.": "捕获需要处理。请返回检查访问权限。",
   "Couldn't finish this step. Try again or check Advanced for help.":
     "无法完成此步骤。请重试，或查看高级选项中的帮助。",
-  "Included with T3 Code. No download needed.": "随星尘提供。无需下载。",
   "Included with Stardust. No download needed.": "随星尘提供。无需下载。",
   "Disable extension": "禁用扩展",
   "Remove capture helper": "移除捕获助手",
@@ -6777,8 +6594,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Review guide instructions": "评审导览说明",
   "Show service interfaces before implementations. Skip test files unless they change behavior. Keep summaries to two sentences.":
     "先展示服务接口，再展示实现。除非测试文件改变了行为，否则跳过它们。摘要保持两句话。",
-  "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the T3 home folder.":
-    "新工作树的创建文件夹，可以在任意磁盘上，例如 D:\\worktrees 或 ~/worktrees。已有工作树留在原处。留空则使用星尘主文件夹。",
   "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the Stardust home folder.":
     "新工作树的创建文件夹，可以在任意磁盘上，例如 D:\\worktrees 或 ~/worktrees。已有工作树留在原处。留空则使用星尘主文件夹。",
   "worktree location": "工作树位置",
@@ -6981,9 +6796,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   TypeScript: "TypeScript",
   Vue: "Vue",
   Zig: "Zig",
-  "T3 Code Desktop": "星尘桌面版",
   "Stardust Desktop": "星尘桌面版",
-  "T3 Code Web": "星尘网页版",
   "Stardust Web": "星尘网页版",
   "Open with": "打开方式",
   "Failed to remove project": "移除项目失败",
@@ -7055,8 +6868,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "PR link copied": "拉取请求链接已复制",
   "Failed to copy PR link": "复制拉取请求链接失败",
   "Preview is desktop-only": "预览仅限桌面端",
-  "Open T3 Code in the desktop app to use the in-app preview.":
-    "请在桌面应用中打开星尘以使用应用内预览。",
   "Open Stardust in the desktop app to use the in-app preview.":
     "请在桌面应用中打开星尘以使用应用内预览。",
   "Connect an environment to set up its providers.": "连接环境后才能设置其模型通道。",
@@ -7236,7 +7047,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "{0} additions, {1} deletions": "新增 {0}，删除 {1}",
   "{0} app": "{0} 应用",
   "Jump to message: {0}": "跳转到消息：{0}",
-  "T3 Code": "星尘",
   "{0} is still running. Show setup progress.": "{0} 仍在运行。显示准备进度。",
   "{0}{1}, tool call failed": "{0}{1}，工具调用失败",
   "{0}, tool call failed": "{0}，工具调用失败",
@@ -7296,8 +7106,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Cloning {0}/{1}": "正在克隆 {0}/{1}",
   "You don't have {0}": "你还没有 {0}",
   "Check out {0}/{1}#{2}?": "检出 {0}/{1}#{2}？",
-  "T3 Code removed {0} hidden character{1}. Read the prompt before you send it.":
-    "星尘已移除 {0} 个隐藏字符{1}。发送前请先阅读这段提示词。",
   "Stardust removed {0} hidden character{1}. Read the prompt before you send it.":
     "星尘已移除 {0} 个隐藏字符{1}。发送前请先阅读这段提示词。",
   "Open checks: {0}": "打开检查：{0}",
@@ -7351,7 +7159,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Could not switch backend {0}": "无法切换后端 {0}",
   "backend.example.com": "backend.example.com",
   PAIRCODE: "PAIRCODE",
-  "{0} falls back to T3 Connect when its other routes are unreachable.":
+  "{0} falls back to Remote Connect when its other routes are unreachable.":
     "当其他路由都不可达时，{0} 会回退到第三方远程连接。",
   "Update to {0}": "更新到 {0}",
   "Add a route to {0}": "为 {0} 添加一条路由",
@@ -7454,8 +7262,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Restart in {0}s": "{0} 秒后重启",
   "{0} of {1} updated": "已更新 {0}/{1}",
   "Downloading{0}": "正在下载{0}",
-  "T3 Code is still on {0}. Install {1} again from the update button.":
-    "星尘仍是 {0}。请通过更新按钮再次安装 {1}。",
   "Stardust is still on {0}. Install {1} again from the update button.":
     "星尘仍是 {0}。请通过更新按钮再次安装 {1}。",
   "text-primary": "text-primary",
@@ -7530,16 +7336,10 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Prompt is {0} {1} over the {2}-character limit. Shorten or split it before sending.":
     "输入超过 {2} 字符上限，多出 {0} {1}。请缩短或拆分后发送。",
   "This install is using the correct architecture.": "当前安装版本与设备架构匹配。",
-  "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.":
-    "此 Mac 使用 Apple Silicon，但星尘正通过 Rosetta 运行 Intel 版本。下载更新可切换到原生 Apple Silicon 版本。",
   "This Mac has Apple Silicon, but Stardust is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.":
     "此 Mac 使用 Apple Silicon，但星尘正通过 Rosetta 运行 Intel 版本。下载更新可切换到原生 Apple Silicon 版本。",
-  "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.":
-    "此 Mac 使用 Apple Silicon，但星尘正通过 Rosetta 运行 Intel 版本。重新启动以安装已下载的 Apple Silicon 版本。",
   "This Mac has Apple Silicon, but Stardust is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.":
     "此 Mac 使用 Apple Silicon，但星尘正通过 Rosetta 运行 Intel 版本。重新启动以安装已下载的 Apple Silicon 版本。",
-  "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.":
-    "此 Mac 使用 Apple Silicon，但星尘正通过 Rosetta 运行 Intel 版本。下次应用更新将切换到原生 Apple Silicon 版本。",
   "This Mac has Apple Silicon, but Stardust is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.":
     "此 Mac 使用 Apple Silicon，但星尘正通过 Rosetta 运行 Intel 版本。下次应用更新将切换到原生 Apple Silicon 版本。",
   "Update {0} did not apply. Click to retry.": "更新 {0} 未生效，点击重试。",
@@ -7548,8 +7348,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Update {0} downloaded. Click to restart and install.": "更新 {0} 已下载，点击重新启动并安装。",
   "Download failed for {0}. Click to retry.": "{0} 下载失败，点击重试。",
   "Install failed for {0}. Click to retry.": "{0} 安装失败，点击重试。",
-  "Install update{0} and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.":
-    "安装更新{0}并重启星尘？\n\n正在运行的任务将被中断，请准备好后继续。",
   "Install update{0} and restart Stardust?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.":
     "安装更新{0}并重启星尘？\n\n正在运行的任务将被中断，请准备好后继续。",
   "Enable this environment to open simulators and emulators, whether they run here or on a remote device host.":
@@ -7695,8 +7493,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Search engine": "搜索引擎",
   "Custom search URL": "自定义搜索网址",
   "Use %s where the search terms go.": "用 %s 标记搜索词的位置。",
-  "Clicking a pull request link opens it in T3 Code. Turn off to open pull request links like any other link, on your git host.":
-    "点击拉取请求链接时在星尘内打开。关闭后，会像其他链接一样在代码托管平台打开。",
   "Clicking a pull request link opens it in Stardust. Turn off to open pull request links like any other link, on your git host.":
     "点击拉取请求链接时在星尘内打开。关闭后，会像其他链接一样在代码托管平台打开。",
   "Open simulators and emulators in the Device panel. Hub:": "在设备面板中打开模拟器。设备中心：",
@@ -7712,7 +7508,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "In the boring sidebar, show folder threads on two lines: the title, then the branch, pull request, and agent.":
     "在简洁侧栏中以两行显示会话：第一行是标题，第二行是分支、拉取请求和智能体。",
   "Two-line folder rows": "文件夹内会话显示两行",
-  "Share a thread with a guest who watches it live in their browser and sends messages you approve. Sign in to T3 Connect to use guest links.":
+  "Share a thread with a guest who watches it live in their browser and sends messages you approve. Sign in to Remote Connect to use guest links.":
     "将会话分享给访客；访客可在浏览器实时查看，并发送需要你批准的消息。登录第三方远程连接后可使用访客链接。",
   "Sharing & access": "共享与访问",
   "Guest links": "访客链接",
@@ -7726,8 +7522,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Could not load linked environments": "无法加载关联环境",
   "Loading linked environments…": "正在加载关联环境…",
   "No linked environments": "暂无关联环境",
-  "Link another machine running T3 Code, such as a VPS, so agents here can launch and drive threads there.":
-    "关联另一台运行星尘的机器（例如 VPS），让本机智能体在对方创建并执行会话。",
   "Link another machine running Stardust, such as a VPS, so agents here can launch and drive threads there.":
     "关联另一台运行星尘的机器（例如 VPS），让本机智能体在对方创建并执行会话。",
   "unlink environment": "解除环境关联",
@@ -7853,10 +7647,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Quit {0} to import": "退出 {0} 后导入",
   "{0} is open, so its cookies can't be read yet. Quit it, then continue.":
     "{0} 正在运行，暂时无法读取其 Cookie。请退出后继续。",
-  "Let T3 Code read {0}'s cookies": "允许星尘读取 {0} 的 Cookie",
   "Let Stardust read {0}'s cookies": "允许星尘读取 {0} 的 Cookie",
-  "To import cookies from {0}, T3 Code needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done.":
-    "从 {0} 导入 Cookie 需要为星尘开启“完全磁盘访问权限”。请前往系统设置开启，再返回完成导入；完成后可撤销该权限。",
   "To import cookies from {0}, Stardust needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done.":
     "从 {0} 导入 Cookie 需要为星尘开启“完全磁盘访问权限”。请前往系统设置开启，再返回完成导入；完成后可撤销该权限。",
   "Import from {0}": "从 {0} 导入",
@@ -7865,20 +7656,16 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Couldn't import from {0}": "无法从 {0} 导入",
   "{0}{1}. The link will be kept.": "{0}{1}。链接将保留。",
   "attempt {0}": "第 {0} 次尝试",
-  "Share a thread with a guest who watches it live in their browser and sends messages you approve. Needs T3 Connect: sign in and link this machine in {0}. While it is off, every guest link stops working.":
+  "Share a thread with a guest who watches it live in their browser and sends messages you approve. Needs Remote Connect: sign in and link this machine in {0}. While it is off, every guest link stops working.":
     "将会话分享给访客；访客可在浏览器实时查看，并发送需要你批准的消息。需登录第三方远程连接，并在{0}中关联本机。关闭后，所有访客链接都会失效。",
   "Let agents here work on your other machines, and theirs here. Turn it on for each machine, then link them in {0}. While it is off, nothing new starts over a link; tasks already running finish.":
     "允许本机智能体在其他机器上工作，也允许对方在本机工作。请在各机器开启，再前往{0}进行关联。关闭后，不再通过关联启动新任务；已运行的任务会继续完成。",
-  "Let the Device panel lease simulators and emulators from your own {0} pool, added in {1}. An alpha that may change or break. T3 Code never installs Simlock.":
-    "允许设备面板从你在{1}中添加的 {0} 设备池租用模拟器。这是早期测试功能，可能变化或失效。星尘不会安装 Simlock。",
   "Let the Device panel lease simulators and emulators from your own {0} pool, added in {1}. An alpha that may change or break. Stardust never installs Simlock.":
     "允许设备面板从你在{1}中添加的 {0} 设备池租用模拟器。这是早期测试功能，可能变化或失效。星尘不会安装 Simlock。",
   "This app has no address for {0} that another machine can reach. Enter its https or Tailscale address.":
     "此应用没有可供其他机器访问 {0} 的地址。请输入其 HTTPS 或 Tailscale 地址。",
   "Create a link on {0}: Settings → Connections → Create link, then paste its code here.":
     "在 {0} 上打开“设置 → 连接 → 创建关联”，再将关联码粘贴到这里。",
-  "We do not recommend managing multiple {0} accounts in T3 Code. {1}":
-    "不建议在星尘中管理多个 {0} 账号。{1}",
   "We do not recommend managing multiple {0} accounts in Stardust. {1}":
     "不建议在星尘中管理多个 {0} 账号。{1}",
   "This instance uses {0}, which is not available in this build. Its configuration is preserved.":
@@ -7935,7 +7722,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Failed to send {0}.": "无法发送 {0}。",
   "Signed in as {0} with {1}.": "已通过 {1} 登录为 {0}。",
   "failed: {0}.": "失败：{0}。",
-  'Forget {0}? Agents here stop working there. Revoke "T3 Code · …" in {1}\'s Connections to end the session there too.':
+  'Forget {0}? Agents here stop working there. Revoke "Stardust · …" in {1}\'s Connections to end the session there too.':
     "要取消关联 {0} 吗？本机智能体将停止在对方工作。要同时结束对方的授权会话，请在 {1} 的连接设置中撤销“星尘 · …”。",
   "Expires in {0} {1}. Link it again to renew.": "将在 {0} {1}后过期。再次关联即可续期。",
   "Linked {0}": "已关联 {0}",
@@ -7964,7 +7751,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Agent token · {0}": "智能体令牌 · {0}",
   "Using this machine's agent-device token ({0}).": "正在使用本机 agent-device 令牌（{0}）。",
   "Accepted as {0}.": "已接受为 {0}。",
-  'T3 Code already uses this for "{0}".': "星尘已将此快捷键用于“{0}”。",
   'Stardust already uses this for "{0}".': "星尘已将此快捷键用于“{0}”。",
   "Snooze option {0}": "稍后处理选项 {0}",
   "Remove snooze option {0}": "移除稍后处理选项 {0}",
@@ -8054,8 +7840,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Why am I being asked this?": "为什么还需要授权？",
   "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.":
     "完全访问通常会跳过授权，但智能体自身设置中的询问规则匹配了此操作，因此仍需确认。移除该规则或缩小其范围后，可减少这类提示。",
-  "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T3 Code can't turn these off, so check the request and approve it if it's what you expect.":
-    "完全访问通常会跳过授权，但智能体自身仍有少量无法通过设置跳过的安全检查，例如无法核实删除目标路径时。星尘无法关闭这些检查，请核对实际操作，符合预期后再批准。",
   "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. Stardust can't turn these off, so check the request and approve it if it's what you expect.":
     "完全访问通常会跳过授权，但智能体自身仍有少量无法通过设置跳过的安全检查，例如无法核实删除目标路径时。星尘无法关闭这些检查，请核对实际操作，符合预期后再批准。",
   "Provider process is gone. Interrupt or restart the run to respond.":
@@ -8153,8 +7937,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   yesterday: "昨天",
   "Cursor quota is unavailable · Sign in to Cursor CLI on its environment":
     "Cursor 额度暂不可用 · 请在对应机器登录 Cursor CLI",
-  "Run this command in your own terminal, then refresh usage. T3 will not run a login command for you.":
-    "在你自己的终端运行这条命令，然后刷新用量。星尘不会替你执行登录命令。",
   "Run this command in your own terminal, then refresh usage. Stardust will not run a login command for you.":
     "在你自己的终端运行这条命令，然后刷新用量。星尘不会替你执行登录命令。",
   "Got it": "好了",
@@ -8309,8 +8091,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Still waiting for the model to classify these titles…": "仍在等模型分析会话标题…",
   "Suggested categories": "分类建议",
   "Suggestion model": "建议模型",
-  "T3 Code collects anonymous usage data to improve the app.":
-    "星尘收集匿名用量数据，用于改进应用。",
   "Stardust collects anonymous usage data to improve the app.":
     "星尘收集匿名用量数据，用于改进应用。",
   "Technical details": "技术详情",
@@ -8367,23 +8147,17 @@ export const zhCN: Readonly<Record<string, string>> = {
   "From your {providers} history": "来自 {providers} 的历史记录",
   "Review all {count}": "查看全部 {count} 项",
   "{count} of {total} selected": "已选 {count} 项，共 {total} 项",
-  "Use T3 Code on your phone": "在手机上使用星尘",
   "Use Stardust on your phone": "在手机上使用星尘",
   "Scan with your phone to get the app.": "用手机扫码获取应用。",
-  "T3 Code app for iPhone and Android": "星尘的 iPhone 和 Android 应用",
   "Stardust app for iPhone and Android": "星尘的 iPhone 和 Android 应用",
-  "Checking T3 Connect…": "正在检查第三方远程连接…",
-  "Could not check T3 Connect.": "无法检查第三方远程连接。",
-  "Check T3 Connect": "检查第三方远程连接",
+  "Checking Remote Connect…": "正在检查第三方远程连接…",
   "Your phone can reach this computer. Sign in to the app with the same account.":
     "手机可以连接这台电脑。请在手机应用中登录同一账号。",
-  "T3 Connect is on for this computer. Sign in to the app with the same account.":
+  "Remote Connect is on for this computer. Sign in to the app with the same account.":
     "这台电脑已开启第三方远程连接。请在手机应用中登录同一账号。",
-  "T3 Connect is on, but the app cannot reach this computer.":
-    "第三方远程连接已开启，但应用暂时连不上这台电脑。",
   "Signed in. Share this computer so the app can reach it.":
     "已登录。共享这台电脑后，手机应用才能连接。",
-  "Sign in to T3 Connect here, then in the app with the same account.":
+  "Sign in to Remote Connect here, then in the app with the same account.":
     "先在这里登录第三方远程连接，再用同一账号登录手机应用。",
   "Run {command} in this terminal.": "请在此终端运行 {command}。",
   "Added to {file}. Open a new terminal to use t3.": "已添加到 {file}。请打开新终端使用 t3。",
@@ -8640,8 +8414,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Confirm request for changes": "确认打回",
   "Task board": "任务看板",
   "Task board service is offline": "看板服务没开",
-  "Task data is temporarily unavailable. Other T3 features are still available.":
-    "任务数据暂时读不到，星尘其他功能不受影响。",
   "Task data is temporarily unavailable. Other Stardust features are still available.":
     "任务数据暂时读不到，星尘其他功能不受影响。",
   "Couldn’t copy. Copy the command above manually.": "复制失败，请手动复制上方命令",
@@ -9217,7 +8989,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   free: "可用",
   "Used / available · Reserve": "已用 / 可用 · 保护线",
   " · display only": " · 仅显示",
-  "Old T3 rollback apps": "旧星尘回滚版本",
   "Old Stardust rollback apps": "旧星尘回滚版本",
   "Build staging": "外盘构建暂存",
   "Cold backups": "冷备份",
@@ -9391,7 +9162,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Heatmap of hourly usage over the last 7 days": "最近 7 天真实每小时用量热力格",
   "Hours are grouped by local weekday and time. Hours with no usage show zero.":
     "按小时桶起始时间归入当地星期与时段。没有用量的时段保留为零。",
-  "Outside T3 conversations": "不在星尘会话里",
   "Outside Stardust conversations": "不在星尘会话里",
   "Not reported by this server.": "此服务器未上报",
   "By project.": "按项目",
@@ -9628,7 +9398,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Conversation history is protected during cleanup.": "对话历史，普通清理保留",
   "Cache from another AI tool. Verify which tool owns it before cleaning up.":
     "其他 AI 工具缓存；先核对所属软件，本工具不直接删除",
-  "T3 browser cache. In-use cache is protected.": "星尘浏览器缓存；运行中的缓存保留",
   "Stardust browser cache. In-use cache is protected.": "星尘浏览器缓存；运行中的缓存保留",
   "App backup or rollback. Verify references from the current installation first.":
     "应用备份或回滚包；未核对当前安装引用前保留",
@@ -9722,8 +9491,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "日志元数据超出本次预算，原件保留",
   "Log metadata can’t be safely restored. The originals are retained.":
     "日志元数据无法安全恢复，原件保留",
-  "Only listed rotated logs older than 30 days are included. T3 verifies a compressed archive before removing originals. Restore the archive to a new folder.":
-    "仅处理清单内超过30天的轮转日志。先保留压缩归档，校验后删除原日志；归档可恢复到新目录。",
   "Only listed rotated logs older than 30 days are included. Stardust verifies a compressed archive before removing originals. Restore the archive to a new folder.":
     "仅处理清单内超过30天的轮转日志。先保留压缩归档，校验后删除原日志；归档可恢复到新目录。",
   "The log root changed.": "日志根目录已变化",
@@ -9765,12 +9532,8 @@ export const zhCN: Readonly<Record<string, string>> = {
   "This list is too large. Review it manually.": "本次清单过大，请人工审查",
   "This rebuildable folder contains links or files owned by another user. It was kept.":
     "可重建目录含链接或他人文件，保留",
-  "Only rebuildable items in approved locations are permanently deleted. T3 checks paths, contents, usage, and volume reserves again before cleanup.":
-    "仅白名单内可重建内容会永久删除；执行前再次检查路径、内容、占用和所有卷保护线。",
   "Only rebuildable items in approved locations are permanently deleted. Stardust checks paths, contents, usage, and volume reserves again before cleanup.":
     "仅白名单内可重建内容会永久删除；执行前再次检查路径、内容、占用和所有卷保护线。",
-  "Moves items to Trash on the same volume. Space stays occupied. T3 keeps the files for at least 7 days and provides recovery from history. Emptying system Trash makes recovery unavailable.":
-    "移入同卷废纸篓，不立即释放空间。星尘不自动清空；至少保留7天，期间可从记录恢复。手动清空系统废纸篓会使恢复失效。",
   "Moves items to Trash on the same volume. Space stays occupied. Stardust keeps the files for at least 7 days and provides recovery from history. Emptying system Trash makes recovery unavailable.":
     "移入同卷废纸篓，不立即释放空间。星尘不自动清空；至少保留7天，期间可从记录恢复。手动清空系统废纸篓会使恢复失效。",
   "Trash on this volume is unavailable. The original is retained.":
@@ -9800,8 +9563,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Select a connected external volume.": "请选择仍在线的外置卷",
   "Keep the original and create an archive copy for files that can’t be rebuilt.":
     "不可重建资料仅支持归档副本；不能直接释放",
-  "System provenance and access tags are kept in the archive. T3 verifies restored data, permissions, and ACLs.":
-    "本机系统来源/访问标记保留在归档记录中，不重写至新文件；数据、权限与ACL会校验恢复。",
   "System provenance and access tags are kept in the archive. Stardust verifies restored data, permissions, and ACLs.":
     "本机系统来源/访问标记保留在归档记录中，不重写至新文件；数据、权限与ACL会校验恢复。",
   "The restore destination is offline.": "恢复目标卷已离线",
@@ -9860,8 +9621,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "包含链接、跨卷或特殊文件，保留原件",
   "Another user owns this item. It was kept.": "非当前用户所有，保留原件",
   "Folder exceeds the size limit. It was kept.": "目录过大，保留原件",
-  "Rebuildable cache. T3 checks that it is unchanged and unused before cleanup.":
-    "可重建缓存；执行前检查占用和内容变化",
   "Rebuildable cache. Stardust checks that it is unchanged and unused before cleanup.":
     "可重建缓存；执行前检查占用和内容变化",
   "npm download cache": "npm 下载缓存",
@@ -9887,8 +9646,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "保留最新两份及当前回滚链锚点",
   "Outside the two-version reserve. Moves to Trash.": "超出最近两份回滚保留数；移入废纸篓",
   "Current installed version": "当前安装版本",
-  "T3 verifies both current cold backups before moving older ones to Trash.":
-    "预览及执行时完整读取校验最新两份冷备后，旧备份仅进废纸篓",
   "Stardust verifies both current cold backups before moving older ones to Trash.":
     "预览及执行时完整读取校验最新两份冷备后，旧备份仅进废纸篓",
   "Cold backup verification receipt. Kept with the archive.": "冷备校验回执；与归档一同保留",
@@ -10321,7 +10078,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Next message will use {provider}; default model unchanged":
     "下一条起将使用 {provider}，不改默认模型",
   "Average throughput {rate} tok/s": "平均吞吐 {rate} 令牌/秒",
-  "Only counts conversations run in T3": "仅统计在星尘中运行的对话",
   "Only counts conversations run in Stardust": "仅统计在星尘中运行的对话",
   "Fast & Low-cost": "极速低价",
   "Low-cost": "低价",
@@ -10492,7 +10248,6 @@ export const zhCN: Readonly<Record<string, string>> = {
     "请保持本页打开。每一项在动手前都会重新检查一遍。",
   "Set My build folder in the preferences below to include older builds and rollback copies.":
     "在下方偏好里设置「我的构建目录」，就能把历史构建和回滚备份也纳入。",
-  "T3 data": "星尘数据",
   "Stardust data": "星尘数据",
   "User app caches": "用户应用缓存",
   "App caches": "应用缓存",
@@ -10540,11 +10295,8 @@ export const zhCN: Readonly<Record<string, string>> = {
     "旧会话记录只有想回看时才用得上，压缩后体积会小很多。",
   "A compressed copy goes to the rescue folder first, and the originals can be put back while they are in Trash.":
     "先把压缩副本存进抢救目录，原文件在废纸篓期间也能放回。",
-  "T3 chat database and attachments": "星尘聊天数据库与附件",
   "Stardust chat database and attachments": "星尘聊天数据库与附件",
-  "Managed by T3 itself": "由星尘自己管理",
   "Managed by Stardust itself": "由星尘自己管理",
-  "The database and attachments behind your T3 conversations.": "你的星尘对话背后的数据库和附件。",
   "The database and attachments behind your Stardust conversations.":
     "你的星尘对话背后的数据库和附件。",
   "Removing these would delete conversations, so this page never touches them. Use Maintenance settings to compact or archive.":
@@ -10553,7 +10305,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "{count} folders untouched for a day or more": "{count} 个目录超过一天没动过",
   "Scratch folders that agents and test browsers leave in /tmp.":
     "智能体和测试浏览器留在 /tmp 里的临时目录。",
-  "Codex, Claude Code, T3 and test browsers": "Codex、Claude Code、星尘和测试浏览器",
+  "Codex, Claude Code, Stardust and test browsers": "Codex、Claude Code、星尘和测试浏览器",
   "Nothing has written to them for 24 hours, and /tmp is scratch space by design.":
     "24 小时内没有任何写入，而且 /tmp 本来就是临时空间。",
   "Nothing to restore. The tool recreates its scratch folder the next time it runs.":
@@ -10675,8 +10427,8 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Open run": "打开运行",
   "Open workflows": "打开工作流",
   "Projects: {projects}": "项目：{projects}",
-  "Feedback for the T3 team": "给 上游团队的反馈",
-  "Send this report to the T3 team?": "将这份报告发送给 上游团队？",
+  "Feedback for the Stardust team": "给 上游团队的反馈",
+  "Send this report to the Stardust team?": "将这份报告发送给 上游团队？",
   "This is everything that leaves your machine. Nothing is sent unless you press Send.":
     "只有这些内容会从你的机器发送出去。点击“发送”前，不会发送任何内容。",
   "Include the conversation": "包含对话",
@@ -10687,20 +10439,16 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Don't send": "不发送",
   "The file is still loading. Try again in a moment.": "文件仍在加载中。请稍后重试。",
   "When I ask": "当我要求时",
-  "Agents send no feedback to the T3 team.": "智能体不会向 上游团队发送反馈。",
-  "When you ask, agents show you a short report about T3 Code and send it to the T3 team if you approve.":
+  "Agents send no feedback to the Stardust team.": "智能体不会向 上游团队发送反馈。",
+  "When you ask, agents show you a short report about Stardust and send it to the Stardust team if you approve.":
     "当你要求时，智能体会向你展示一份关于星尘的简短报告，经你批准后发送给 上游团队。",
-  "Agents also report T3 Code problems they hit on their own, such as a T3 tool that failed.":
-    "智能体还会主动报告自己遇到的星尘问题，例如星尘工具运行失败。",
-  "Run multi-step workflows from files in the workflows folder of this server's T3 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.":
-    "从此服务器星尘主目录下 workflows 文件夹中的文件运行多步骤工作流。可从命令面板打开。关闭期间，该文件夹中的内容都不会运行；运行会等到重新开启后继续。",
   Workflows: "工作流",
   "The selected machines use different agent feedback modes.": "所选机器使用的智能体反馈模式不同。",
   "Agent feedback": "智能体反馈",
   "Forget {label}? Agents here stop working there, and their session on {label} ends too if it answers.":
     "忘记 {label}？此处的代理将不再在那里工作；如果 {label} 有响应，它们在那里的会话也会结束。",
   "{label} did not answer": "{label} 没有响应",
-  "Revoke \"T3 Code · …\" in {label}''s Sharing & access to end the session there too.":
+  "Revoke \"Stardust · …\" in {label}''s Sharing & access to end the session there too.":
     "在 {label} 的“共享与访问”中撤销“星尘 · …”，以同时结束那里的连接。",
   "beta workflow durable runs automation steps schedule webhook folder":
     "测试版 工作流 workflow 持久 运行 自动化 步骤 计划 webhook 文件夹",
@@ -10842,9 +10590,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Stardust Agent licenses": "星尘 Agent 许可",
   "Stardust Agent’s MIT license, NOTICE, and third-party notices.":
     "星尘 Agent 的 MIT 许可证、NOTICE 和第三方声明。",
-  "T3 Connect (third-party service operated by the upstream project)":
-    "第三方远程连接（上游项目提供的第三方服务）",
-  "T3 Connect is not configured in this build.": "此版本未配置第三方远程连接。",
   "Could not check Remote Connect.": "无法检查第三方远程连接。",
   "Could not update Remote Connect": "无法更新第三方远程连接",
   "Remote Connect": "第三方远程连接",

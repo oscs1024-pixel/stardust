@@ -4,7 +4,7 @@
 Status: **<In Stardust | Design draft>**. <One sentence: where it lives in the app, or that it is a draft.>
 <If shipped:> App source: `apps/web/src/components/<area>/<File>`.
 
-Send the prompt below to Claude Code / Codex / T3 Code as is:
+Send the prompt below to Claude Code / Codex / Stardust as is:
 
 ```text
 Using `<file1>`, `<file2>` and `demo.html` in `stardust-kit/<name>/`, add the “<title>” to my workbench’s <mount point>:

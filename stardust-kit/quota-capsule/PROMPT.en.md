@@ -2,7 +2,7 @@
 
 Status: **In Stardust**. Shown only when a provider reports quota readings.
 
-Send the prompt below to Claude Code / Codex / T3 Code as is:
+Send the prompt below to Claude Code / Codex / Stardust as is:
 
 ```text
 Using `QuotaTopbar.tsx`, `quotaTopbar.module.css`, `quotaTopbarModel.ts` in `stardust-kit/quota-capsule/`, add a set of “quota chips” to my workbench top bar:

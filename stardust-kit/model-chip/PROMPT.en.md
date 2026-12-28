@@ -2,7 +2,7 @@
 
 Status: **In Stardust**. The model-picker button in the composer.
 
-Send the prompt below to Claude Code / Codex / T3 Code as is:
+Send the prompt below to Claude Code / Codex / Stardust as is:
 
 ```text
 Using `modelChip.css`, `ProviderModelPicker.chip-excerpt.tsx.txt` and `demo.html` in `stardust-kit/model-chip/`, turn the composer’s model-picker button into a compact “model chip”:
