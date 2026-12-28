@@ -524,3 +524,11 @@ html:root[data-workbench="orca"] :is(
     opacity: 0.84;
   }
 }
+
+/* The 10px workdesk inset above must not override the native caption area. */
+html:root.wco[data-workbench="orca"] {
+  [data-workspace-titlebar-controls],
+  [data-workdesk-quota-slot="floating"] {
+    right: var(--workspace-controls-right);
+  }
+}

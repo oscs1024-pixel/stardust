@@ -518,3 +518,16 @@ html[data-workbench="orca"]
   content-visibility: auto;
   contain-intrinsic-block-size: auto 26px;
 }
+
+/* Windows overlays the caption buttons on the app. Keep the entire toolbar row
+   clear, even when a narrow window switches the inspector to a modal sheet. */
+html:root.wco[data-workbench="orca"] {
+  [data-thread-details-panel="inline"]:not([aria-hidden="true"]) [data-thread-details-card] {
+    anchor-name: --workdesk-inspector;
+  }
+
+  [data-orca-command-overlay]:not([data-workdesk-page="chief"]) {
+    inset: max(54px, var(--native-titlebar-height)) 0 0;
+    right: max(anchor(--workdesk-inspector left, 0px), anchor(--glass-tools left, 0px));
+  }
+}
