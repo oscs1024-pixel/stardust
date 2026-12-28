@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { sampleOrgSnapshot } from "../organization/orgFixtures";
-import { assistantsBehind } from "./assistantMascotState";
+import { behindWork } from "./assistantMascotState";
 import { BEAT_MS, createBeat, createProgressReader } from "./progressBeat";
 import type { WorkThread } from "./workdeskLogic";
 
@@ -104,7 +104,7 @@ describe("one beat for the whole sidebar", () => {
   });
 });
 
-describe("which assistants moved", () => {
+describe("who is behind running work", () => {
   const base = sampleOrgSnapshot(Date.parse("2026-12-09T10:00:00Z")).workItems[0]!;
   const owners = new Map([
     ["env:chief", "bot-chief"],
@@ -120,14 +120,31 @@ describe("which assistants moved", () => {
     parentItemId: null,
     status: "running",
   } as typeof base;
-  const moved = (threads: WorkThread[], keys: string[]) => [
-    ...assistantsBehind({ duties: [], workItems: [item] }, threads, owners, new Set(keys)),
-  ];
+  const behind = (threads: WorkThread[], keys: string[], workItems = [item]) => {
+    const result = behindWork({ duties: [], workItems }, threads, owners, keys);
+    return { threads: [...result.threads], bots: [...result.bots] };
+  };
+  const child = (id: string, parent: string, patch: Partial<WorkThread> = {}) =>
+    thread(id, 1, {
+      lineage: { relationshipToParent: "subagent", parentThreadId: parent },
+      ...patch,
+    } as Partial<WorkThread>);
 
-  it("is the worker and whoever handed it the work, while it is still busy", () => {
+  it("is the worker, the conversation that handed it the work, and their assistants", () => {
     const threads = [thread("chief", 1), thread("worker", 2, running)];
-    expect(moved(threads, ["env:worker"])).toEqual(["bot-release", "bot-chief"]);
-    expect(moved([thread("chief", 1), thread("worker", 2)], ["env:worker"])).toEqual([]);
-    expect(moved(threads, [])).toEqual([]);
+    expect(behind(threads, ["env:worker"])).toEqual({
+      threads: ["env:worker", "env:chief"],
+      bots: ["bot-release", "bot-chief"],
+    });
+    expect(behind([thread("chief", 1), thread("worker", 2)], ["env:worker"]).threads).toEqual([]);
+    expect(behind(threads, []).bots).toEqual([]);
+  });
+
+  it("climbs from a subtask of a subtask to the top", () => {
+    const threads = [thread("chief", 1), child("sub", "chief"), child("deep", "sub", running)];
+    expect(behind(threads, ["env:deep"], [])).toEqual({
+      threads: ["env:deep", "env:sub", "env:chief"],
+      bots: ["bot-chief"],
+    });
   });
 });

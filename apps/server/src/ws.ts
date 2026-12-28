@@ -159,12 +159,14 @@ import {
   shellStreamItemFromThreadShell,
   shellStreamItemsFromInitialSnapshot,
   loadSubscriberShellSnapshot,
+  makeSubagentProgress,
   canResumeShellFrom,
   resumeIdentityRoots,
   shellStreamItemsFromResumeSnapshot,
   shouldPublishShellApplicationEvent,
   skipUnchangedThreadShells,
   toShellApplicationEvent,
+  toSubagentStep,
   type ShellApplicationEvent,
 } from "./orchestration-v2/ShellStream.ts";
 import { ORCHESTRATION_V2_PROJECTION_SCHEMA_VERSION } from "./orchestration-v2/ProjectionStore.ts";
@@ -1100,6 +1102,7 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     readonly requestCompletionMarker?: boolean;
     readonly omitIdleSubagents?: boolean;
     readonly omitOlderSettled?: boolean;
+    readonly subagentProgress?: boolean;
   }) {
     const sql = yield* SqlClient.SqlClient;
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
@@ -1226,16 +1229,54 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
         skipUnchangedThreadShells,
       );
 
-    const liveFrom = (afterSequence: number) =>
-      bufferShellLiveStream(
-        toShellStream(
-          applicationEvents.streamProjectedApplicationEvents({
-            afterSequence,
-            project: toShellApplicationEvent,
-            filter: filterSubagentTranscript,
-          }),
-        ),
+    // The dropped subagent events still pass as bare steps, counted apart from the shell rows.
+    const liveWithProgress = (afterSequence: number) =>
+      Stream.unwrap(
+        Effect.gen(function* () {
+          const progress = yield* makeSubagentProgress;
+          const events = applicationEvents
+            .streamProjectedApplicationEvents({
+              afterSequence,
+              project: (stored) =>
+                filterSubagentTranscript(stored)
+                  ? toShellApplicationEvent(stored)
+                  : toSubagentStep(stored, subagentThreadIds)!,
+              filter: (stored) =>
+                filterSubagentTranscript(stored) ||
+                toSubagentStep(stored, subagentThreadIds) !== null,
+            })
+            .pipe(
+              Stream.mapEffect((event) =>
+                "step" in event
+                  ? progress
+                      .note(event.step.threadId, event.step.itemId, event.step.startedAtMs)
+                      .pipe(Effect.as(null))
+                  : ("aggregateKind" in event
+                      ? Effect.void
+                      : progress.settle(event.event.threadId)
+                    ).pipe(Effect.as(event)),
+              ),
+              Stream.filter((event) => event !== null),
+            );
+          // The buffer orders rows by sequence; a progress item has none, so it joins after it.
+          return Stream.merge(bufferShellLiveStream(toShellStream(events)), progress.stream, {
+            haltStrategy: "left",
+          });
+        }),
       );
+
+    const liveFrom = (afterSequence: number) =>
+      input.subagentProgress === true
+        ? liveWithProgress(afterSequence)
+        : bufferShellLiveStream(
+            toShellStream(
+              applicationEvents.streamProjectedApplicationEvents({
+                afterSequence,
+                project: toShellApplicationEvent,
+                filter: filterSubagentTranscript,
+              }),
+            ),
+          );
 
     const enrichmentRefreshes = Stream.fromSubscription(enrichmentChanges).pipe(
       Stream.filter((change) => change.repositoryIdentityResolved),

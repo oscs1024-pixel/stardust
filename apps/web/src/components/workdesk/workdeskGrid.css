@@ -518,15 +518,19 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
     inset-inline-start: 8px;
     width: 18px;
     height: 18px;
-    margin-block-start: -9px;
+    margin-block-start: round(down, -9px, 1px);
   }
   [data-workdesk-mark]::before {
     content: "";
     position: absolute;
     box-sizing: border-box;
   }
+  /* Sized outright, on whole pixels: insets of a fraction snap the two sides differently. */
   [data-workdesk-mark="idle"]::before {
-    inset: 5.8px;
+    top: 6px;
+    left: 6px;
+    width: 6px;
+    height: 6px;
     border: 1.2px solid var(--workdesk-sidebar-meta);
     border-radius: 50%;
     opacity: 0.6;

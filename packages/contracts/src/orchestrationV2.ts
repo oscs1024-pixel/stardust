@@ -2708,6 +2708,15 @@ export const OrchestrationV2ShellStreamItem = Schema.Union([
     location: Schema.Literals(["active", "archive"]),
     threadId: ThreadId,
   }),
+  /**
+   * A subagent took `steps` new transcript steps. It has no sequence: it moves no cursor and is
+   * never replayed.
+   */
+  Schema.Struct({
+    kind: Schema.Literal("thread.progress"),
+    threadId: ThreadId,
+    steps: NonNegativeInt,
+  }),
 ]);
 export type OrchestrationV2ShellStreamItem = typeof OrchestrationV2ShellStreamItem.Type;
 
@@ -4342,6 +4351,11 @@ export const OrchestrationV2SubscribeShellInput = Schema.Struct({
    * `getOlderSettledThreads`. Send only to servers that advertise `shellOlderSettled`.
    */
   omitOlderSettled: Schema.optionalKey(Schema.Boolean),
+  /**
+   * Send `thread.progress` when a subagent, whose transcript the shell stream drops, takes new
+   * steps. Clients that do not ask never receive the item.
+   */
+  subagentProgress: Schema.optionalKey(Schema.Boolean),
 });
 export type OrchestrationV2SubscribeShellInput = typeof OrchestrationV2SubscribeShellInput.Type;
 

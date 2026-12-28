@@ -2281,6 +2281,92 @@ it.effect("a publish whose push fails still refreshes the new remote", () =>
   ),
 );
 
+// Subagent transcript events stay out of the shell stream; a client that asks hears only that
+// their row took new steps, so a parent that waits for them can show it.
+it.effect.each([true, false])(
+  "reports new steps of subtasks without their transcript (asked: %s)",
+  (subagentProgress) =>
+    Effect.gen(function* () {
+      const store = yield* OrchestrationEventStore.OrchestrationEventStore;
+      const childId = ThreadId.make("thread:progress-child");
+      const grandchildId = ThreadId.make("thread:progress-grandchild");
+      const updates = yield* PubSub.unbounded();
+      const highWater = yield* store.latestApplicationSequence;
+      let sequence = highWater;
+      const step = (threadId: ThreadId, id: string) =>
+        ({
+          sequence: (sequence += 1),
+          commandId: null,
+          event: {
+            type: "turn-item.updated",
+            threadId,
+            payload: { id, type: "dynamic_tool", startedAt: null },
+          },
+        }) as unknown as OrchestrationV2StoredEvent;
+      const received: Array<{ kind: string; threadId?: string; steps?: number }> = [];
+      const stream = yield* subscribeOrchestrationV2Shell({
+        afterSequence: highWater,
+        requestCompletionMarker: true,
+        ...(subagentProgress ? { subagentProgress: true } : {}),
+      }).pipe(
+        Effect.provideService(ThreadManagement.ThreadManagementService, {
+          listActiveSubagentThreadIds: () => Effect.succeed([childId, grandchildId]),
+          getShellSnapshot: () => Effect.die("progress must not read a shell"),
+          getThreadShell: () => Effect.die("progress must not read a shell"),
+        } as unknown as ThreadManagement.ThreadManagementService["Service"]),
+        Effect.provideService(ProjectStore.ProjectStoreV2, {
+          listShells: () => Effect.succeed([]),
+        } as unknown as ProjectStore.ProjectStoreV2["Service"]),
+        Effect.provideService(
+          ProjectService.ProjectService,
+          {} as ProjectService.ProjectService["Service"],
+        ),
+        Effect.provideService(ProjectEnrichment.ProjectEnrichmentService, {
+          subscribeChanges: PubSub.subscribe(updates),
+        } as ProjectEnrichment.ProjectEnrichmentService["Service"]),
+      );
+      const synchronized = yield* Deferred.make<void>();
+      yield* stream.pipe(
+        Stream.runForEach((item) => {
+          received.push(item);
+          return item.kind === "synchronized"
+            ? Deferred.succeed(synchronized, undefined)
+            : Effect.void;
+        }),
+        Effect.forkScoped,
+      );
+      yield* Deferred.await(synchronized);
+      // The live tail subscribes on the pull after the marker.
+      yield* TestClock.withLive(Effect.sleep("50 millis"));
+      const settle = TestClock.adjust("200 millis");
+      yield* settle;
+      yield* store.publishCommitted([
+        ...Array.from({ length: 20 }, (_, index) => step(childId, `child-${index}`)),
+        step(grandchildId, "grandchild-0"),
+      ]);
+      yield* settle;
+      const pushes = () =>
+        received
+          .filter((item) => item.kind !== "synchronized" && item.kind !== "snapshot")
+          .map((item) => [item.kind, item.threadId, item.steps]);
+      assert.deepEqual(
+        pushes(),
+        subagentProgress
+          ? [
+              ["thread.progress", childId, 20],
+              ["thread.progress", grandchildId, 1],
+            ]
+          : [],
+      );
+      yield* store.publishCommitted([step(childId, "child-last")]);
+      yield* TestClock.adjust("5 seconds");
+      assert.deepEqual(
+        pushes().slice(2),
+        subagentProgress ? [["thread.progress", childId, 1]] : [],
+      );
+    }).pipe(Effect.scoped, Effect.provide(ReplayTestLayer)),
+);
+
 // Pruned history cannot be replayed: a cursor below the boundary must resync from a snapshot,
 // or, for a shell client that loads it over HTTP, be told to without the server building one.
 it.effect.each([

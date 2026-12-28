@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { v2Project, v2ShellSnapshot, v2ThreadShell } from "./orchestrationV2TestFixtures.ts";
 import {
+  applyShellProgress,
   applyShellStreamEvent,
   applyShellStreamEvents,
   type ShellStreamEvent,
@@ -428,5 +429,25 @@ describe("applyShellStreamEvents", () => {
     expect(applyShellStreamEvents(v2ShellSnapshot, events)).toEqual(
       events.reduce(applyShellStreamEvent, v2ShellSnapshot),
     );
+  });
+});
+
+describe("applyShellProgress", () => {
+  it("adds a subtask's new steps without moving the resume cursor", () => {
+    const snapshot = { ...v2ShellSnapshot, snapshotSequence: 7, threads: [v2ThreadShell] };
+    const next = applyShellProgress(snapshot, {
+      kind: "thread.progress",
+      threadId: v2ThreadShell.id,
+      steps: 3,
+    });
+    expect(next.snapshotSequence).toBe(7);
+    expect(next.threads[0]!.itemCount).toBe(v2ThreadShell.itemCount + 3);
+    expect(
+      applyShellProgress(snapshot, {
+        kind: "thread.progress",
+        threadId: ThreadId.make("unknown"),
+        steps: 1,
+      }),
+    ).toBe(snapshot);
   });
 });

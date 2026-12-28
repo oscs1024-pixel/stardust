@@ -214,6 +214,22 @@ function batchRows<T extends { readonly id: unknown }>(rows: ReadonlyArray<T>) {
   };
 }
 
+/** Counts a subagent's new steps on its row; the resume cursor stays where it is. */
+export function applyShellProgress(
+  snapshot: OrchestrationV2ShellSnapshot,
+  progress: Extract<OrchestrationV2ShellStreamItem, { readonly kind: "thread.progress" }>,
+): OrchestrationV2ShellSnapshot {
+  const thread = snapshot.threads.find((candidate) => candidate.id === progress.threadId);
+  if (thread === undefined) return snapshot;
+  return {
+    ...snapshot,
+    threads: upsertById(snapshot.threads, {
+      ...thread,
+      itemCount: thread.itemCount + progress.steps,
+    }),
+  };
+}
+
 export type ShellStreamEvent = Extract<
   OrchestrationV2ShellStreamItem,
   { readonly sequence: number }

@@ -24,6 +24,7 @@ import {
   omitIdleSubagentShells,
   omitOlderSettledShells,
   shellStreamItemFromEnrichmentRefresh,
+  makeSubagentProgress,
   shellStreamItemsFromInitialSnapshot,
   shouldPublishShellApplicationEvent,
   skipUnchangedThreadShells,
@@ -698,6 +699,66 @@ describe("skipUnchangedThreadShells", () => {
         updated(3, shell("a")),
       ]);
       expect(sent).toEqual([1, 2, 3]);
+    }),
+  );
+});
+
+describe("makeSubagentProgress", () => {
+  const child = ThreadId.make("thread:child");
+  const collect = Effect.gen(function* () {
+    const progress = yield* makeSubagentProgress;
+    const sent: Array<{ readonly threadId: ThreadId; readonly steps: number }> = [];
+    yield* progress.stream.pipe(
+      Stream.runForEach((item) =>
+        Effect.sync(() => sent.push({ threadId: item.threadId, steps: item.steps })),
+      ),
+      Effect.forkScoped,
+    );
+    const step = (id: string, threadId = child) => progress.note(threadId, id, null);
+    return { progress, sent, step };
+  });
+
+  it.effect("turns twenty steps into one push and never loses the last one", () =>
+    Effect.gen(function* () {
+      const { sent, step } = yield* collect;
+      for (let index = 0; index < 20; index += 1) yield* step(`burst-${index}`);
+      yield* TestClock.adjust(Duration.millis(100));
+      expect(sent).toEqual([{ threadId: child, steps: 20 }]);
+      for (let index = 0; index < 20; index += 1) {
+        yield* step(`spread-${index}`);
+        yield* TestClock.adjust(Duration.millis(200));
+      }
+      expect(sent).toHaveLength(1);
+      yield* TestClock.adjust(Duration.seconds(1));
+      expect(sent).toEqual([
+        { threadId: child, steps: 20 },
+        { threadId: child, steps: 20 },
+      ]);
+      yield* TestClock.adjust(Duration.minutes(1));
+      expect(sent).toHaveLength(2);
+    }),
+  );
+
+  it.effect("ignores updates of a step it already saw and steps from before the subscription", () =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust(Duration.seconds(10));
+      const { progress, sent, step } = yield* collect;
+      yield* progress.note(child, "old", 1_000);
+      yield* step("one");
+      yield* TestClock.adjust(Duration.seconds(10));
+      yield* step("one");
+      yield* TestClock.adjust(Duration.minutes(1));
+      expect(sent).toEqual([{ threadId: child, steps: 1 }]);
+    }),
+  );
+
+  it.effect("drops what a full row update already carries", () =>
+    Effect.gen(function* () {
+      const { progress, sent, step } = yield* collect;
+      yield* step("one");
+      yield* progress.settle(child);
+      yield* TestClock.adjust(Duration.minutes(1));
+      expect(sent).toEqual([]);
     }),
   );
 });

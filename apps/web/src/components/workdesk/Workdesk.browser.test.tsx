@@ -46,6 +46,7 @@ import {
   CODEX_PROVIDER,
   ENVIRONMENT_ID,
   dispatchedCommands,
+  emitShellProgress,
   emitThreadShell,
   installFakeEnvironment,
   threadWithHistory,
@@ -2256,6 +2257,46 @@ it("moves a working row and its assistant only when a new step really arrives", 
       ).toHaveLength(0);
     },
     [run],
+    [CLAUDE, CODEX],
+    true,
+  );
+});
+
+it("keeps a conversation that only waits for handed-out work busy, and moves it with that work", async () => {
+  // Finished its own reply a moment ago; the subtask it started is still at it.
+  const boss = work("boss-run", "派活会话", P_STAR, 1);
+  const sub = work("boss-sub", "子任务干活", P_STAR, 1, {
+    providerSubagentOf: ThreadId.make("boss-run"),
+    status: "running",
+  });
+  await withChief(
+    chiefChatThread("chat"),
+    "light",
+    async ({ q }) => {
+      const row = () => q('[data-workdesk-row$=":boss-run"]')!;
+      await vi.waitFor(() => expect(q("[data-workdesk-bot-header]")).not.toBeNull());
+      useOrgSnapshotOverride.setState({
+        snapshot: { ...dualSnapshot(), decisions: [], workItems: [] },
+      });
+      await emitThreadShell(boss);
+      await emitThreadShell(sub);
+      await vi.waitFor(() => expect(row()?.dataset.busy).toBe("true"));
+      expect(row().textContent).toContain("进行中");
+      expect(row().textContent).not.toContain("刚完成");
+      await vi.waitFor(() =>
+        expect(row().style.getPropertyValue("--visible-animation-state")).toBe("running"),
+      );
+      expect(row().getAnimations({ subtree: true })).toHaveLength(0);
+      await emitShellProgress(sub.id);
+      await vi.waitFor(() => expect(row().getAnimations({ subtree: true })).toHaveLength(8), {
+        timeout: 5_000,
+      });
+      await emitThreadShell({ ...sub, status: "completed" });
+      // Its own reply was done long before: with the subtask over, it is not working any more.
+      await vi.waitFor(() => expect(row()?.dataset.busy).toBeUndefined());
+      expect(row()?.textContent ?? "").not.toContain("进行中");
+    },
+    [boss, sub],
     [CLAUDE, CODEX],
     true,
   );

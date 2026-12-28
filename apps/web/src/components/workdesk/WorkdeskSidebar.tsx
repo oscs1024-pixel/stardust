@@ -104,7 +104,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarTrigger, useSidebarMobileActions } from "../ui/sidebar";
 import { WORKDESK_ICON } from "./WorkdeskPanelChrome";
 import {
-  isBusy,
   isWorking,
   groupRowsByProject,
   isStale,
@@ -145,7 +144,7 @@ import { useAssistantMascotStates } from "./AssistantAvatar";
 import { SidebarAssistantAvatar } from "./SidebarAssistantAvatar";
 import "./workdeskGrid.css";
 import { StarActivity } from "../StarActivity";
-import { assistantsBehind, recentlyDone, threadNeedsUser } from "./assistantMascotState";
+import { behindWork, recentlyDone } from "./assistantMascotState";
 import { createBeat, createProgressReader } from "./progressBeat";
 import {
   DOT_REST,
@@ -161,6 +160,7 @@ import "./deskTools.css";
 
 const ROW = "flex h-[26px] min-w-0 flex-1 cursor-pointer items-center text-left";
 const NO_CHILDREN: readonly EnvironmentThreadShell[] = [];
+const NONE_WORKING: ReadonlySet<string> = new Set();
 const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
   thread,
   rowKey,
@@ -171,6 +171,8 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
   children,
   unfinishedChildren,
   nowMs,
+  busy: atWork,
+  working,
   current: isCurrent,
   activeChildKey: activeThreadKey,
   expanded,
@@ -190,6 +192,10 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
   readonly children: readonly EnvironmentThreadShell[];
   readonly unfinishedChildren: readonly EnvironmentThreadShell[];
   readonly nowMs: number;
+  /** Something runs on this conversation, its subtasks or the work it handed out. */
+  readonly busy: boolean;
+  /** For the subtask lines; empty while they are folded away. */
+  readonly working: ReadonlySet<string>;
   readonly current: boolean;
   readonly activeChildKey: string | null;
   readonly expanded: boolean;
@@ -210,9 +216,10 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
   const state = rowStatusView(sourceStatus, judgment?.tag);
   const status = state?.kind;
   // "In progress" comes from the work item too; the row only moves while something really runs.
-  const busy = status === "running" && [thread, ...children].some(isBusy);
+  // A row that asks or failed says that instead.
+  const busy = atWork && (!status || status === "running");
   // Nothing to report: the row keeps its date, or says it just finished.
-  const quiet = !status || (status === "running" && !busy);
+  const quiet = !busy && (!status || status === "running");
   const done =
     quiet &&
     !isWorking(thread) &&
@@ -304,10 +311,10 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
               thread.title?.trim() ||
               uiText("Untitled")}
           </span>
-          {status ? (
+          {status || busy ? (
             <span
               data-workdesk-judgment-tag={judgment?.tag}
-              data-workdesk-row-status={status}
+              data-workdesk-row-status={status ?? "running"}
               data-workdesk-busy={busy || undefined}
               className={status === "running" && !busy ? "sr-only" : "shrink-0"}
             >
@@ -374,7 +381,7 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
             const activity = recencyMs(child);
             const staleChild =
               unfinishedChildren.includes(child) && nowMs - activity >= STALE_AFTER_MS;
-            const busyChild = !threadNeedsUser(child) && isBusy(child);
+            const busyChild = working.has(key);
             return (
               <button
                 key={key}
@@ -708,6 +715,9 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
     return { running, groups: hideEmptyScratch ? [] : groups };
   }, [rows, botOwners, projectByKey, scratchWorkspaceRootFor]);
 
+  // One answer for every row: who has running work behind them.
+  const working = behindWork(org.snapshot, threads, botOwners, threads.map(workThreadKey)).threads;
+
   const historyProjects = new Map<EnvironmentId, ProjectId[]>();
   for (const { projectKey, unfinished } of groups) {
     const loadHistory = onlyUnfinished
@@ -972,6 +982,8 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         children={row.children.length > 0 ? row.children : NO_CHILDREN}
         unfinishedChildren={expandedRows[row.key] ? row.unfinishedChildren : NO_CHILDREN}
         nowMs={nowMs}
+        busy={[row.thread, ...row.children].some((thread) => working.has(workThreadKey(thread)))}
+        working={expandedRows[row.key] ? working : NONE_WORKING}
         current={current}
         activeChildKey={current ? activeThreadKey : null}
         expanded={Boolean(expandedRows[row.key])}
@@ -1689,7 +1701,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
 function useSidebarBeat(
   threads: readonly EnvironmentThreadShell[],
   rows: readonly WorkRow<EnvironmentThreadShell>[],
-  snapshot: Parameters<typeof assistantsBehind>[0],
+  snapshot: Parameters<typeof behindWork>[0],
   botOwners: ReadonlyMap<string, string>,
 ) {
   const live = useAtomValue(liveShellEnvironmentIdsAtom);
@@ -1707,15 +1719,16 @@ function useSidebarBeat(
   useEffect(() => {
     const progressed = read(threads, live);
     if (progressed.size === 0) return;
+    const behind = behindWork(snapshot, threads, botOwners, progressed);
     const targets: string[] = [];
     for (const row of rows) {
-      if ([row.thread, ...row.children].some((thread) => progressed.has(workThreadKey(thread)))) {
+      if (
+        [row.thread, ...row.children].some((thread) => behind.threads.has(workThreadKey(thread)))
+      ) {
         targets.push(`row:${row.key}`);
       }
     }
-    for (const bot of assistantsBehind(snapshot, threads, botOwners, progressed)) {
-      targets.push(`bot:${bot}`);
-    }
+    for (const bot of behind.bots) targets.push(`bot:${bot}`);
     beat.add(targets);
   }, [threads, live, rows, snapshot, botOwners, read, beat]);
 }

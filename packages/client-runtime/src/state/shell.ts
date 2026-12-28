@@ -39,6 +39,7 @@ import type { RpcSession } from "../rpc/session.ts";
 import * as ShellSnapshotLoader from "./shellSnapshotHttp.ts";
 import type { DeferredShellSnapshot } from "./shellPullRequests.ts";
 import {
+  applyShellProgress,
   applyShellStreamEvents,
   type ShellStreamEvent,
   mergeShellSnapshotProjects,
@@ -369,6 +370,16 @@ export const makeEnvironmentShellState = Effect.fn("EnvironmentShellState.make")
     for (const item of items) {
       if (item.kind === "snapshot-required") {
         snapshotRequired = true;
+        continue;
+      }
+      if (item.kind === "thread.progress") {
+        flushDeltas();
+        if (Option.isSome(next.snapshot)) {
+          next = {
+            ...next,
+            snapshot: Option.some(applyShellProgress(next.snapshot.value, item)),
+          };
+        }
         continue;
       }
       if (item.kind !== "snapshot" && item.kind !== "synchronized") {
@@ -702,6 +713,7 @@ export const makeEnvironmentShellState = Effect.fn("EnvironmentShellState.make")
 
         const current = yield* SubscriptionRef.get(state);
         const omission = {
+          subagentProgress: true as const,
           ...(omitIdleSubagents ? { omitIdleSubagents: true as const } : {}),
           ...(omitOlderSettled ? { omitOlderSettled: true as const } : {}),
         };

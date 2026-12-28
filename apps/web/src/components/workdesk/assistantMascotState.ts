@@ -96,30 +96,39 @@ function assignedThreads(snapshot: Pick<OrgSnapshot, "workItems" | "duties">) {
   return threadOwners;
 }
 
-/** The assistants whose own or handed-out work is among `keys` and still running. */
-export function assistantsBehind(
+/** Something runs on this thread and it is not waiting for the user. */
+const atWork = (thread: WorkThread) => !threadNeedsUser(thread) && isBusy(thread);
+
+/**
+ * Whom the running work among `keys` belongs to: those threads, every conversation that handed
+ * them the work however far up, and the assistants of all of these. The one rule for what the
+ * sidebar shows as working and what moves when a step lands.
+ */
+export function behindWork(
   snapshot: Pick<OrgSnapshot, "workItems" | "duties">,
   threads: readonly WorkThread[],
   owners: ReadonlyMap<string, string>,
-  keys: ReadonlySet<string>,
-): ReadonlySet<string> {
+  keys: Iterable<string>,
+): { readonly threads: ReadonlySet<string>; readonly bots: ReadonlySet<string> } {
+  const working = new Set<string>();
   const bots = new Set<string>();
-  if (keys.size === 0) return bots;
   const threadOwners = assignedThreads(snapshot);
   const byKey = new Map(threads.map((thread) => [workThreadKey(thread), thread]));
   const ownerOf = (key: string, threadId: string | null) =>
     owners.get(key) ?? (threadId ? threadOwners.get(threadId) : undefined);
   for (const key of keys) {
     const thread = byKey.get(key);
-    if (!thread || threadNeedsUser(thread) || !isBusy(thread)) continue;
+    if (!thread || !atWork(thread)) continue;
+    working.add(key);
     const owner = ownerOf(key, thread.id);
     if (owner) bots.add(owner);
     for (const dispatcher of dispatchersOf(thread, byKey, snapshot.workItems)) {
+      if (dispatcher.threadId) working.add(dispatcher.key);
       const boss = dispatcher.botId ?? ownerOf(dispatcher.key, dispatcher.threadId);
       if (boss) bots.add(boss);
     }
   }
-  return bots;
+  return { threads: working, bots };
 }
 
 export function assistantMascotStates(
@@ -150,27 +159,26 @@ export function assistantMascotStates(
     if (thread.archivedAt || thread.deletedAt) continue;
     const owner = ownerOf(workThreadKey(thread), thread.id);
     const needsUser = threadNeedsUser(thread);
-    const busy = !needsUser && isBusy(thread);
     if (owner) {
       if (needsUser) {
         set(owner, "waiting");
-      } else if (busy) {
-        set(owner, "working");
       } else if (
+        !isBusy(thread) &&
         thread.latestRun?.status === "completed" &&
         recentlyDone(thread.latestRun.completedAt, now)
       ) {
         set(owner, "done");
       }
     }
-    if (!busy && !needsUser) continue;
+    if (!needsUser) continue;
+    // A question only travels up to the session that spawned the subtask; its row asks too.
     for (const dispatcher of dispatchersOf(thread, byKey, snapshot.workItems)) {
-      // A question only travels up to the session that spawned the subtask; its row asks too.
-      if (needsUser && !dispatcher.spawned) continue;
+      if (!dispatcher.spawned) continue;
       const boss = dispatcher.botId ?? ownerOf(dispatcher.key, dispatcher.threadId);
-      if (boss) set(boss, needsUser ? "waiting" : "working");
+      if (boss) set(boss, "waiting");
     }
   }
+  for (const bot of behindWork(snapshot, threads, owners, byKey.keys()).bots) set(bot, "working");
 
   return states;
 }

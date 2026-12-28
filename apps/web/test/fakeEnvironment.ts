@@ -777,6 +777,14 @@ export async function emitThreadShell(thread: FakeThread): Promise<void> {
   );
 }
 
+/** A subagent's new steps, which the shell stream reports without its transcript. */
+export async function emitShellProgress(threadId: ThreadId, steps = 1): Promise<void> {
+  if (!shellSubscriber) throw new Error("No shell subscription");
+  await Effect.runPromise(
+    Queue.offer(shellSubscriber, { kind: "thread.progress", threadId, steps }),
+  );
+}
+
 export async function emitTerminalMetadata(event: TerminalMetadataStreamEvent): Promise<void> {
   if (!terminalMetadataSubscriber) throw new Error("No terminal metadata subscription");
   await Effect.runPromise(Queue.offer(terminalMetadataSubscriber, event));

@@ -28,6 +28,7 @@ import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as FiberMap from "effect/FiberMap";
 import * as Exit from "effect/Exit";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
@@ -565,6 +566,101 @@ export function shouldPublishShellApplicationEvent(
       event.type === "message.updated")
   );
 }
+
+/** A new transcript step of a subagent, kept without its body. */
+export interface SubagentStep {
+  readonly sequence: number;
+  readonly step: {
+    readonly threadId: ThreadId;
+    readonly itemId: string;
+    readonly startedAtMs: number | null;
+  };
+}
+
+/** The step a dropped subagent event carries, or null for every other event. */
+export function toSubagentStep(
+  stored: ApplicationStoredEvent,
+  subagentThreadIds: ReadonlySet<string>,
+): SubagentStep | null {
+  if ("aggregateKind" in stored) return null;
+  const { event } = stored;
+  if (event.type !== "turn-item.updated" || !subagentThreadIds.has(event.threadId)) return null;
+  const { id, startedAt } = event.payload;
+  return {
+    sequence: stored.sequence,
+    step: {
+      threadId: event.threadId,
+      itemId: id,
+      startedAtMs: startedAt === null ? null : DateTime.toEpochMillis(startedAt),
+    },
+  };
+}
+
+export const SUBAGENT_PROGRESS_INTERVAL_MS = 5_000;
+/** Steps arriving together, such as one committed batch, are counted before the first push. */
+const SUBAGENT_PROGRESS_GATHER_MS = 50;
+/** Updates only ever touch recent items, so older ids can be forgotten. */
+const SUBAGENT_SEEN_ITEMS = 512;
+
+/**
+ * One subscriber's count of new subagent steps: at most one `thread.progress` per thread every
+ * five seconds, the last steps included. It reads nothing, and a timer exists only while steps
+ * wait to be sent.
+ */
+export const makeSubagentProgress = Effect.gen(function* () {
+  const items =
+    yield* Queue.unbounded<
+      Extract<OrchestrationV2ShellStreamItem, { readonly kind: "thread.progress" }>
+    >();
+  const timers = yield* FiberMap.make<ThreadId>();
+  const subscribedAt = yield* Clock.currentTimeMillis;
+  const children = new Map<ThreadId, { seen: Set<string>; steps: number; nextAt: number }>();
+  const flush = Effect.fn("ShellStream.sendSubagentProgress")(function* (threadId: ThreadId) {
+    const child = children.get(threadId);
+    if (child === undefined || child.steps === 0) return;
+    const { steps } = child;
+    child.steps = 0;
+    child.nextAt = (yield* Clock.currentTimeMillis) + SUBAGENT_PROGRESS_INTERVAL_MS;
+    yield* Queue.offer(items, { kind: "thread.progress", threadId, steps });
+  });
+  return {
+    note: Effect.fn("ShellStream.noteSubagentStep")(function* (
+      threadId: ThreadId,
+      itemId: string,
+      startedAtMs: number | null,
+    ) {
+      let child = children.get(threadId);
+      if (child === undefined) {
+        child = { seen: new Set(), steps: 0, nextAt: 0 };
+        children.set(threadId, child);
+      }
+      if (child.seen.has(itemId)) return;
+      child.seen.add(itemId);
+      if (child.seen.size > SUBAGENT_SEEN_ITEMS)
+        child.seen.delete(child.seen.values().next().value!);
+      // An older step still streaming is already in the row the client loaded.
+      if (startedAtMs !== null && startedAtMs < subscribedAt) return;
+      child.steps += 1;
+      if (yield* FiberMap.has(timers, threadId)) return;
+      const wait = Math.max(
+        SUBAGENT_PROGRESS_GATHER_MS,
+        child.nextAt - (yield* Clock.currentTimeMillis),
+      );
+      yield* FiberMap.run(
+        timers,
+        threadId,
+        Effect.sleep(wait).pipe(Effect.andThen(flush(threadId))),
+      );
+    }),
+    /** A full row for the thread is on its way, and its count includes the waiting steps. */
+    settle: (threadId: ThreadId) =>
+      Effect.sync(() => {
+        const child = children.get(threadId);
+        if (child !== undefined) child.steps = 0;
+      }),
+    stream: Stream.fromQueue(items),
+  };
+});
 
 /** Shell updates refetch an aggregate; drop transcript bodies before retaining an event. */
 export function toShellApplicationEvent(stored: ApplicationStoredEvent): ShellApplicationEvent {
