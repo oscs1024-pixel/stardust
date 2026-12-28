@@ -1,6 +1,6 @@
 import type { OrgBot, OrgSnapshot } from "@t3tools/contracts";
 
-import { isWorking, workThreadKey, type WorkThread } from "./workdeskLogic";
+import { isBusy, workThreadKey, type WorkThread } from "./workdeskLogic";
 
 type MascotId = "xingbao" | "fabanguan" | "zhubian" | "xunjian" | "default";
 
@@ -41,6 +41,45 @@ export function threadNeedsUser(
 
 const DONE_WINDOW = 10 * 60_000;
 
+/** The threads that handed this one its work, however far up the chain. */
+function dispatchersOf(
+  thread: WorkThread,
+  byKey: ReadonlyMap<string, WorkThread>,
+  items: Pick<OrgSnapshot, "workItems">["workItems"],
+) {
+  const found: { key: string; threadId: string | null; botId: string | null; spawned: boolean }[] =
+    [];
+  const seen = new Set([workThreadKey(thread)]);
+  const queue = [{ environmentId: thread.environmentId, threadId: thread.id, spawned: true }];
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const { environmentId, threadId } = next;
+    const current = byKey.get(workThreadKey({ environmentId, id: threadId }));
+    const push = (parentId: string, spawned: boolean) => {
+      const key = workThreadKey({ environmentId, id: parentId as WorkThread["id"] });
+      if (seen.has(key)) return;
+      seen.add(key);
+      found.push({ key, threadId: parentId, botId: null, spawned });
+      queue.push({ environmentId, threadId: parentId as WorkThread["id"], spawned });
+    };
+    if (current?.lineage?.relationshipToParent === "subagent") {
+      if (current.lineage.parentThreadId) push(current.lineage.parentThreadId, next.spawned);
+    } else if (current?.delegatedFrom?.environmentId === environmentId) {
+      push(current.delegatedFrom.threadId, next.spawned);
+    }
+    const item = items.find((candidate) => candidate.threadId === threadId);
+    if (!item) continue;
+    const parent = items.find((candidate) => candidate.id === item.parentItemId);
+    const origin = item.originThreadId ?? parent?.originThreadId;
+    if (origin) push(origin, false);
+    // A reviewer is started by the system for whoever ordered the work, not by the worker.
+    if (parent && !item.reviewForRunId) {
+      found.push({ key: "", threadId: null, botId: parent.botId, spawned: false });
+      if (parent.threadId) push(parent.threadId, false);
+    }
+  }
+  return found;
+}
+
 export function assistantMascotStates(
   snapshot: Pick<OrgSnapshot, "workItems" | "duties" | "decisions">,
   threads: readonly WorkThread[],
@@ -65,26 +104,38 @@ export function assistantMascotStates(
   for (const item of snapshot.workItems) {
     if (item.threadId) threadOwners.set(item.threadId, item.botId);
     if (item.status === "waiting_user") set(item.botId, "waiting");
-    if (item.status === "running" || item.status === "reviewing") set(item.botId, "working");
     if (item.status === "done" && recentlyDone(item.updatedAt)) set(item.botId, "done");
   }
   for (const decision of snapshot.decisions) {
     if (decision.status === "open") set(decision.botId, "waiting");
   }
 
+  const byKey = new Map(threads.map((thread) => [workThreadKey(thread), thread]));
+  const ownerOf = (key: string, threadId: string | null) =>
+    owners.get(key) ?? (threadId ? threadOwners.get(threadId) : undefined);
   for (const thread of threads) {
     if (thread.archivedAt || thread.deletedAt) continue;
-    const owner = owners.get(workThreadKey(thread)) ?? threadOwners.get(thread.id);
-    if (!owner) continue;
-    if (threadNeedsUser(thread)) {
-      set(owner, "waiting");
-    } else if (isWorking(thread)) {
-      set(owner, "working");
-    } else if (
-      thread.latestRun?.status === "completed" &&
-      recentlyDone(thread.latestRun.completedAt)
-    ) {
-      set(owner, "done");
+    const owner = ownerOf(workThreadKey(thread), thread.id);
+    const needsUser = threadNeedsUser(thread);
+    const busy = !needsUser && isBusy(thread);
+    if (owner) {
+      if (needsUser) {
+        set(owner, "waiting");
+      } else if (busy) {
+        set(owner, "working");
+      } else if (
+        thread.latestRun?.status === "completed" &&
+        recentlyDone(thread.latestRun.completedAt)
+      ) {
+        set(owner, "done");
+      }
+    }
+    if (!busy && !needsUser) continue;
+    for (const dispatcher of dispatchersOf(thread, byKey, snapshot.workItems)) {
+      // A question only travels up to the session that spawned the subtask; its row asks too.
+      if (needsUser && !dispatcher.spawned) continue;
+      const boss = dispatcher.botId ?? ownerOf(dispatcher.key, dispatcher.threadId);
+      if (boss) set(boss, needsUser ? "waiting" : "working");
     }
   }
 

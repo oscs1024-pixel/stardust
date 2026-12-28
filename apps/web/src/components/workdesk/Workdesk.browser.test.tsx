@@ -2241,8 +2241,11 @@ it("shows 进行中 / 等你 and restores the underlying session after opening t
         ring.closest("[data-workdesk-row]")!.getBoundingClientRect().left,
     ).toBeCloseTo(17, 0);
     const star = ring.querySelector('[data-star-part="fly"]')!;
-    expect(getComputedStyle(ring).animationName).toBe("none");
-    expect(getComputedStyle(star).animationName).not.toBe("none");
+    // Only the outer <svg> moves, for as long as the row is busy; its parts stay still.
+    await vi.waitFor(() => expect(getComputedStyle(ring).animationPlayState).toBe("running"));
+    expect(getComputedStyle(ring).animationName).toBe("workdeskBusyFly");
+    expect(getComputedStyle(ring).animationIterationCount).toBe("infinite");
+    expect(getComputedStyle(star).animationName).toBe("none");
     // The SVG can stay centred while a nested transform paints its path below the row.
     const checkFlightBounds = () => {
       const row = running.closest("[data-workdesk-row]")!.getBoundingClientRect();
@@ -2257,7 +2260,9 @@ it("shows 进行中 / 等你 and restores the underlying session after opening t
     checkFlightBounds();
     await commands.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     try {
-      await vi.waitFor(() => expect(getComputedStyle(star).animationName).toBe("none"));
+      await vi.waitFor(() => expect(getComputedStyle(ring).animationName).toBe("none"));
+      expect(getComputedStyle(running).position).not.toBe("absolute");
+      expect(running.textContent).toBe("进行中");
       checkFlightBounds();
     } finally {
       await commands.emulateMediaFeatures([]);

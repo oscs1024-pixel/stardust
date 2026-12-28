@@ -1,6 +1,11 @@
 import { deskText } from "./deskText";
 import { readCustomLocale } from "../../i18n/customLocale";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  backgroundWorkHoldsCompletion,
+  isPullRequestWatchTask,
+  monitorHoldsWakeCompletion,
+} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   effectiveSnoozed,
@@ -76,6 +81,21 @@ const ACTIVE_RUNTIME = new Set(["preparing", "queued", "starting", "running", "w
 export function isWorking(thread: WorkThread): boolean {
   if (thread.deletedAt || thread.archivedAt) return false;
   return ACTIVE_RUNTIME.has(thread.runtime?.status ?? "") || inboxHoldsBackgroundWork(thread);
+}
+
+/**
+ * Something is executing right now: an open run, or delegated / awaited work. Narrower than
+ * `isWorking`, which also holds a thread for a monitor such as a pull request watch. The sidebar
+ * only keeps moving for this.
+ */
+export function isBusy(thread: WorkThread): boolean {
+  if (thread.deletedAt || thread.archivedAt) return false;
+  if (ACTIVE_RUNTIME.has(thread.runtime?.status ?? "")) return true;
+  return (
+    backgroundWorkHoldsCompletion(
+      thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
+    ) || monitorHoldsWakeCompletion(thread)
+  );
 }
 
 /** When the thread last moved: its latest run, settle, or update. */

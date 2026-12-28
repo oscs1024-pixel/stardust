@@ -94,6 +94,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarTrigger, useSidebarMobileActions } from "../ui/sidebar";
 import { WORKDESK_ICON } from "./WorkdeskPanelChrome";
 import {
+  isBusy,
   isWorking,
   groupRowsByProject,
   isStale,
@@ -134,6 +135,8 @@ import { useAssistantMascotStates } from "./AssistantAvatar";
 import { SidebarAssistantAvatar } from "./SidebarAssistantAvatar";
 import "./workdeskGrid.css";
 import { StarActivity } from "../StarActivity";
+import { threadNeedsUser } from "./assistantMascotState";
+import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import "./workdeskGlass.css";
 import "./workdeskSidebar.css";
 import "./workdeskColumns.css";
@@ -189,6 +192,8 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
   const shownJudgmentId = useWorkdeskStore((state) => state.shownJudgmentId);
   const state = rowStatusView(sourceStatus, judgment?.tag);
   const status = state?.kind;
+  // "In progress" comes from the work item too; the row only moves while something really runs.
+  const busy = status === "running" && [thread, ...children].some(isBusy);
   if (renaming) {
     return (
       <div key={rowKey} className="flex flex-col">
@@ -237,6 +242,8 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
           data-active={isCurrent ? "true" : undefined}
           data-stale={stale ? "true" : undefined}
           data-focus-row={status !== null ? "" : undefined}
+          data-busy={busy || undefined}
+          ref={busy ? observeVisibleAnimation : undefined}
           onClick={() => openThreadRef(thread.environmentId, thread.id)}
           onContextMenu={(event) => {
             event.preventDefault();
@@ -268,9 +275,10 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
             <span
               data-workdesk-judgment-tag={judgment?.tag}
               data-workdesk-row-status={status}
-              className={status === "running" ? "sr-only" : "shrink-0"}
+              data-workdesk-busy={busy || undefined}
+              className={status === "running" && !busy ? "sr-only" : "shrink-0"}
             >
-              {state?.label}
+              {busy ? deskText("进行中", "Working") : state?.label}
             </span>
           ) : (
             <span data-workdesk-project-meta="" className="shrink-0">
@@ -332,6 +340,7 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
             const activity = recencyMs(child);
             const staleChild =
               unfinishedChildren.includes(child) && nowMs - activity >= STALE_AFTER_MS;
+            const busyChild = !threadNeedsUser(child) && isBusy(child);
             return (
               <button
                 key={key}
@@ -348,10 +357,21 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
                     className="workdesk-child-stale"
                   />
                 ) : null}
-                <span className="min-w-0 flex-1 truncate">{child.title?.trim() || deskText("子任务", "Subtask")}</span>
-                <span data-workdesk-project-meta="" className="shrink-0">
-                  {sidebarActivityTime(activity, nowMs)}
+                <span
+                  data-workdesk-busy-name={busyChild || undefined}
+                  className="min-w-0 flex-1 truncate"
+                >
+                  {child.title?.trim() || deskText("子任务", "Subtask")}
                 </span>
+                {busyChild ? (
+                  <span data-workdesk-busy="" className="shrink-0">
+                    {deskText("进行中", "Working")}
+                  </span>
+                ) : (
+                  <span data-workdesk-project-meta="" className="shrink-0">
+                    {sidebarActivityTime(activity, nowMs)}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -1068,6 +1088,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         : pendingThreadId !== null
           ? pendingThreadId === `bot:${bot.id}`
           : currentBotId === bot.id && activePanel === null;
+    const busy = mascotStates.get(bot.id) === "working";
     return (
       <button
         key={bot.id}
@@ -1075,11 +1096,16 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
         data-workdesk-assistant={bot.id}
         data-workdesk-chief={bot.isChief ? bot.id : undefined}
         data-active={active || undefined}
+        data-busy={busy || undefined}
         aria-current={active ? "page" : undefined}
         onClick={() => openBot(bot)}
         className="flex h-[38px] w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg text-left hover:bg-sidebar-row-hover"
       >
-        <span data-workdesk-assistant-avatar="" className="flex size-7 shrink-0">
+        <span
+          data-workdesk-assistant-avatar=""
+          ref={busy ? observeVisibleAnimation : undefined}
+          className="flex size-7 shrink-0"
+        >
           <SidebarAssistantAvatar bot={bot} state={mascotStates.get(bot.id)} />
         </span>
         <span className="min-w-0 flex-1 truncate">
@@ -1094,6 +1120,11 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
             />
           </span>
         </span>
+        {busy ? (
+          <span data-workdesk-busy="" className="shrink-0">
+            {deskText("进行中", "Working")}
+          </span>
+        ) : null}
         {active && activePanel?.kind === "chief" ? (
           <LayoutGridIcon
             aria-hidden

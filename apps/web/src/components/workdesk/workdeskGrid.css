@@ -463,6 +463,48 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
     background: var(--workdesk-sidebar-meta);
   }
 
+  /* Whoever is working reads at a glance: bold name, and the word where the date was. */
+  [data-workdesk-row][data-busy] > .truncate,
+  [data-workdesk-busy-name] {
+    font-weight: 600;
+  }
+  [data-workdesk-assistant][data-busy] [data-workdesk-assistant-name] {
+    font-weight: 700;
+  }
+  [data-workdesk-sidebar] [data-workdesk-busy] {
+    flex: none;
+    white-space: nowrap;
+    color: var(--workdesk-sidebar-accent);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  [data-workdesk-assistant] > [data-workdesk-busy] {
+    margin-inline-end: 8px;
+  }
+
+  /*
+   * Endless motion, transform only, on the outer <svg> so it stays on the compositor.
+   * observeVisibleAnimation pauses it off screen, in a hidden window and for reduced motion.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-workdesk-assistant][data-busy] .sidebar-assistant-avatar svg {
+      animation: workdeskBusyHop 1.5s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+      animation-play-state: var(--visible-animation-state, paused);
+      will-change: var(--visible-animation-will-change, auto);
+    }
+    [data-workdesk-assistant][data-busy] .sidebar-assistant-avatar :is([data-crew-pose], .f) {
+      animation: none;
+    }
+    [data-workdesk-row][data-busy] > [data-star-activity="run"] {
+      animation: workdeskBusyFly 1.5s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+      animation-play-state: var(--visible-animation-state, paused);
+      will-change: var(--visible-animation-will-change, auto);
+    }
+    [data-workdesk-row][data-busy] > [data-star-activity="run"] [data-star-part] {
+      animation: none;
+    }
+  }
+
   [data-workdesk-failure-dot] {
     background: light-dark(#e5484d, var(--destructive));
   }
@@ -606,5 +648,33 @@ html:root.wco[data-workbench="orca"] {
         padding-inline: 10px;
       }
     }
+  }
+}
+
+@keyframes workdeskBusyHop {
+  0%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: translateY(5%) scale(1.07, 0.9);
+  }
+  55% {
+    transform: translateY(-13%) rotate(-6deg);
+  }
+  80% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes workdeskBusyFly {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(-1px, 1px) rotate(-8deg);
+  }
+  55% {
+    transform: translate(1.5px, -1.5px) rotate(8deg);
   }
 }
