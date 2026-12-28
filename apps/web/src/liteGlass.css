@@ -466,6 +466,7 @@ html:root:not(#_)[data-glass="lite"]:is(
   &[data-workbench="orca"]:not(.wco) {
     --workdesk-pad: 8px;
     --workdesk-card-width: 312px;
+    --workdesk-floating-width: 320px;
 
     /* Keep both actions inside the capsule when the floating quota leaves no model room. */
     @container quota-header (width < 212px) {

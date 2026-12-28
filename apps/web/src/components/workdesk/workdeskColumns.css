@@ -34,8 +34,6 @@ html:root[data-workbench="orca"]:is(
       [data-workdesk-page="skills"],
       [data-workdesk-page="automations"]
     ) {
-    inset: 0 312px 0 0;
-    border-radius: 0;
     [data-workdesk-page-header] > div:first-child {
       height: 54px;
     }

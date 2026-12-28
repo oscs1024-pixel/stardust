@@ -97,10 +97,28 @@ html:root[data-workbench="orca"]
  * buttons stay where they are: 左边找，中间做，右边看 (DESIGN.md 原则 3). Its own right edge is the
  * card's left edge less the column gap, with or without a card under it.
  */
+html[data-workbench="orca"]:not(.wco)
+  [data-thread-details-panel="inline"]:not([aria-hidden="true"]) [data-thread-details-card] {
+  anchor-name: --workdesk-inspector;
+}
+html[data-workbench="orca"]:not(.wco) [data-workspace-titlebar-controls] {
+  anchor-name: --workdesk-controls;
+}
+/* The floating quota is portalled after the overlay. Reserve its lane even without an inspector. */
+html[data-workbench="orca"]:not(.wco):has([data-workdesk-quota-slot="floating"]:not(:empty)) {
+  --workdesk-quota-lane: var(--workdesk-floating-width, 296px);
+}
 html[data-workbench="orca"]:not(.wco) [data-orca-command-overlay] {
-  inset: var(--workdesk-pad, 10px)
-    calc(var(--workdesk-card-width, 320px) + 2 * var(--workdesk-pad, 10px))
-    var(--workdesk-pad, 10px) 0;
+  inset: var(--workdesk-pad) calc(var(--workdesk-card-width) + 2 * var(--workdesk-pad))
+    var(--workdesk-pad) 0;
+  right: calc(
+    max(
+      anchor(--workdesk-inspector left, 0px),
+      anchor(--workdesk-controls left, 120px),
+      anchor(--glass-tools left, 0px),
+      var(--workdesk-quota-lane, 0px)
+    ) + var(--workdesk-pad)
+  );
   border-radius: 16px;
   overflow: hidden;
 }

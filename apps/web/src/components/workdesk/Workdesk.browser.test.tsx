@@ -2216,7 +2216,7 @@ it("leaves ordinary conversations as they were", async () => {
   });
 });
 
-it("shows 进行中 / 等你 and restores the underlying session after full-width tools", async () => {
+it("shows 进行中 / 等你 and restores the underlying session after opening tools beside the inspector", async () => {
   await withChief(chiefChatThread("chat"), "light", async ({ q, all, router }) => {
     await vi.waitFor(() => expect(q('[data-inbox-fold="running"]')).not.toBeNull());
     expect(q('[data-inbox-fold="running"]')?.getAttribute("aria-expanded")).toBe("true");
@@ -2280,11 +2280,24 @@ it("shows 进行中 / 等你 and restores the underlying session after full-widt
       expect(q('[data-workdesk-page="skills"] [data-workdesk-skill]')).not.toBeNull(),
     );
     const overlay = q("[data-orca-command-overlay]")!;
-    expect(overlay.getBoundingClientRect().right).toBe(window.innerWidth);
+    const gap = parseFloat(getComputedStyle(overlay).getPropertyValue("--workdesk-pad"));
+    const checkEdges = () => {
+      const rect = overlay.getBoundingClientRect();
+      expect(rect.top).toBe(gap);
+      expect(rect.bottom).toBe(window.innerHeight - gap);
+      expect(rect.right).toBe(card().left - gap);
+      expect(getComputedStyle(overlay).borderRadius).toBe("16px");
+    };
+    checkEdges();
+    const initial = panel.style.cssText;
+    panel.style.setProperty("width", panel.offsetWidth + 64 + "px", "important");
+    expect(card().left).toBeLessThan(cardBefore.left);
+    checkEdges();
+    panel.style.cssText = initial;
     expect(capsule().left).toBe(capsuleBefore.left);
     expect(card().left).toBe(cardBefore.left);
     const cardHit = document.elementFromPoint(card().left + 40, card().top + 20);
-    expect(cardHit && overlay.contains(cardHit)).toBe(true);
+    expect(cardHit && overlay.contains(cardHit)).toBe(false);
     expect(getComputedStyle(q("[data-skills-grid]")!).gridTemplateColumns.split(" ")).toHaveLength(
       2,
     );
