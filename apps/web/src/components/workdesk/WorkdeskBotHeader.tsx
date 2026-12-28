@@ -1,9 +1,7 @@
-import { deskText } from "./deskText";
-import { assistantDisplayName } from "./assistantDisplayName";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useWorkdeskStore } from "./workdeskStore";
-import { uiText } from "../../i18n";
+import { useWorkdeskCopy } from "./useWorkdeskCopy";
 import type { OrgBot } from "@t3tools/contracts";
 import { useState } from "react";
 
@@ -31,6 +29,7 @@ export function WorkdeskBotHeader({
   /** Current conversation model. Only fall back to the assistant preset when absent. */
   readonly model: string | null;
 }) {
+  const { text: uiText, choose: deskText, name: assistantDisplayName } = useWorkdeskCopy();
   const [editing, setEditing] = useState(false);
   const projects = useProjects();
   const threads = useVisibleThreadShells();

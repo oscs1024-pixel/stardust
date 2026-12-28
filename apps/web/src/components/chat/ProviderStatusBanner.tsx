@@ -18,6 +18,24 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+// Missing executables have unknown auth. A failed probe of an installed tool
+// and explicit session errors must keep their diagnostic banner.
+export function needsAccountConnection(status: ServerProvider | null | undefined): boolean {
+  if (!status || !status.enabled || status.status === "disabled") return false;
+  if (status.auth.status === "unauthenticated") {
+    const message = status.message;
+    return (
+      !message ||
+      message.startsWith("Claude Code is not authenticated.") ||
+      message.startsWith("Claude could not authenticate. For subscription login,") ||
+      message.startsWith("Codex CLI is not authenticated.") ||
+      message === "Sign in with Google to use Antigravity." ||
+      /^Connect with .+ to use Antigravity and load models\.$/.test(message)
+    );
+  }
+  return !status.installed && status.status === "error" && status.auth.status === "unknown";
+}
+
 function getIncompatibleVersion(status: ServerProvider) {
   const compatibility = status.compatibilityAdvisory;
   if (status.status === "error" && status.auth.status === "unauthenticated") return null;

@@ -1,9 +1,6 @@
-import { deskText } from "./deskText";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { useScratchProject } from "../../hooks/useScratchProject";
-import { readUiLocale } from "../../i18n";
 import { localizedReason } from "./workdeskInbox";
-import { assistantDisplayName } from "./assistantDisplayName";
 import { openMobileConnect, hasMobileConnect } from "./MobileConnectDialog";
 import {
   Smartphone,
@@ -51,7 +48,7 @@ import {
   SquarePenIcon,
 } from "~/components/stardust-icons";
 import { useGT } from "gt-react";
-import { uiText } from "../../i18n";
+import { useWorkdeskCopy } from "./useWorkdeskCopy";
 import { useTaskBoard } from "../../taskBoard";
 import { failureBrief } from "./workdeskInbox";
 import { memo, startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -186,6 +183,7 @@ const WorkdeskThreadRow = memo(function WorkdeskThreadRow({
   readonly cancelRename: () => void;
   readonly toggleRow: (key: string) => void;
 }) {
+  const { text: uiText, choose: deskText } = useWorkdeskCopy();
   const shownJudgmentId = useWorkdeskStore((state) => state.shownJudgmentId);
   const state = rowStatusView(sourceStatus, judgment?.tag);
   const status = state?.kind;
@@ -423,6 +421,7 @@ function RailButton({
   readonly onClick: () => void;
   readonly badge?: number | undefined;
 }) {
+  const { text: uiText, choose: deskText } = useWorkdeskCopy();
   const hint =
     id === "mobile"
       ? deskText("连手机 · 扫码在手机上用星尘", "Connect a phone · Scan to use Stardust on your phone")
@@ -469,6 +468,7 @@ function AssistantMessage({
   readonly chief: boolean;
   readonly nowMs: number;
 }) {
+  const { text: uiText } = useWorkdeskCopy();
   const message = useAtomValue(
     threadRef
       ? environmentThreadShells.environmentThreadIndexAtom(threadRef.environmentId)
@@ -497,6 +497,7 @@ function SidebarUsage({
   readonly spend: number | null;
   readonly onClick: () => void;
 }) {
+  const { text: uiText } = useWorkdeskCopy();
   const accounts = useAtomValue(
     environmentPresentations.presentationsWithProvidersAtom,
     selectQuotaAccounts,
@@ -523,6 +524,7 @@ function SidebarUsage({
 }
 
 export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReveal }) {
+  const { text: uiText, choose: deskText, name: assistantDisplayName, locale } = useWorkdeskCopy();
   const gt = useGT();
   const navigate = useNavigate();
   const router = useRouter();
@@ -1343,7 +1345,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
             <section data-desk-failures="" className="space-y-1 px-1.5 py-1 text-xs">
               <div className="font-medium">{inbox.failures.length === 1 ? uiText("One task failed") : uiText("{count} tasks failed", { count: inbox.failures.length })}</div>
               <div className="text-sidebar-muted-foreground">
-                {[...new Set(inbox.failures.map((e) => localizedReason(e.title)))].join(readUiLocale() === "en" ? ", " : "、")}
+                {[...new Set(inbox.failures.map((e) => localizedReason(e.title)))].join(locale === "en" ? ", " : "、")}
               </div>
               <button
                 type="button"

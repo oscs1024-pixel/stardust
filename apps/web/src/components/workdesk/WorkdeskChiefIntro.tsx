@@ -1,6 +1,6 @@
 import { useOrgSnapshot } from "../../state/organization";
 import { chiefExamples } from "./chiefExamples";
-import { uiText } from "../../i18n";
+import { useWorkdeskCopy } from "./useWorkdeskCopy";
 import ChatMarkdown from "../ChatMarkdown";
 import { LiveAssistantAvatar } from "./AssistantAvatar";
 import { useWorkdeskStore } from "./workdeskStore";
@@ -24,7 +24,8 @@ export function WorkdeskChiefIntro({
   readonly onPickExample: (text: string) => void;
 }) {
   const { snapshot } = useOrgSnapshot();
-  const suggestions = chiefExamples(snapshot.bots.find((bot) => bot.id === "bot-release"));
+  const { text: uiText, locale } = useWorkdeskCopy();
+  const suggestions = chiefExamples(snapshot.bots.find((bot) => bot.id === "bot-release"), locale);
   const intro = uiText(CHIEF_INTRO);
   const asking = useWorkdeskStore((state) => state.shownJudgmentId !== null);
   // The same lane and markdown type as every other message of the chief's chat; the avatar sits

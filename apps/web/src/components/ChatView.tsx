@@ -387,6 +387,7 @@ import {
 } from "./BranchToolbar.logic";
 import {
   getProviderStatusDismissalKey,
+  needsAccountConnection,
   shouldShowProviderStatusBanner,
   useProviderStatusBannerDismissed,
 } from "./chat/ProviderStatusBanner";
@@ -2086,7 +2087,7 @@ export default function ChatView(props: ChatViewProps) {
       item.runId === serverLatestRun.runId && item.failure.class !== "usage_limit" &&
       item.failure.message === serverRuntime.lastError);
   const assistantConnect = (ownerBot != null || botPrimaryConversation) &&
-    activeProviderStatus?.auth?.status === "unauthenticated";
+    needsAccountConnection(activeProviderStatus);
   const visibleProviderStatus = !inlineFailure && !assistantConnect && shouldShowProviderStatusBanner(
     activeProviderStatus,
     providerStatusDismissed,

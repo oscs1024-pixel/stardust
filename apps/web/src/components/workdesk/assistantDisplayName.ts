@@ -7,7 +7,7 @@ const builtIns = new Map<string, readonly [string, string]>([
   ["bot-radar", ["信息助手", "Research assistant"] as const],
 ]);
 
-export function assistantDisplayName(bot: { id: string; name: string }) {
+export function assistantDisplayName(bot: { id: string; name: string }, locale = readUiLocale()) {
   const original = builtIns.get(bot.id);
-  return readUiLocale() === "en" && original && bot.name === original[0] ? original[1] : bot.name;
+  return locale === "en" && original && bot.name === original[0] ? original[1] : bot.name;
 }

@@ -1,8 +1,9 @@
 import { assistantDisplayName } from "./assistantDisplayName";
-import { deskText } from "./deskText";
+import { readUiLocale } from "../../i18n";
 
-export function chiefExamples(reviewer?: { id: string; name: string }) {
-  const name = reviewer && assistantDisplayName(reviewer);
+export function chiefExamples(reviewer?: { id: string; name: string }, locale = readUiLocale()) {
+  const deskText = (zh: string, en: string) => (locale === "en" ? en : zh);
+  const name = reviewer && assistantDisplayName(reviewer, locale);
   return [
     {
       label: deskText(

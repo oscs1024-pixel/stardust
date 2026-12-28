@@ -3,6 +3,7 @@ import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3
 import {
   dismissProviderStatusBannerForSession,
   getProviderStatusBannerKey,
+  needsAccountConnection,
   getProviderStatusDismissalKey,
   getProviderStatusMessage,
   isProviderStatusBannerDismissedForSession,
@@ -153,4 +154,15 @@ it("gives a next step before sending when the account check fails", () => {
     ...current, installed: true,
     auth: {status:"unknown"}, status:"warning", message:"Claude Agent CLI failed while checking account status.",
   })).toBe("Could not check the account. Check your connection and refresh.");
+});
+
+it("offers account setup only for missing tools and ordinary signed-out accounts", () => {
+  const missing = { ...provider, installed: false, status: "error", auth: { status: "unknown" } } as const;
+  const signedOut = { ...missing, installed: true, auth: { status: "unauthenticated" } } as const;
+  expect(needsAccountConnection(missing)).toBe(true);
+  expect(needsAccountConnection({ ...signedOut, message: "Codex CLI is not authenticated. Run `codex login`." })).toBe(true);
+  expect(needsAccountConnection({ ...missing, installed: true })).toBe(false);
+  expect(needsAccountConnection({ ...signedOut, message: "Login expired" })).toBe(false);
+  expect(needsAccountConnection({ ...signedOut, message: "Quota exceeded" })).toBe(false);
+  expect(needsAccountConnection({ ...missing, status: "warning" })).toBe(false);
 });

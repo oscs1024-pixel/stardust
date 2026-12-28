@@ -1,7 +1,6 @@
 import { usePhoneShell } from "../workdesk/phoneContext";
 import { m } from "~/i18n/messages";
 import { recordSkillUse } from "../workdesk/workdeskSkillsLogic";
-import { uiText as accountText } from "~/i18n";
 import { useUiText } from "~/i18n/useUiText";
 import { DraftPersistenceNotice } from "./DraftPersistenceNotice";
 import { ThreadArtifactAttention } from "./ThreadArtifactAttention";
@@ -271,7 +270,7 @@ import { assistantCitationNavigation } from "../../lib/assistantCitationNavigati
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { useManagedPolicy } from "../../state/managedPolicy";
-import { hasProviderSetup } from "./ProviderStatusBanner";
+import { hasProviderSetup, needsAccountConnection } from "./ProviderStatusBanner";
 import { type AppModelOption, getAppModelOptionsForInstance } from "../../modelSelection";
 import type { UnifiedSettings } from "@t3tools/contracts/settings";
 import { isVideoAttachment, type SessionPhase, type Thread } from "../../types";
@@ -1028,7 +1027,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const providerCatalogPending = noProviderAvailable && !providerCatalogKnown;
   const needsSignIn =
     multipleModelSelections === null &&
-    selectedProviderEntry?.snapshot?.auth?.status === "unauthenticated";
+    needsAccountConnection(selectedProviderEntry?.snapshot);
   const showProviderUnavailable = (noProviderAvailable && !providerCatalogPending) || needsSignIn;
   const providerSetupInstanceId = needsSignIn ? selectedProviderEntry?.instanceId : noProviderAvailable
     ? (unavailableProviderInstanceId ??
@@ -3889,7 +3888,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       theme={resolvedTheme}
                     />
                   ) : showProviderUnavailable ? (
-                    accountText("Connect an account to send messages.")
+                    uiText("Connect an account to send messages.")
                   ) : (
                     gt("Tell Stardust your idea...")
                   )}
@@ -4094,7 +4093,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             : projectSelectionRequired
                               ? gt("Choose a project above to start a thread")
                               : showProviderUnavailable
-                                ? accountText("Connect an account to send messages.")
+                                ? uiText("Connect an account to send messages.")
                                 : phone
                                   ? environmentUnavailable
                                     ? "连不上电脑…"
