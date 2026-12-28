@@ -483,12 +483,14 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
   }
 
   /*
-   * Endless motion, transform only, on the outer <svg> so it stays on the compositor.
+   * Endless motion, transform only, on the outer <svg> so it never repaints or lays out.
+   * Stepped at 8 poses a second or less: a smooth 60 fps loop recomposites the window every
+   * frame and cost an extra tenth of a CPU core, whether one avatar moved or nine.
    * observeVisibleAnimation pauses it off screen, in a hidden window and for reduced motion.
    */
   @media (prefers-reduced-motion: no-preference) {
     [data-workdesk-assistant][data-busy] .sidebar-assistant-avatar svg {
-      animation: workdeskBusyHop 1.5s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+      animation: workdeskBusyHop 1.5s infinite;
       animation-play-state: var(--visible-animation-state, paused);
       will-change: var(--visible-animation-will-change, auto);
     }
@@ -496,7 +498,7 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
       animation: none;
     }
     [data-workdesk-row][data-busy] > [data-star-activity="run"] {
-      animation: workdeskBusyFly 1.5s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+      animation: workdeskBusyFly 1.5s infinite;
       animation-play-state: var(--visible-animation-state, paused);
       will-change: var(--visible-animation-will-change, auto);
     }
@@ -651,30 +653,47 @@ html:root.wco[data-workbench="orca"] {
   }
 }
 
+/*
+ * Every stop sits on a twelfth of the loop, so each step lasts the same 125 ms. The last
+ * quarter rests, which leaves nine poses a loop to composite.
+ */
 @keyframes workdeskBusyHop {
-  0%,
+  0% {
+    transform: none;
+    animation-timing-function: steps(2);
+  }
+  16.667% {
+    transform: translateY(5%) scale(1.07, 0.9);
+    animation-timing-function: steps(3);
+  }
+  41.667% {
+    transform: translateY(-13%) rotate(-6deg);
+    animation-timing-function: steps(2);
+  }
+  58.333% {
+    transform: rotate(3deg);
+    animation-timing-function: steps(2);
+  }
+  75%,
   100% {
     transform: none;
-  }
-  22% {
-    transform: translateY(5%) scale(1.07, 0.9);
-  }
-  55% {
-    transform: translateY(-13%) rotate(-6deg);
-  }
-  80% {
-    transform: rotate(2deg);
   }
 }
 @keyframes workdeskBusyFly {
-  0%,
+  0% {
+    transform: none;
+    animation-timing-function: steps(2);
+  }
+  16.667% {
+    transform: translate(-1px, 1px) rotate(-8deg);
+    animation-timing-function: steps(3);
+  }
+  41.667% {
+    transform: translate(1.5px, -1.5px) rotate(8deg);
+    animation-timing-function: steps(4);
+  }
+  75%,
   100% {
     transform: none;
-  }
-  20% {
-    transform: translate(-1px, 1px) rotate(-8deg);
-  }
-  55% {
-    transform: translate(1.5px, -1.5px) rotate(8deg);
   }
 }
