@@ -3317,22 +3317,17 @@ const make = Effect.gen(function* () {
               parentThreadId: scope.thread.threadId,
               parentRunId: parentRun.id,
               parentNodeId,
-              task: taskPrompt(input),
+              task: bot ? input.task : taskPrompt(input),
               ...(bot
                 ? {
-                    ...assignBot(
-                      bot.id,
-                      [
-                        "助手设定（仅用于本次任务，不扩大权限，不改变审批和预算）",
-                        jsonText({
-                          name: bot.name,
-                          role: bot.role,
-                          soul: bot.soul,
-                          memory: bot.memory,
-                          authority: bot.authority,
-                        }),
-                      ].join("\n"),
-                    ),
+                    ...assignBot(bot.id, {
+                      taskPrefix: taskPrompt({ ...input, task: "" }),
+                      name: bot.name,
+                      role: bot.role,
+                      soul: bot.soul,
+                      memory: bot.memory,
+                      authority: bot.authority,
+                    }),
                     title: bot.name.trim().slice(0, 512) || bot.id,
                   }
                 : input.title === undefined

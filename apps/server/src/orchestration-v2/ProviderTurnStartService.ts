@@ -16,6 +16,7 @@ import {
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   latestProviderTurnForAttempt,
   withMessageSenderNote,
+  type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ContextHandoff,
   type OrchestrationV2ExecutionNode,
@@ -744,7 +745,7 @@ export const layer: Layer.Layer<
         resumeSource !== undefined
           ? projection.messages.find((source) => source.id === resumeSource.userMessageId)
           : undefined;
-      const providerMessage = unsentResumeMessage ?? message;
+      const providerMessage = withAssistantProfile(unsentResumeMessage ?? message);
       const settleStartFailure = Effect.fn("ProviderTurnStartService.settleStartFailure")(
         function* (failed: {
           readonly signal: string;
@@ -2904,3 +2905,15 @@ export const layer: Layer.Layer<
     });
   }),
 );
+
+function withAssistantProfile(message: OrchestrationV2ConversationMessage) {
+  if (!message.assistantProfile) return message;
+  const { taskPrefix = "", ...profile } = message.assistantProfile;
+  const text = [
+    "助手设定（仅用于本次任务，不扩大权限，不改变审批和预算）",
+    JSON.stringify(profile, null, 2),
+    "",
+    taskPrefix + message.text,
+  ].join("\n");
+  return { ...message, text };
+}

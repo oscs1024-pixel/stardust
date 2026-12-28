@@ -4,7 +4,7 @@ import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
-import { T, useGT, useMessages, Var } from "gt-react";
+import { T, useGT, useLocale, useMessages, Var } from "gt-react";
 import { findRevealRef } from "./markdownFindContext";
 import {
   type EnvironmentId,
@@ -358,6 +358,48 @@ function OrgDispatchMessageRow({
       </div>
       <UserMessageProjectedStatus row={row} />
     </div>
+  );
+}
+
+function AssistantProfileDisclosure({
+  profile,
+}: {
+  profile: NonNullable<Extract<TimelineRow, { kind: "message" }>["message"]["assistantProfile"]>;
+}) {
+  const zh = useLocale().startsWith("zh");
+  const [expanded, setExpanded] = useState(false);
+  const fields = [
+    [zh ? "职责" : "Responsibilities", profile.role],
+    [zh ? "做事方式" : "Working style", profile.soul],
+    [zh ? "记忆" : "Memory", profile.memory],
+    [zh ? "授权" : "Permissions", profile.authority],
+  ] as const;
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        data-scroll-anchor-ignore
+        onClick={() => setExpanded((value) => !value)}
+        className="flex w-full cursor-pointer flex-col items-start gap-0.5 py-2.5 text-left"
+      >
+        <span className="text-xs text-muted-foreground">
+          {zh
+            ? `已附带${profile.name}的设定（${expanded ? "点此收起" : "点开查看"}）`
+            : `Settings attached for ${profile.name} (${expanded ? "Hide" : "View"})`}
+        </span>
+      </button>
+      {expanded &&
+        fields.map(([label, value]) =>
+          value.trim() ? (
+            <div key={label} className="whitespace-pre-wrap text-sm">
+              {label}
+              {zh ? "：" : ": "}
+              {value}
+            </div>
+          ) : null,
+        )}
+    </>
   );
 }
 
@@ -1034,7 +1076,11 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
             icon={MessagesSquareIcon}
             label={senderLabel}
             fitLabel={!senderTitle}
-            summary={mentionsInternalBrand(foldSummary) ? "" : foldSummary}
+            summary={
+              (expanded && row.message.assistantProfile) || mentionsInternalBrand(foldSummary)
+                ? ""
+                : foldSummary
+            }
             expanded={expanded}
             onToggle={() => setExpanded((value) => !value)}
           />
@@ -1175,6 +1221,9 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
                 />
               </div>
             )}
+            {expanded && row.message.assistantProfile ? (
+              <AssistantProfileDisclosure profile={row.message.assistantProfile} />
+            ) : null}
           </div>
         ) : null}
         {floatActions ? (

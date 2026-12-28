@@ -15,7 +15,9 @@ export function routedProject(command: object): ProjectId | undefined {
 
 // Like project routing, attribution must originate at the validated local MCP boundary.
 const assignment = Symbol("chief assistant assignment");
-export const assignBot = (id: string, profile: string) => ({ [assignment]: { id, profile } });
+export const assignBot = (id: string, profile: NonNullable<Message["assistantProfile"]>) => ({
+  [assignment]: { id, profile },
+});
 export const assignedBot = (command: object) =>
   (command as Partial<ReturnType<typeof assignBot>>)[assignment];
 

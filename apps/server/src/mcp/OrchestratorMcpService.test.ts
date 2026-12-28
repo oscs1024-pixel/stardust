@@ -2930,7 +2930,11 @@ describe("OrchestratorMcpService provider resolution", () => {
         const result = yield* service
           .delegateTask(scope, {
             ...(named
-              ? { botId: scenario === "unknownBot" ? "none" : "info", title: "other" }
+              ? {
+                  botId: scenario === "unknownBot" ? "none" : "info",
+                  title: "other",
+                  role: "research" as const,
+                }
               : {}),
             task: "Add a line to a/README.md.",
             isolation: "worktree",
@@ -2966,8 +2970,9 @@ describe("OrchestratorMcpService provider resolution", () => {
           assert.equal(cmd.title, "Research");
           assert.equal(cmd.modelSelection.model, scenario === "named" ? "worker-model" : "gpt-5.4");
           for (const value of ["Check sources", "Be precise", "Remember dates", "Read only"])
-            assert.include(assignedBot(cmd)?.profile ?? "", value);
-          assert.notInclude(cmd.task, "Remember dates");
+            assert.include(Object.values(assignedBot(cmd)?.profile ?? {}), value);
+          assert.equal(cmd.task, "Add a line to a/README.md.");
+          assert.include(assignedBot(cmd)?.profile.taskPrefix ?? "", "research sub-agent");
         } else assert.notInclude(cmd.task, "Check sources");
         assert.equal(
           routedProject(commands[0] as object),

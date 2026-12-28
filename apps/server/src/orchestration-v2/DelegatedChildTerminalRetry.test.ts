@@ -33,6 +33,13 @@ const instanceId = ProviderInstanceId.make("claudeAgent");
 const modelSelection = { instanceId, model: "claude-test" };
 const parentThreadId = ThreadId.make("thread:delegated-terminal-retry-parent");
 const stopRaceParentId = ThreadId.make("thread:delegated-stop-race-parent");
+const profile = {
+  name: "Research",
+  role: "Check sources",
+  soul: "Verify",
+  memory: "Dates",
+  authority: "Read only",
+};
 const childError = "Failed to initialize session: No space left on device";
 
 type ParentRead = {
@@ -217,7 +224,7 @@ const runDelegation = (input: {
 
       yield* orchestrator.dispatch({
         type: "delegated_task.request",
-        ...assignBot("info", "Check sources"),
+        ...assignBot("info", profile),
         ...routeToProject(ProjectId.make("project:other")),
         commandId: CommandId.make("delegate"),
         parentThreadId,
@@ -236,7 +243,12 @@ const runDelegation = (input: {
 
       const delegated = yield* orchestrator.getThreadProjection(childThreadId);
       assert.equal(delegated.thread.lineage.assignedBotId, "info");
-      assert.equal(delegated.messages[0]?.text, "Check sources\n\nReview the change");
+      assert.equal(delegated.messages[0]?.text, "Review the change");
+      assert.deepEqual(delegated.messages[0]?.assistantProfile, profile);
+      assert.deepEqual(
+        delegated.turnItems.find((item) => item.type === "user_message")?.assistantProfile,
+        profile,
+      );
       assert.equal(task.prompt, "Review the change");
       const endParentTurn = Effect.gen(function* () {
         const parentTurn = (yield* orchestrator.getThreadProjection(parentThreadId))
@@ -510,6 +522,7 @@ it.effect("stopping a delegated child with a queued message does not report the 
       yield* orchestrator.dispatch({
         type: "delegated_task.request",
         commandId: CommandId.make("delegate"),
+        ...assignBot("info", { ...profile, taskPrefix: "Review carefully.\n\n" }),
         parentThreadId: stopRaceParentId,
         parentRunId: parentRun.id,
         parentNodeId: parentRun.rootNodeId!,
@@ -532,6 +545,12 @@ it.effect("stopping a delegated child with a queued message does not report the 
       yield* settle;
       const childRun = (yield* orchestrator.getThreadProjection(childThreadId)).runs[0]!;
       assert.equal(childRun.status, "running");
+      const sent = turns.find((entry) => entry.turn.threadId === childThreadId)!.turn.message.text;
+      assert.include(sent, "不扩大权限");
+      assert.include(
+        sent,
+        JSON.stringify(profile, null, 2) + "\n\nReview carefully.\n\nDo the work",
+      );
 
       // The user types a message in the child pane, then presses Stop there.
       yield* orchestrator.dispatch({
