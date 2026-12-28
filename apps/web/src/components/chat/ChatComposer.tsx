@@ -1,3 +1,4 @@
+import { useWorkdeskCopy } from "../workdesk/useWorkdeskCopy";
 import { usePhoneShell } from "../workdesk/phoneContext";
 import { m } from "~/i18n/messages";
 import { recordSkillUse } from "../workdesk/workdeskSkillsLogic";
@@ -560,6 +561,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : null;
   const gt = useGT();
   const uiText = useUiText();
+  const { text: accountText } = useWorkdeskCopy();
   const {
     composerDraftTarget,
     environmentId,
@@ -3888,7 +3890,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       theme={resolvedTheme}
                     />
                   ) : showProviderUnavailable ? (
-                    uiText("Connect an account to send messages.")
+                    accountText("Connect an account to send messages.")
                   ) : (
                     gt("Tell Stardust your idea...")
                   )}
@@ -4093,7 +4095,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             : projectSelectionRequired
                               ? gt("Choose a project above to start a thread")
                               : showProviderUnavailable
-                                ? uiText("Connect an account to send messages.")
+                                ? accountText("Connect an account to send messages.")
                                 : phone
                                   ? environmentUnavailable
                                     ? "连不上电脑…"
