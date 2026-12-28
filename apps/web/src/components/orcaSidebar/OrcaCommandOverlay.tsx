@@ -1,3 +1,4 @@
+import { useWorkdeskCopy } from "../workdesk/useWorkdeskCopy";
 import { isSkipped } from "../workdesk/workdeskInbox";
 import { SidebarAssistantAvatar } from "../workdesk/SidebarAssistantAvatar";
 import { botRoleText } from "../workdesk/botRoleText";
@@ -77,6 +78,7 @@ export function OrcaCommandOverlay() {
   const text = useUiText();
   const mascotStates = useAssistantMascotStates();
   const m = useMessages();
+  const { choose, name: displayName } = useWorkdeskCopy();
   const activePanel = useOrcaBotStore((state) => state.activePanel);
   const setActivePanel = useOrcaBotStore((state) => state.setActivePanel);
   const bots = useOrcaBotStore((state) => state.bots);
@@ -243,8 +245,8 @@ export function OrcaCommandOverlay() {
           <button
             type="button"
             data-workdesk-page-back=""
-            aria-label="返回"
-            title="返回（Esc）"
+            aria-label={choose("返回", "Back")}
+            title={choose("返回（Esc）", "Back (Esc)")}
             onClick={() => setActivePanel(null)}
             className="grid size-7 cursor-pointer place-items-center rounded-full bg-[var(--lg-chip,var(--muted))] text-muted-foreground transition-colors hover:text-foreground"
           >
@@ -352,7 +354,7 @@ export function OrcaCommandOverlay() {
                       {bot ? (
                         <>
                           <span>·</span>
-                          <span>{bot.name}</span>
+                          <span>{displayName(bot)}</span>
                         </>
                       ) : null}
                       {ts ? (
@@ -477,7 +479,7 @@ export function OrcaCommandOverlay() {
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {bot.name}
+                {displayName(bot)}
               </button>
             ))}
           </div>,
@@ -519,7 +521,7 @@ export function OrcaCommandOverlay() {
                         </span>
                         <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                           <span className="truncate">{projectNameFor(thread)}</span>
-                          {bot ? <span className="shrink-0">{bot.name}</span> : null}
+                          {bot ? <span className="shrink-0">{displayName(bot)}</span> : null}
                         </div>
                       </button>
                     );
@@ -927,7 +929,7 @@ export function OrcaCommandOverlay() {
         <AssistantAvatar bot={bot} state={mascotStates.get(bot.id)} size={34} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-semibold text-foreground">
-            {bot.name}
+            {displayName(bot)}
           </span>
           {bot.role.trim() ? (
             <span className="block truncate text-[12px] text-muted-foreground">
@@ -946,7 +948,7 @@ export function OrcaCommandOverlay() {
     return (
       <>
         {renderHeader(
-          "团队",
+          choose("团队", "Team"),
           null,
           <button
             type="button"
@@ -955,7 +957,7 @@ export function OrcaCommandOverlay() {
             className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[8px] px-2 text-[13px] text-muted-foreground transition-colors hover:bg-[rgb(120_120_128/10%)] hover:text-foreground active:bg-[rgb(120_120_128/18%)]"
           >
             <PlusIcon className="size-3.5" strokeWidth={2} />
-            新建助手
+            {choose("新建助手", "New assistant")}
           </button>,
         )}
         <div data-workdesk-team-page="" className="flex-1 overflow-y-auto px-7 py-3">
@@ -993,7 +995,7 @@ export function OrcaCommandOverlay() {
     >
       {activePanel.kind === "overview" ? (
         <>
-          {renderHeader("今日简报", null)}
+          {renderHeader(choose("今日简报", "Daily briefing"), null)}
           <WorkdeskBriefing />
         </>
       ) : activePanel.kind === "inbox" ? (

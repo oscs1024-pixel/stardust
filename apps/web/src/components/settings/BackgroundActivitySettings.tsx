@@ -53,7 +53,9 @@ const BACKGROUND_ACTIVITY_PROFILE_LABELS: Record<BackgroundActivityProfile, stri
 type BackgroundActivityProfileOption = BackgroundActivityProfile | "advanced";
 
 const BACKGROUND_ACTIVITY_PROFILE_OPTION_LABELS: Record<BackgroundActivityProfileOption, string> = {
-  ...BACKGROUND_ACTIVITY_PROFILE_LABELS,
+  get balanced() { return BACKGROUND_ACTIVITY_PROFILE_LABELS.balanced; },
+  get performance() { return BACKGROUND_ACTIVITY_PROFILE_LABELS.performance; },
+  get "battery-saver"() { return BACKGROUND_ACTIVITY_PROFILE_LABELS["battery-saver"]; },
   advanced: msg("Advanced", { $context: "background activity power profile" }),
 };
 

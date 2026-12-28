@@ -1,3 +1,4 @@
+import { useUiText } from "../../i18n/useUiText";
 import type { ServerProviderSkill } from "@t3tools/contracts";
 import { preloadPatchFile } from "@pierre/diffs/ssr";
 import { useAtomValue } from "@effect/atom-react";
@@ -32,8 +33,9 @@ function noop() {}
 export function PromptFontPreview() {
   const gt = useGT();
   const editorRef = useRef<ComposerPromptEditorHandle>(null);
-  const [prompt, setPrompt] = useState(PROMPT_PREVIEW_TEXT);
-  const [cursor, setCursor] = useState(PROMPT_PREVIEW_TEXT.length);
+  const preview = useUiText()(PROMPT_PREVIEW_TEXT);
+  const [prompt, setPrompt] = useState(preview);
+  const [cursor, setCursor] = useState(preview.length);
   const onChange = (nextValue: string, nextCursor: number) => {
     setPrompt(nextValue);
     setCursor(nextCursor);

@@ -95,32 +95,39 @@ html:root[data-workbench="orca"]
  * A page over the main column (技能, 产物, 团队, 自动化, 今日简报) covers the middle column only,
  * from the top row to 10 above the window's edge. The right card, the quota capsule and the layout
  * buttons stay where they are: 左边找，中间做，右边看 (DESIGN.md 原则 3). Its own right edge is the
- * card's left edge less the column gap, with or without a card under it.
+ * card's left edge less the column gap, or the far margin when the inspector is closed.
  */
 html[data-workbench="orca"]:not(.wco)
   [data-thread-details-panel="inline"]:not([aria-hidden="true"]) [data-thread-details-card] {
   anchor-name: --workdesk-inspector;
 }
-html[data-workbench="orca"]:not(.wco) [data-workspace-titlebar-controls] {
-  anchor-name: --workdesk-controls;
-}
-/* The floating quota is portalled after the overlay. Reserve its lane even without an inspector. */
-html[data-workbench="orca"]:not(.wco):has([data-workdesk-quota-slot="floating"]:not(:empty)) {
-  --workdesk-quota-lane: var(--workdesk-floating-width, 296px);
-}
-html[data-workbench="orca"]:not(.wco) [data-orca-command-overlay] {
-  inset: var(--workdesk-pad) calc(var(--workdesk-card-width) + 2 * var(--workdesk-pad))
-    var(--workdesk-pad) 0;
-  right: calc(
-    max(
-      anchor(--workdesk-inspector left, 0px),
-      anchor(--workdesk-controls left, 120px),
-      anchor(--glass-tools left, 0px),
-      var(--workdesk-quota-lane, 0px)
-    ) + var(--workdesk-pad)
-  );
+/* Without an inline card the page covers the chat. Only its header clears the controls. */
+html[data-workbench="orca"]:not(.wco) [data-orca-command-overlay]:not([data-workdesk-page="chief"]) {
+  inset: var(--workdesk-pad) var(--workdesk-pad) var(--workdesk-pad) 0;
+  right: calc(max(anchor(--workdesk-inspector left, 0px), anchor(--glass-tools left, 0px)) + var(--workdesk-pad));
+  z-index: 45;
   border-radius: 16px;
   overflow: hidden;
+}
+
+html[data-workbench="orca"]:not(.wco):not(:has([data-thread-details-panel="inline"]:not([aria-hidden="true"]))) {
+  --workdesk-header-clearance: var(--workspace-titlebar-controls-width, 112px);
+  &:has([data-workdesk-quota-slot="floating"]:not(:empty)) {
+    --workdesk-header-clearance: var(--workdesk-floating-width, 296px);
+  }
+  [data-orca-command-overlay]:not([data-workdesk-page="chief"]) {
+    /* The toolbar belongs to a separate stacking context. Keep its hit area uncovered. */
+    --workdesk-actions-edge: calc(100% - var(--workdesk-header-clearance));
+    clip-path: polygon(0 0, var(--workdesk-actions-edge) 0, var(--workdesk-actions-edge) 46px,
+      100% 46px, 100% 100%, 0 100%);
+    [data-workdesk-skills-tablist] {
+      right: calc(62px + var(--workdesk-header-clearance));
+    }
+  }
+  [data-orca-command-overlay] [data-workdesk-page-header] > div:first-child {
+    width: calc(100% - var(--workdesk-header-clearance));
+    margin-left: 0;
+  }
 }
 
 /* The tray (or the composer, when there is none) ends where the sidebar card ends. */

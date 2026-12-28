@@ -121,10 +121,10 @@ html:root[data-workbench="orca"]
   --shelf-width: min(736px, calc(100% - 60px));
   &:where(.wco *) {
     inset: 0;
+    z-index: 55;
     border-radius: 0;
   }
   background: var(--page);
-  z-index: 55;
   color: var(--ink);
   container: tool-shelf / inline-size;
   [data-workdesk-page-header] {

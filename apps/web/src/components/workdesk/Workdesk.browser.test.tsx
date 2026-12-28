@@ -2294,6 +2294,18 @@ it("shows 进行中 / 等你 and restores the underlying session after opening t
     expect(card().left).toBeLessThan(cardBefore.left);
     checkEdges();
     panel.style.cssText = initial;
+    panel.setAttribute("aria-hidden", "true");
+    panel.style.display = "none";
+    expect(overlay.getBoundingClientRect().right).toBe(window.innerWidth - gap);
+    const back = q("[data-workdesk-page-back]")!.getBoundingClientRect();
+    expect(back.right).toBeLessThan(capsule().left);
+    expect(q("[data-workdesk-page-back]")!.contains(
+      document.elementFromPoint(back.x + back.width / 2, back.y + back.height / 2),
+    )).toBe(true);
+    panel.removeAttribute("aria-hidden");
+    panel.style.cssText = initial;
+    await vi.waitFor(() => expect(card().left).toBe(cardBefore.left));
+    checkEdges();
     expect(capsule().left).toBe(capsuleBefore.left);
     expect(card().left).toBe(cardBefore.left);
     const cardHit = document.elementFromPoint(card().left + 40, card().top + 20);

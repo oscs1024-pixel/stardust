@@ -4,7 +4,14 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import stylesheet from "~/index.css?inline";
 
-import { render } from "../../../test/render";
+import { render as renderApp } from "../../../test/render";
+import { GTProvider } from "gt-react";
+import type { ReactElement } from "react";
+import zh from "../../i18n/translations/zh.json";
+
+const render = (node: ReactElement) => renderApp(
+  <GTProvider locale="zh" translations={{ zh, en: {} } as never}>{node}</GTProvider>,
+);
 import { AUTHORITY_CHOICES, OrcaBotEditorDialog } from "./OrcaBotEditorDialog";
 
 /** The dialog needs its layout: without it the backdrop sits over the buttons. */

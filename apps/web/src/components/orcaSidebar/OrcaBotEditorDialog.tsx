@@ -1,3 +1,4 @@
+import { useWorkdeskCopy } from "../workdesk/useWorkdeskCopy";
 import { readLocalApi } from "../../localApi";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -101,6 +102,7 @@ export function OrcaBotEditorDialog({
   readonly orgBot?: OrgBot | null;
   readonly onSubmitOrg?: (patch: OrgBotSettingsPatch) => void;
 }) {
+  const { choose } = useWorkdeskCopy();
   // What the form opened with. The server's text wins: it is what the assistant runs with.
   const [start] = useState(() => {
     const text = orgBot ?? initialBot;
@@ -212,9 +214,9 @@ export function OrcaBotEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-[420px]" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>{initialBot ? "编辑助手" : "新建助手"}</DialogTitle>
+          <DialogTitle>{initialBot ? choose("编辑助手", "Edit assistant") : choose("新建助手", "New assistant")}</DialogTitle>
           {initialBot ? null : (
-            <DialogDescription>给一类长期的活找个固定负责人。</DialogDescription>
+            <DialogDescription>{choose("给一类长期的活找个固定负责人。", "Assign recurring work to a dedicated assistant.")}</DialogDescription>
           )}
         </DialogHeader>
 
@@ -232,28 +234,28 @@ export function OrcaBotEditorDialog({
               size={36}
             />
             <Input
-              aria-label="名称"
+              aria-label={choose("名称", "Name")}
               className="min-w-0 flex-1"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="起个名字，例如：视觉总监"
+              placeholder={choose("起个名字，例如：视觉总监", "Name, e.g. Art director")}
               autoFocus
             />
           </div>
           <div className="space-y-1">
             <label htmlFor="assistant-role" className={label}>
-              负责什么
+              {choose("负责什么", "Responsibilities")}
             </label>
             <Input
               id="assistant-role"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              placeholder="例如：做界面和配图"
+              placeholder={choose("例如：做界面和配图", "For example, design screens and illustrations")}
             />
           </div>
           {serverFields ? (
             <div data-assistant-model="" className="flex items-center justify-between gap-3">
-              <span className={label}>用哪个模型</span>
+              <span className={label}>{choose("用哪个模型", "Model")}</span>
               <OrgModelChip
                 bot={{
                   ...(orgBot ?? NEW_ORG_BOT),
@@ -271,7 +273,7 @@ export function OrcaBotEditorDialog({
               data-assistant-more=""
               className="flex cursor-pointer items-center gap-0.5 rounded-sm text-xs text-muted-foreground hover:text-foreground"
             >
-              更多
+              {choose("更多", "More")}
               <ChevronRight
                 aria-hidden
                 className={cn("size-3.5 transition-transform", more && "rotate-90")}
@@ -282,7 +284,7 @@ export function OrcaBotEditorDialog({
                 {serverFields ? (
                   <div className="space-y-1.5">
                     <span id="assistant-authority" className={label}>
-                      让它做到哪一步
+                      {choose("让它做到哪一步", "Permissions")}
                     </span>
                     <div
                       role="group"
@@ -291,13 +293,13 @@ export function OrcaBotEditorDialog({
                     >
                       {AUTHORITY_CHOICES.map((item) => (
                         <button
-                          key={item}
+                          key={choose(item, ["Work independently, ask before publishing or deleting", "Ask before each step", "Read only"][AUTHORITY_CHOICES.indexOf(item)] ?? item)}
                           type="button"
                           aria-pressed={choice === item}
                           onClick={() => setChoice(choice === item ? "" : item)}
                           className={chip(choice === item)}
                         >
-                          {item}
+                          {choose(item, ["Work independently, ask before publishing or deleting", "Ask before each step", "Read only"][AUTHORITY_CHOICES.indexOf(item)] ?? item)}
                         </button>
                       ))}
                       {ownAuthority ? (
@@ -307,68 +309,68 @@ export function OrcaBotEditorDialog({
                           onClick={() => setChoice(null)}
                           className={chip(choice === null)}
                         >
-                          自定义
+                          {choose("自定义", "Custom")}
                         </button>
                       ) : null}
                     </div>
                     {ownAuthority && choice === null ? (
                       <Textarea
-                        aria-label="自定义的内容"
+                        aria-label={choose("自定义的内容", "Custom instructions")}
                         value={customAuthority}
                         onChange={(e) => setCustomAuthority(e.target.value)}
                         rows={2}
                       />
                     ) : null}
                     {ownAuthority && choice !== null ? (
-                      <p className={label}>保存后会替换原来的自定义内容。</p>
+                      <p className={label}>{choose("保存后会替换原来的自定义内容。", "Saving replaces the existing instructions.")}</p>
                     ) : null}
                   </div>
                 ) : null}
 
                 <div className="space-y-1">
                   <label htmlFor="assistant-soul" className={label}>
-                    一直要遵守的
+                    {choose("一直要遵守的", "Instructions")}
                   </label>
                   <Textarea
                     id="assistant-soul"
                     value={soul}
                     onChange={(e) => setSoul(e.target.value)}
                     rows={2}
-                    placeholder="例如：发布前先停下问我"
+                    placeholder={choose("例如：发布前先停下问我", "For example, ask me before publishing")}
                   />
                 </div>
 
                 <div className="space-y-1">
                   <label htmlFor="assistant-memory" className={label}>
-                    它该记住的
+                    {choose("它该记住的", "Memory")}
                   </label>
                   <Textarea
                     id="assistant-memory"
                     value={memory}
                     onChange={(e) => setMemory(e.target.value)}
                     rows={2}
-                    placeholder="例如：常用的文件夹、喜欢的风格"
+                    placeholder={choose("例如：常用的文件夹、喜欢的风格", "For example, favorite folders or styles")}
                   />
                 </div>
 
                 {serverFields ? (
                   <div className="space-y-1">
                     <label htmlFor="assistant-budget" className={label}>
-                      每天最多花多少（美元）
+                      {choose("每天最多花多少（美元）", "Daily limit (USD)")}
                     </label>
                     <Input
                       id="assistant-budget"
                       inputMode="decimal"
                       value={budgetText}
                       onChange={(e) => setBudgetText(e.target.value.replace(/[^0-9.]/g, ""))}
-                      placeholder="不填就不限"
+                      placeholder={choose("不填就不限", "Leave blank for no limit")}
                     />
                   </div>
                 ) : null}
 
                 {liveProjects.length > 0 ? (
                   <div className="space-y-1.5">
-                    <span className={label}>归它管的项目</span>
+                    <span className={label}>{choose("归它管的项目", "Projects")}</span>
                     <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
                       {liveProjects.map((project) => {
                         const key = scopedProjectKey(
@@ -383,7 +385,7 @@ export function OrcaBotEditorDialog({
                             onClick={() => toggleProject(key)}
                             className={chip(selected)}
                           >
-                            {project.title}
+                            {project.title === "No project" ? choose("无项目", "No project") : project.title}
                           </button>
                         );
                       })}
@@ -393,13 +395,13 @@ export function OrcaBotEditorDialog({
 
                 <div className="space-y-1">
                   <label htmlFor="assistant-keywords" className={label}>
-                    标题里带这些词的会话也归它
+                    {choose("标题里带这些词的会话也归它", "Also assign conversations with these words in the title")}
                   </label>
                   <Input
                     id="assistant-keywords"
                     value={keywordsText}
                     onChange={(e) => setKeywordsText(e.target.value)}
-                    placeholder="用逗号隔开，例如：发版，打包"
+                    placeholder={choose("用逗号隔开，例如：发版，打包", "Separate with commas, e.g. release, build")}
                   />
                 </div>
               </div>
@@ -415,25 +417,25 @@ export function OrcaBotEditorDialog({
               variant="destructive-outline"
               onClick={async () => {
                 const confirmed = await readLocalApi()?.dialogs.confirm(
-                  `删除助手“${initialBot.name}”？\n助手设定、记忆和预算会删除。会话和任务保留，已有定时任务仍按原配置执行。运行中的助手不能删除。`,
-                  { variant: "destructive", confirmLabel: "删除助手" },
+                  choose(`删除助手“${initialBot.name}”？\n助手设定、记忆和预算会删除。会话和任务保留，已有定时任务仍按原配置执行。运行中的助手不能删除。`, `Delete “${initialBot.name}”? Its settings, memory and budget will be deleted. Conversations and tasks will remain. Scheduled tasks keep their current settings. Running assistants cannot be deleted.`),
+                  { variant: "destructive", confirmLabel: choose("删除助手", "Delete assistant") },
                 );
                 if (!confirmed) return;
                 onDelete();
                 onOpenChange(false);
               }}
             >
-              删除助手
+              {choose("删除助手", "Delete assistant")}
             </Button>
           ) : (
             <div />
           )}
           <div className="flex items-center gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => onOpenChange(false)}>
-              取消
+              {choose("取消", "Cancel")}
             </Button>
             <Button type="button" size="sm" disabled={!name.trim()} onClick={handleSave}>
-              {initialBot ? "保存修改" : "创建助手"}
+              {initialBot ? choose("保存修改", "Save changes") : choose("创建助手", "Create assistant")}
             </Button>
           </div>
         </DialogFooter>

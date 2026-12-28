@@ -1,3 +1,4 @@
+import { useWorkdeskCopy } from "../workdesk/useWorkdeskCopy";
 import { uiText } from "../../i18n";
 import { useArchivedThreadSnapshots } from "../../lib/archivedThreadsState";
 import { type ThreadStructure } from "@t3tools/client-runtime/state/shell";
@@ -273,17 +274,18 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   }, [isOrcaWorkbench, hasContent, contentKnown, props.environmentId, props.threadId]);
   const countKey = `${props.environmentId}:${props.threadId}`;
   const [artifactCount, setArtifactCount] = useState<ArtifactCountState | null>(null);
+  const { text: tabText, choose } = useWorkdeskCopy();
   const tabLabels: Record<InspectorTab, string> = {
     workitems: orgThread.context
-      ? `工作项 ${orgPanelItems(orgThread.context, orgThread.snapshot).length}`
-      : "工作项",
+      ? `${choose("工作项", "Work items")} ${orgPanelItems(orgThread.context, orgThread.snapshot).length}`
+      : choose("工作项", "Work items"),
     artifacts:
       artifactCount?.key === countKey
-        ? uiText("Artifact {count}", { count: artifactCount.count })
-        : uiText("Artifacts"),
-    history: uiText("Continuations"),
-    subtasks: uiText("Subtask"),
-    project: uiText("Project"),
+        ? tabText("Artifact {count}", { count: artifactCount.count })
+        : tabText("Artifacts"),
+    history: tabText("Continuations"),
+    subtasks: tabText("Subtask"),
+    project: tabText("Project"),
   };
   const onArtifactCount = useStableCallback((count: number) =>
     setArtifactCount((previous) => nextArtifactCount(previous, countKey, count)),
