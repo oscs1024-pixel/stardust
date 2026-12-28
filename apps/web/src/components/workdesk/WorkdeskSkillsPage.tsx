@@ -1,3 +1,4 @@
+import { formatShortcutLabel } from "../../keybindings";
 import { deskText } from "./deskText";
 import { readCustomLocale } from "../../i18n/customLocale";
 import { Star } from "lucide-react";
@@ -471,7 +472,9 @@ export function WorkdeskSkillsPage({
               autoComplete="off"
               spellCheck={false}
             />
-            {query ? null : <span data-workdesk-skills-kbd="">⌘F</span>}
+            {query ? null : <span data-workdesk-skills-kbd="">
+              {formatShortcutLabel({ key: "f", modKey: true, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false })}
+            </span>}
             {query ? (
               <button
                 type="button"

@@ -48,6 +48,8 @@ import {
   SquarePenIcon,
 } from "~/components/stardust-icons";
 import { useGT } from "gt-react";
+import { primaryServerKeybindingsAtom } from "../../state/server";
+import { workdeskNewThreadShortcut } from "../../keybindings";
 import { useWorkdeskCopy } from "./useWorkdeskCopy";
 import { useTaskBoard } from "../../taskBoard";
 import { failureBrief } from "./workdeskInbox";
@@ -525,6 +527,7 @@ function SidebarUsage({
 
 export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReveal }) {
   const { text: uiText, choose: deskText, name: assistantDisplayName, locale } = useWorkdeskCopy();
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const gt = useGT();
   const navigate = useNavigate();
   const router = useRouter();
@@ -1291,7 +1294,7 @@ export function WorkdeskSidebar(_props: { readonly routeReveal: SidebarRouteReve
             <SquarePenIcon className="size-4 shrink-0 text-sidebar-foreground" weight="nav" />
             <span className="flex-1 text-[13px] font-semibold text-sidebar-foreground">{uiText("New conversation")}</span>
             <span className="text-[11px] font-medium tabular-nums text-sidebar-muted-foreground">
-              ⌘N
+              {workdeskNewThreadShortcut(keybindings)}
             </span>
           </button>
         </div>

@@ -14,6 +14,8 @@ import {
 import {
   effectiveShortcutsForCommand,
   formatShortcutLabel,
+  platformShortcutHint,
+  workdeskNewThreadShortcut,
   isRichTextBoldShortcut,
   isSidebarToggleShortcut,
   isTerminalNewShortcut,
@@ -303,6 +305,28 @@ describe("split/new/close terminal shortcuts", () => {
 });
 
 describe("shortcutLabelForCommand", () => {
+  it.each([
+    ["Win32", "Ctrl+N", "Ctrl+F", "Ctrl+Enter", "Ctrl"],
+    ["MacIntel", "⌘N", "⌘F", "⌘Enter", "⌘"],
+  ] as const)("shows the active modifier for workdesk and instructions on %s", (platform, n, f, enter, mod) => {
+    assert.equal(workdeskNewThreadShortcut(DEFAULT_RESOLVED_KEYBINDINGS, platform), n);
+    assert.equal(formatShortcutLabel(modShortcut("f"), platform), f);
+    assert.equal(platformShortcutHint("⌘/Ctrl Enter to send", platform), enter + " to send");
+    assert.equal(platformShortcutHint("按 ⌘/Ctrl+Enter 发送", platform), "按 " + enter + " 发送");
+    assert.equal(platformShortcutHint("Hold ⌘ or Ctrl", platform), "Hold " + mod);
+    assert.equal(platformShortcutHint("按住 ⌘ 或 Ctrl", platform), "按住 " + mod);
+  });
+
+  it("does not advertise Mod+N when it has been reassigned", () => {
+    const bindings = compile([
+      { shortcut: modShortcut("n"), command: "chat.new" },
+      { shortcut: modShortcut("j"), command: "chat.new" },
+      { shortcut: modShortcut("n"), command: "sidebar.toggle" },
+    ]);
+    assert.equal(workdeskNewThreadShortcut(bindings, "Win32"), "Ctrl+J");
+    assert.isNull(workdeskNewThreadShortcut([], "Win32"));
+  });
+
   it("returns null for commands shadowed by a later conflicting shortcut", () => {
     const bindings = compile([
       { shortcut: modShortcut("1", { shiftKey: true }), command: "thread.jump.1" },
