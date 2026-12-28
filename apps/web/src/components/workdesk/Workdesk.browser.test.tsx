@@ -2229,6 +2229,11 @@ it("shows 进行中 / 等你 and restores the underlying session after opening t
     // The star glides within a fixed leading slot. The accessible label remains unchanged.
     const running = q('[data-workdesk-row-status="running"]')!;
     expect(running.textContent).toBe("进行中");
+    expect(getComputedStyle(running).fontSize).toBe("11px");
+    expect(getComputedStyle(running).fontWeight).toBe("600");
+    expect(getComputedStyle(running).color).not.toBe(
+      getComputedStyle(q('[data-workdesk-project-meta]')!).color,
+    );
     const ring = running
       .closest("[data-workdesk-row]")!
       .querySelector<HTMLElement>("[data-workdesk-run-ring]")!;

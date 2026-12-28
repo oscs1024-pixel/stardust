@@ -471,7 +471,7 @@ html[data-workbench="orca"] [data-sidebar-state="expanded"] [data-sidebar-contro
   [data-workdesk-assistant][data-busy] [data-workdesk-assistant-name] {
     font-weight: 700;
   }
-  [data-workdesk-sidebar] [data-workdesk-busy] {
+  [data-workdesk-busy] {
     flex: none;
     white-space: nowrap;
     color: var(--workdesk-sidebar-accent);
