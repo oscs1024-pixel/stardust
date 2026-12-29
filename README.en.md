@@ -209,8 +209,8 @@ When the install cannot self-update, the card links to the GitHub release instea
 
 ### Upgrading from an older version
 
-- **1.2.4 or later**: update inside the app.
-- **Mac 1.2.3 or earlier**: update to 1.2.4, then update once more, or download the file above.
+- **1.2.7 or later**: update inside the app. If that fails, download the installer again.
+- **Mac 1.2.6 or earlier**: the in-app update can’t install this version. Download it again, quit the old app and replace Stardust in Applications.
 - **Early Windows previews**: download the installer again.
 
 Back up before upgrading. 1.2.10 lacks the workbench and may not read newer result cards if you go back.
