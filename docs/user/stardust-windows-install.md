@@ -2,10 +2,10 @@
 
 ## 简体中文
 
-从同一个正式版本下载 `Stardust-v{版本}-Windows-x64-Setup.exe` 和 `SHA256SUMS.txt`。在下载目录打开 PowerShell，将下面的 `<版本>` 替换为下载页上的版本号。
+从同一个正式版本下载 `Stardust-v{版本}-Windows-x64.exe` 和 `SHA256SUMS.txt`。在下载目录打开 PowerShell，将下面的 `<版本>` 替换为下载页上的版本号。
 
 ```powershell
-$file = 'Stardust-v<版本>-Windows-x64-Setup.exe'
+$file = 'Stardust-v<版本>-Windows-x64.exe'
 $line = @(Get-Content -LiteralPath '.\SHA256SUMS.txt' | Where-Object {
   $_ -match ('^[a-fA-F0-9]{64}\s+\*?' + [regex]::Escape($file) + '$')
 })
@@ -24,10 +24,10 @@ if ($actual -ine $expected) { throw 'SHA-256 校验失败。请停止安装并�
 
 ## English
 
-Download `Stardust-v{version}-Windows-x64-Setup.exe` and `SHA256SUMS.txt` from the same official release. Open PowerShell in the download folder and replace `<version>` with the release version.
+Download `Stardust-v{version}-Windows-x64.exe` and `SHA256SUMS.txt` from the same official release. Open PowerShell in the download folder and replace `<version>` with the release version.
 
 ```powershell
-$file = 'Stardust-v<version>-Windows-x64-Setup.exe'
+$file = 'Stardust-v<version>-Windows-x64.exe'
 $line = @(Get-Content -LiteralPath '.\SHA256SUMS.txt' | Where-Object {
   $_ -match ('^[a-fA-F0-9]{64}\s+\*?' + [regex]::Escape($file) + '$')
 })

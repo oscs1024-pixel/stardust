@@ -1803,7 +1803,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       const config = yield* createBuildConfig(
         "win",
         "nsis",
-        "1.3.0",
+        "1.3.1",
         false,
         false,
         undefined,
@@ -1815,7 +1815,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.propertyVal(
         config,
         "artifactName",
-        "Stardust-v${version}-Windows-${arch}-Setup.${ext}",
+        "Stardust-v${version}-Windows-${arch}.${ext}",
       );
       assert.nestedPropertyVal(config, "win.executableName", "星尘");
       assert.nestedPropertyVal(config, "nsis.shortcutName", "星尘");

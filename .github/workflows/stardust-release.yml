@@ -193,7 +193,17 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $setup = (Resolve-Path "release/stardust-win/Stardust-v$env:VERSION-Windows-x64-Setup.exe").Path
+          $setup = (Resolve-Path "release/stardust-win/Stardust-v$env:VERSION-Windows-x64.exe").Path
+          $manifest = 'release/stardust-win/latest.yml'
+          if (Test-Path -LiteralPath $manifest) {
+            $name = [regex]::Escape([IO.Path]::GetFileName($setup))
+            $metadata = Get-Content -LiteralPath $manifest -Raw
+            foreach ($key in @('path', 'url')) {
+              if ($metadata -cnotmatch "(?m)^\s*(?:-\s*)?${key}:\s*['`"]?${name}['`"]?\s*$") {
+                throw "Unexpected Windows installer $key in latest.yml"
+              }
+            }
+          }
           New-Item -ItemType Directory parity-evidence -Force | Out-Null
           $shell = './scripts/stardust-release/windows-shell.ps1'
           foreach ($theme in @('light','dark')) {
@@ -218,7 +228,7 @@ jobs:
         if: runner.os == 'Windows' && !cancelled() && steps.windows_install.outcome == 'success'
         shell: pwsh
         run: |
-          $setup = (Resolve-Path "release/stardust-win/Stardust-v$env:VERSION-Windows-x64-Setup.exe").Path
+          $setup = (Resolve-Path "release/stardust-win/Stardust-v$env:VERSION-Windows-x64.exe").Path
           ./scripts/stardust-release/windows-shell.ps1 -Action verify -Setup $setup -Version $env:VERSION -Output release/stardust-win/executable.txt
 
       - name: Run packaged smoke and capture screenshots
@@ -249,7 +259,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == Windows ]]; then
-            package="$T3CODE_DESKTOP_OUTPUT_DIR/Stardust-v$VERSION-Windows-x64-Setup.exe"
+            package="$T3CODE_DESKTOP_OUTPUT_DIR/Stardust-v$VERSION-Windows-x64.exe"
           else
             package="$T3CODE_DESKTOP_OUTPUT_DIR/Stardust-v$VERSION-macOS-arm64.zip"
           fi
@@ -299,7 +309,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         working-directory: packages-for-checksum
-        run: sha256sum "Stardust-v${VERSION}-macOS-arm64.zip" "Stardust-v${VERSION}-Windows-x64-Setup.exe" > ../parity/SHA256SUMS.txt
+        run: sha256sum "Stardust-v${VERSION}-macOS-arm64.zip" "Stardust-v${VERSION}-Windows-x64.exe" > ../parity/SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stardust-parity-report
@@ -331,7 +341,7 @@ jobs:
         run: |
           set -euo pipefail
           mac="Stardust-v${VERSION}-macOS-arm64.zip"
-          win="Stardust-v${VERSION}-Windows-x64-Setup.exe"
+          win="Stardust-v${VERSION}-Windows-x64.exe"
           sha256sum -c SHA256SUMS.txt
           gh api -H 'Accept: application/vnd.github.raw+json' \
             "repos/$GITHUB_REPOSITORY/contents/docs/releases/$VERSION.md?ref=$GITHUB_SHA" \

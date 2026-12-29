@@ -14,9 +14,9 @@
 
 <p align="center">
   <a href="https://www.xiaoxin666.cn/stardust"><strong>产品官网与积木工坊</strong></a> ·
-  <a href="#download">下载 v1.3.0</a> ·
+  <a href="#download">下载 v1.3.1</a> ·
   <a href="https://github.com/zds-xiaoxin/stardust-legacy/releases">历史版本 / Older releases</a> ·
-  <a href="#release-highlights">v1.3.0</a> ·
+  <a href="#release-highlights">v1.3.1</a> ·
   <a href="#highlights">核心亮点</a> ·
   <a href="#workshop">星尘积木工坊</a> ·
   <a href="#updates-privacy">更新与隐私</a> ·
@@ -27,9 +27,9 @@
 
 <a id="release-highlights"></a>
 
-## v1.3.0：对总管家说一句话，事情有人接手
+## v1.3.1：对总管家说一句话，事情有人接手
 
-**[下载 macOS 版](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip)** · **[下载 Windows 版](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe)** · [安装与升级说明](#download)
+**[下载 macOS 版](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-macOS-arm64.zip)** · **[下载 Windows 版](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-Windows-x64.exe)** · [安装与升级说明](#download)
 
 <p align="center"><a href="assets/community/v1.3.0/zh-delegate-still.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.3.0/zh-delegate-still.png"><img src="assets/community/v1.3.0/zh-delegate.gif" alt="对总管家说让信息助手查一下，侧栏显示进行中，做完后给出结果" width="880"></picture></a></p>
 
@@ -53,7 +53,7 @@
 
 额度剩两成时圆环变琥珀色。聊天图片在本机留缓存，原图移走后仍可查看，达到 1 GB 时先清最久没看的。
 
-[完整更新说明](docs/releases/1.3.0.md)
+[完整更新说明](docs/releases/1.3.1.md)
 
 ---
 
@@ -207,11 +207,11 @@ macOS 原生全屏时，星尘按窗口状态布置顶栏。Windows x64 的工�
 
 ## 下载与安装
 
-[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
+[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-Windows-x64.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
 
 ### 从老版本升级
 
-- **Windows 所有旧版本**：请不要点应用里的更新，它可能关掉星尘却没装上新版。请下载 1.3.0 安装包，退出旧版后直接安装。从 1.2.10 这样升级，实测聊天和设置都在；更早的版本请先备份。如果已经点过，重新打开星尘就能继续用旧版。
+- **Windows 所有旧版本**：请不要点应用里的更新，它可能关掉星尘却没装上新版。请下载 1.3.1 安装包，退出旧版后直接安装。从 1.2.10 这样升级，实测聊天和设置都在；更早的版本请先备份。如果已经点过，重新打开星尘就能继续用旧版。
 - **1.2.7 及以后的 Mac 版**：在应用里更新。如果没成功，请重新下载安装包。
 - **1.2.6 及以前的 Mac 版**：应用里的更新装不上，请重新下载，退出旧版后替换「应用程序」里的星尘。
 

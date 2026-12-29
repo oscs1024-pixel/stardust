@@ -2940,7 +2940,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       platform === "win" ? STARDUST_WINDOWS_BRAND.displayName : platform === "mac" ? "Stardust" : resolveDesktopProductName(version),
     artifactName:
       platform === "win"
-        ? "Stardust-v${version}-Windows-${arch}-Setup.${ext}"
+        ? "Stardust-v${version}-Windows-${arch}.${ext}"
         : "Stardust-${version}-${arch}.${ext}",
     copyright: platform === "win" ? STARDUST_WINDOWS_BRAND.publisher : "Copyright © 2026 OpenSource Xiaoxin",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],

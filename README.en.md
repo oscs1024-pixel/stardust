@@ -14,9 +14,9 @@
 
 <p align="center">
   <a href="https://www.xiaoxin666.cn/stardust/en/"><strong>Website & Interactive Workshop</strong></a> ·
-  <a href="#download">Download v1.3.0</a> ·
+  <a href="#download">Download v1.3.1</a> ·
   <a href="https://github.com/zds-xiaoxin/stardust-legacy/releases">历史版本 / Older releases</a> ·
-  <a href="#release-highlights">v1.3.0</a> ·
+  <a href="#release-highlights">v1.3.1</a> ·
   <a href="#highlights">Highlights</a> ·
   <a href="#workshop">Stardust Kit</a> ·
   <a href="#updates-privacy">Updates & Privacy</a> ·
@@ -27,9 +27,9 @@
 
 <a id="release-highlights"></a>
 
-## v1.3.0: tell the chief once, and someone takes it on
+## v1.3.1: tell the chief once, and someone takes it on
 
-**[Download for macOS](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip)** · **[Download for Windows](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe)** · [Install and upgrade notes](#download)
+**[Download for macOS](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-macOS-arm64.zip)** · **[Download for Windows](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-Windows-x64.exe)** · [Install and upgrade notes](#download)
 
 <p align="center"><a href="assets/community/v1.3.0/en-chief.png"><img src="assets/community/v1.3.0/en-chief.png" alt="The Stardust chief and its assistants on Windows" width="880"></a></p>
 
@@ -51,7 +51,7 @@ Give a draft to a chief with image generation for a cover and layout. Once it pa
 
 The quota ring turns amber at 20% remaining. Chat images are cached on your computer, so they stay viewable after the originals move. At 1 GB, the least recently viewed go first.
 
-[Full release notes](docs/releases/1.3.0.md)
+[Full release notes](docs/releases/1.3.1.md)
 
 ---
 
@@ -205,11 +205,11 @@ When the install cannot self-update, the card links to the GitHub release instea
 
 ## Download & Install
 
-[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
+[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.1/Stardust-v1.3.1-Windows-x64.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
 
 ### Upgrading from an older version
 
-- **Any older Windows version**: don’t use the in-app update. It can close Stardust without installing the new version. Download the 1.3.0 installer, quit the old app and install over it. Chats and settings were kept in our test from 1.2.10; back up first if yours is older. If you already tried it, just open Stardust again to keep using the old version.
+- **Any older Windows version**: don’t use the in-app update. It can close Stardust without installing the new version. Download the 1.3.1 installer, quit the old app and install over it. Chats and settings were kept in our test from 1.2.10; back up first if yours is older. If you already tried it, just open Stardust again to keep using the old version.
 - **Mac 1.2.7 or later**: update inside the app. If that fails, download the installer again.
 - **Mac 1.2.6 or earlier**: the in-app update can’t install this version. Download it again, quit the old app and replace Stardust in Applications.
 

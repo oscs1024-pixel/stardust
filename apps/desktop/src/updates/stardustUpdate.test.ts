@@ -53,6 +53,34 @@ const githubRelease = (version = "1.2.2", overrides: Record<string, unknown> = {
   ...overrides,
 });
 
+describe("Windows release names", () => {
+  const current = "Stardust-v1.3.2-Windows-x64.exe";
+  const legacy = ["Stardust-v", "Stardust-", "T3-Stardust-v", "T3-Stardust-"].map(
+    (prefix) => prefix + "1.3.2-Windows-x64-Setup.exe",
+  );
+  const parse = (names: string[]) =>
+    parseStardustRelease(
+      githubRelease("1.3.2", {
+        assets: names.map((name) => ({
+          name,
+          size: 123,
+          state: "uploaded",
+          digest: `sha256:${DIGEST}`,
+        })),
+      }),
+      "Windows-x64",
+    );
+
+  it("accepts the new name alone and prefers it over all legacy names", () => {
+    expect(parse([current]).asset.name).toBe(current);
+    expect(parse([...legacy, current]).asset.name).toBe(current);
+  });
+
+  it.each(legacy)("still accepts %s", (name) => {
+    expect(parse([name]).asset.name).toBe(name);
+  });
+});
+
 describe("Stardust versions", () => {
   it("parses plain public versions and rejects upstream and prerelease ones", () => {
     expect(parseStardustVersion("1.2.1")).toEqual([1, 2, 1]);

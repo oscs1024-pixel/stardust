@@ -157,6 +157,7 @@ export function stardustAssetNames(
 ): ReadonlyArray<string> {
   const suffix = target === "macOS-arm64" ? "macOS-arm64.zip" : "Windows-x64-Setup.exe";
   return [
+    ...(target === "Windows-x64" ? [`Stardust-v${version}-Windows-x64.exe`] : []),
     `Stardust-v${version}-${suffix}`,
     `Stardust-${version}-${suffix}`,
     `T3-Stardust-v${version}-${suffix}`,

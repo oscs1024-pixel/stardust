@@ -74,7 +74,7 @@ if (values.native)
 
 const versionParts = version.split(".").map(Number);
 const newer = `${versionParts[0]}.${versionParts[1]}.${versionParts[2]! + 1}`;
-const assetName = `Stardust-v${newer}-${windows ? "Windows-x64-Setup.exe" : "macOS-arm64.zip"}`;
+const assetName = `Stardust-v${newer}-${windows ? "Windows-x64.exe" : "macOS-arm64.zip"}`;
 const payload = Buffer.from("Smoke fixture, not an installer.");
 const fakeDigest = NodeCrypto.createHash("sha256")
   .update(Buffer.alloc(payload.length))
