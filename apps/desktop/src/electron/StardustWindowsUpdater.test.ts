@@ -26,6 +26,7 @@ function withFixture(tamper: boolean, launch: () => Promise<void> = async () => 
       NodeFS.mkdirSync(NodePath.dirname(currentExecutable));
       const scripts: string[] = [];
       const requests: string[] = [];
+      const offerManualDownload = vi.fn(async (_version: string) => {});
       let quitCount = 0;
       const fixture = makeStardustWindowsUpdater({
         localAppData,
@@ -54,12 +55,20 @@ function withFixture(tamper: boolean, launch: () => Promise<void> = async () => 
           quitCount += 1;
         },
         onWillQuit: () => () => {},
+        offerManualDownload,
         spawnInstaller: (script) => {
           scripts.push(script);
           return launch();
         },
       });
-      return { ...fixture, localAppData, scripts, requests, quitCount: () => quitCount };
+      return {
+        ...fixture,
+        offerManualDownload,
+        localAppData,
+        scripts,
+        requests,
+        quitCount: () => quitCount,
+      };
     }),
     (fixture) =>
       Effect.sync(() => {
@@ -88,6 +97,14 @@ it.effect("verifies a legacy Windows asset before handing off to per-user setup"
     expect(fixture.scripts[0]).toContain("'/S', '--updated', '/currentuser'");
     expect(fixture.scripts[0]).toContain(sha256);
     const script = fixture.scripts[0]!;
+    expect(script).toMatch(
+      /STARDUST_READY[\s\S]*WaitForExit\(60000\)[\s\S]*File\]::Exists\(\$confirmation\)[\s\S]*Get-FileHash/,
+    );
+    expect(
+      NodeFS.readdirSync(updateCache(fixture.localAppData)).filter((name) =>
+        name.startsWith("confirmed-"),
+      ),
+    ).toHaveLength(1);
     expect(script).toContain('$backup = "$previousBackup-$(New-Guid)"');
     expect(script).toContain("Remove-Item -LiteralPath $backup, $previousBackup");
     expect(script).toContain("$attempt -lt 30");
@@ -164,6 +181,7 @@ it.effect("stays open and can retry when the installer helper fails to start", (
       .quitAndInstall({ isSilent: true, isForceRunAfter: true })
       .pipe(Effect.exit);
     expect(Exit.isFailure(yield* install)).toBe(true);
+    expect(fixture.offerManualDownload).toHaveBeenCalledWith("1.3.1");
     expect(fixture.quitCount()).toBe(0);
     expect(Exit.isSuccess(yield* install)).toBe(true);
     expect(fixture.quitCount()).toBe(1);
@@ -200,4 +218,40 @@ it.effect(
       expect(NodePath.basename(replacement)).toBe(installerName);
       expect(NodeFS.readFileSync(replacement, "utf8")).toBe(bytes);
     }),
+);
+
+it.effect("confirms Windows setup before ordinary shutdown and cancels a failed quit", () =>
+  Effect.gen(function* () {
+    const fixture = yield* withFixture(false, async () => {
+      throw new Error("early exit");
+    });
+    yield* fixture.service.checkForUpdates;
+    yield* fixture.service.downloadUpdate;
+    yield* fixture.service.setAutoInstallOnAppQuit(true);
+    expect(yield* fixture.service.prepareUpdateOnQuit!).toBe(false);
+    expect(fixture.offerManualDownload).toHaveBeenCalledWith("1.3.1");
+    expect(fixture.scripts[0]).toContain("$relaunch = $false");
+    expect(fixture.quitCount()).toBe(0);
+    expect(
+      NodeFS.readdirSync(updateCache(fixture.localAppData)).some((name) =>
+        name.startsWith("confirmed-"),
+      ),
+    ).toBe(false);
+    // The next ordinary quit must still be possible.
+    expect(yield* fixture.service.prepareUpdateOnQuit!).toBe(true);
+    expect(fixture.scripts).toHaveLength(1);
+  }),
+);
+
+it.effect("starts one confirmed helper without relaunch on auto-install", () =>
+  Effect.gen(function* () {
+    const fixture = yield* withFixture(false);
+    yield* fixture.service.checkForUpdates;
+    yield* fixture.service.downloadUpdate;
+    yield* fixture.service.setAutoInstallOnAppQuit(true);
+    expect(yield* fixture.service.prepareUpdateOnQuit!).toBe(true);
+    expect(yield* fixture.service.prepareUpdateOnQuit!).toBe(true);
+    expect(fixture.scripts).toHaveLength(1);
+    expect(fixture.scripts[0]).toMatch(/WriteLine\('STARDUST_READY'\)[\s\S]*WaitForExit\(60000\)/);
+  }),
 );

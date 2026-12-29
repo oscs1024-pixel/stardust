@@ -1,4 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Starts the Windows installer after Electron exits.
+import { randomUUID } from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -14,6 +15,7 @@ interface StardustWindowsUpdaterDeps extends StardustUpdaterDeps {
   readonly localAppData: string;
   readonly currentExecutable: string;
   readonly pid: number;
+  readonly offerManualDownload?: (version: string) => Promise<void>;
   /** Settles when the helper process is running, or rejects when it could not start. */
   readonly spawnInstaller: (script: string, logPath: string) => void | Promise<void>;
 }
@@ -27,6 +29,7 @@ export function buildWindowsInstallScript(options: {
   readonly version: string;
   readonly sha256: string;
   readonly logPath: string;
+  readonly confirmation: string;
   readonly relaunch: boolean;
 }): string {
   return `
@@ -67,9 +70,16 @@ function Invoke-WithFileRetries([scriptblock] $operation) {
 }
 try {
   $running = Get-Process -Id ${options.pid} -ErrorAction SilentlyContinue
-  if ($running -and -not $running.WaitForExit(60000)) {
-    throw 'Stardust did not quit within 60 seconds.'
-  }
+  if (-not $running) { exit 1 }
+  $null = $running.Handle
+  [Console]::Out.WriteLine('STARDUST_READY')
+  $exited = $running.WaitForExit(60000)
+  # Killing a timed-out console host can leave PowerShell alive. Only an acknowledged
+  # handoff may install, even if Stardust quits for another reason a moment later.
+  $confirmation = ${psLiteral(options.confirmation)}
+  if (-not [IO.File]::Exists($confirmation)) { exit 1 }
+  Remove-Item -LiteralPath $confirmation -Force -ErrorAction SilentlyContinue
+  if (-not $exited) { throw 'Stardust did not quit within 60 seconds.' }
   if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne ${psLiteral(options.sha256)}) {
     Remove-Item -LiteralPath $setup -Force
     throw 'The installer changed after downloading.'
@@ -128,7 +138,9 @@ export function makeStardustWindowsUpdater(deps: StardustWindowsUpdaterDeps) {
     start: async (update, relaunch) => {
       try {
         NodeFS.accessSync(NodePath.dirname(deps.currentExecutable), NodeFS.constants.W_OK);
+        const confirmation = NodePath.join(cacheRoot, `confirmed-${randomUUID()}`);
         const script = buildWindowsInstallScript({
+          confirmation,
           pid: deps.pid,
           currentExecutable: deps.currentExecutable,
           installer: update.payloadPath,
@@ -138,7 +150,9 @@ export function makeStardustWindowsUpdater(deps: StardustWindowsUpdaterDeps) {
           relaunch,
         });
         await deps.spawnInstaller(script, logPath);
+        await NodeFS.promises.writeFile(confirmation, "", { flag: "wx" });
       } catch (cause) {
+        await deps.offerManualDownload?.(update.release.version).catch(() => {});
         throw new StardustUpdateError("install-failed", describe(cause));
       }
     },

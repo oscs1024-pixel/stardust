@@ -1,3 +1,4 @@
+import { ElectronUpdater } from "../electron/ElectronUpdater.ts";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -204,7 +205,23 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerElectronApp(appListeners, quit)),
         Layer.provideMerge(layerElectronTheme),
         Layer.provideMerge(layerElectronWindow(destroyAll)),
-        Layer.provideMerge(layerDesktopWindow({ flushMainWindowBounds })),
+        Layer.provideMerge(
+          layerDesktopWindow({
+            flushMainWindowBounds,
+            prepareForShutdown: Effect.sync(() => {
+              events.push("drafts");
+              return true;
+            }),
+          }),
+        ),
+        Layer.provideMerge(
+          Layer.succeed(ElectronUpdater, {
+            prepareUpdateOnQuit: Effect.sync(() => {
+              events.push("confirmed");
+              return true;
+            }),
+          } as ElectronUpdater["Service"]),
+        ),
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(layerDesktopShutdown),
         Layer.provideMerge(DesktopState.layer),
@@ -222,8 +239,8 @@ describe("DesktopLifecycle", () => {
           const eventsBeforeCleanup = [...events];
           yield* Deferred.succeed(allowShutdown, undefined);
           yield* Deferred.await(quitRequested);
-          assert.deepEqual(eventsBeforeCleanup, ["flush", "request"]);
-          assert.deepEqual(events, ["flush", "request", "destroy", "quit"]);
+          assert.deepEqual(eventsBeforeCleanup, ["drafts", "confirmed", "flush", "request"]);
+          assert.deepEqual(events, ["drafts", "confirmed", "flush", "request", "destroy", "quit"]);
         }),
       ).pipe(Effect.provide(layer));
     }),

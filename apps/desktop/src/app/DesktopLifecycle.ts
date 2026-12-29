@@ -15,6 +15,7 @@ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { stopChildProcessesBeforeExit, stopZygotesBeforeExit } from "./DesktopExitChildren.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
+import { ElectronUpdater } from "../electron/ElectronUpdater.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
@@ -158,6 +159,12 @@ function handleBeforeQuit(
       if (!(yield* desktopWindow.prepareForShutdown)) {
         yield* Ref.set(state.quitting, false);
         yield* logLifecycleInfo("quit cancelled because drafts are not saved");
+        return false;
+      }
+      const updater = yield* Effect.serviceOption(ElectronUpdater);
+      const confirm = Option.getOrUndefined(updater)?.prepareUpdateOnQuit;
+      if (confirm && !(yield* confirm)) {
+        yield* Ref.set(state.quitting, false);
         return false;
       }
       yield* logLifecycleInfo("before-quit received");

@@ -108,6 +108,7 @@ export class ElectronUpdater extends Context.Service<
      * Set by StardustMacUpdater: the fork's own GitHub feed, compared against the running
      * community version instead of the Electron app version. Absent for electron-updater.
      */
+    readonly prepareUpdateOnQuit?: Effect.Effect<boolean>;
     readonly stardustFeed?: StardustUpdateFeed;
   }
 >()("@t3tools/desktop/electron/ElectronUpdater") {}

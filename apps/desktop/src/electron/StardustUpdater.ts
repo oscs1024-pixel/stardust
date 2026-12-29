@@ -186,6 +186,7 @@ export function makeStardustUpdater(deps: StardustUpdaterDeps, installer: Stardu
   let prepared: PreparedUpdate | null = null;
   let autoInstallOnAppQuit = false;
   let installerStarted = false;
+  let confirming = false;
 
   const updateInfo = (release: StardustRelease) => ({
     version: release.version,
@@ -286,16 +287,19 @@ export function makeStardustUpdater(deps: StardustUpdaterDeps, installer: Stardu
     }
     // Claimed before the launch settles so a quit in the meantime does not start a second one.
     installerStarted = true;
+    confirming = true;
     try {
       await installer.start(update, relaunch);
     } catch (error) {
       installerStarted = false;
       throw error;
+    } finally {
+      confirming = false;
     }
   };
 
   const removeWillQuit = deps.onWillQuit(() => {
-    if (installerStarted) return;
+    if (installerStarted || installer.target === "Windows-x64") return;
     try {
       if (autoInstallOnAppQuit && prepared) {
         // Nothing to report at quit; the download stays and the next session offers it again.
@@ -366,6 +370,23 @@ export function makeStardustUpdater(deps: StardustUpdaterDeps, installer: Stardu
           }),
       ).pipe(Effect.asVoid);
     }),
+    // will-quit is too late to await the Windows helper or keep the UI alive on failure.
+    ...(installer.target === "Windows-x64"
+      ? {
+          prepareUpdateOnQuit: Effect.promise(async () => {
+            if (confirming) return false;
+            if (!autoInstallOnAppQuit || !prepared || installerStarted) return true;
+            try {
+              await startInstaller(false);
+              return true;
+            } catch {
+              // A second Quit must let the user leave without trying the same broken launch.
+              autoInstallOnAppQuit = false;
+              return false;
+            }
+          }),
+        }
+      : {}),
     stardustFeed: {
       runningVersion,
       customBuild: deps.buildInfo.customBuild,

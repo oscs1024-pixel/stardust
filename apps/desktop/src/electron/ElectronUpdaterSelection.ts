@@ -5,11 +5,14 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeOS from "node:os";
-import * as NodeFS from "node:fs";
+import { msg } from "gt-i18n";
+import { m } from "../i18n/messages.ts";
+import { spawnWindowsInstaller } from "./WindowsInstallerLauncher.ts";
 import * as NodePath from "node:path";
 
 import {
   STARDUST_LATEST_RELEASE_API,
+  STARDUST_REPOSITORY,
   appBundleOfResourcesPath,
 } from "../updates/stardustUpdate.ts";
 import * as ElectronUpdater from "./ElectronUpdater.ts";
@@ -49,36 +52,18 @@ function spawnDetached(file: string, args: ReadonlyArray<string>): void {
   child.unref();
 }
 
-function spawnWindowsInstaller(script: string, logPath: string): Promise<void> {
-  const powershell = NodePath.join(
-    process.env.SystemRoot ?? "C:\\Windows",
-    "System32",
-    "WindowsPowerShell",
-    "v1.0",
-    "powershell.exe",
-  );
-  NodeFS.accessSync(powershell, NodeFS.constants.F_OK);
-  const child = NodeChildProcess.spawn(
-    powershell,
-    [
-      "-NoLogo",
-      "-NoProfile",
-      "-NonInteractive",
-      "-EncodedCommand",
-      Buffer.from(script, "utf16le").toString("base64"),
-    ],
-    { detached: true, stdio: "ignore", windowsHide: true },
-  );
-  child.unref();
-  return new Promise((resolve, reject) => {
-    child.once("spawn", () => resolve());
-    child.once("error", (cause) => {
-      void NodeFS.promises
-        .appendFile(logPath, `Installer launch failed: ${cause.message}\n`)
-        .catch(() => {});
-      reject(cause);
-    });
+async function offerManualDownload(version: string): Promise<void> {
+  const { response } = await Electron.dialog.showMessageBox({
+    type: "warning",
+    title: m(msg("Stardust")),
+    message: m(msg("The updater didn’t start. Stardust will stay open.")),
+    buttons: [m(msg("Download installer")), m(msg("Cancel"))],
+    cancelId: 1,
   });
+  if (response === 0)
+    await Electron.shell.openExternal(
+      `https://github.com/${STARDUST_REPOSITORY}/releases/tag/v${version}`,
+    );
 }
 
 function resolveWindowsLocalAppData(): string {
@@ -134,6 +119,7 @@ export const layer = Layer.unwrap(
         currentExecutable: Electron.app.getPath("exe"),
         localAppData: resolveWindowsLocalAppData(),
         pid: process.pid,
+        ...(fixturePort === null ? { offerManualDownload } : {}),
         spawnInstaller: fixturePort === null ? spawnWindowsInstaller : denyFixtureInstall,
       });
     }
