@@ -9,14 +9,14 @@
 
 <p align="center">
   <strong>面向 Mac 和 Windows 的双语 AI 桌面工作台</strong><br />
-  在同一扇窗里切换智能体、查看账号额度、批注预览，并找回会话产物。
+  对总管家说一句话，它派给合适的助手；谁在干活一眼看到，做完交给你。
 </p>
 
 <p align="center">
   <a href="https://www.xiaoxin666.cn/stardust"><strong>产品官网与积木工坊</strong></a> ·
-  <a href="#download">下载 v1.2.9</a> ·
+  <a href="#download">下载 v1.3.0</a> ·
   <a href="https://github.com/zds-xiaoxin/stardust-legacy/releases">历史版本 / Older releases</a> ·
-  <a href="#release-highlights">v1.2.9</a> ·
+  <a href="#release-highlights">v1.3.0</a> ·
   <a href="#highlights">核心亮点</a> ·
   <a href="#workshop">星尘积木工坊</a> ·
   <a href="#updates-privacy">更新与隐私</a> ·
@@ -27,51 +27,33 @@
 
 <a id="release-highlights"></a>
 
-## v1.2.9 应用内更新修复
+## v1.3.0：对总管家说一句话，事情有人接手
 
-macOS 和 Windows 下载更新时会使用新的暂存目录，避免旧缓存被占用或无法清理时中断下载。
+**[下载 macOS 版](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip)** · **[下载 Windows 版](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe)** · [安装与升级说明](#download)
 
-## v1.2.8 稳定性更新
+<p align="center"><a href="assets/community/v1.3.0/zh-delegate-still.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.3.0/zh-delegate-still.png"><img src="assets/community/v1.3.0/zh-delegate.gif" alt="对总管家说让信息助手查一下，侧栏显示进行中，做完后给出结果" width="880"></picture></a></p>
 
-重试回退 Codex 会话时保留导入历史和应保留的轮次。导入会话时保留已保存的标题。Antigravity 回复结束后即使提供方停止输出，任务也能完成。在工作树绑定前发送第一条消息时，任务会等工作树就绪。
+<p align="center"><sub>真实界面截图，回复内容为演示数据。</sub></p>
 
-## v1.2.7 新版工作台实录
+- **点名就派**：说「让信息助手查一下」，信息助手按自己的设定去做。
+- **谁在忙，看侧栏**：干活的助手和会话写着「进行中」，有新进展时小图标动一下。
+- 新安装默认开启助手模式；升级保留原设置，可在「设置 → 通用 → 助手模式」切换。
 
-### 在第一条消息前选好工作区
+### 派了什么，点开就看得到
 
-点问候语里的项目名可以换项目。在 Git 项目的输入框底部，选当前检出或新建工作树；选新工作树后还能指定起始分支。
+右侧列出子任务：总管家交代了什么、附带了哪些设定、助手回了什么。
 
-<p align="center"><a href="assets/community/v1.2.6/zh-draft.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-draft-still.png"><img src="assets/community/v1.2.6/zh-draft.gif" alt="在第一条消息前选好工作区" width="880"></picture></a></p>
+<p align="center"><a href="assets/community/v1.3.0/zh-subtask.png"><img src="assets/community/v1.3.0/zh-subtask.png" alt="右侧子任务面板显示交给信息助手的任务、设定和结果" width="880"></a></p>
 
-### 下一个账号，什么时候恢复额度？
+### 公众号封面和排版，做成一张结果卡
 
-点顶栏账号胶囊，看短周期和每周额度各剩多少、何时重置。要比较多个账号一周内的安排，在「用量与限额」的七天时间轴点对应行。
+把原稿交给能生图的总管家。核验通过后，可以采用、要求修改，或回看旧版。
 
-<p align="center"><a href="assets/community/v1.2.6/zh-quota.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-quota-still.png"><img src="assets/community/v1.2.6/zh-quota.gif" alt="下一个账号，什么时候恢复额度？" width="880"></picture></a></p>
+### 额度和图片，少操一份心
 
-### 先看磁盘，再决定清哪几项
+额度剩两成时圆环变琥珀色。聊天图片在本机留缓存，原图移走后仍可查看，达到 1 GB 时先清最久没看的。
 
-在 macOS 扫描磁盘后，容量条分出「放心清」「看一眼」「只提醒不动」。检查勾选项与抢救设置，最后一次确认会写明直接删除的容量；直接删除的文件无法撤销。
-
-<p align="center"><a href="assets/community/v1.2.6/zh-storage.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-storage-still.png"><img src="assets/community/v1.2.6/zh-storage.gif" alt="先看磁盘，再决定清哪几项" width="880"></picture></a></p>
-
-### 把常用会话置顶，把其他会话留待稍后
-
-在会话里按 ⌘K（Windows 用 Ctrl+K），可以置顶、标为已处理，或设置稍后提醒。向内拖动侧栏右边缘可隐藏侧栏，从窗口左边缘可恢复。切换会话时，时间线也能更早显示。
-
-<p align="center"><a href="assets/community/v1.2.6/zh-commands.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-commands-still.png"><img src="assets/community/v1.2.6/zh-commands.gif" alt="把常用会话置顶，把其他会话留待稍后" width="880"></picture></a></p>
-
-### 切换工作现场时，保留手头的内容
-
-检出 PR 时保留输入中的草稿。Claude 启动失败且本机原生会话记录缺失时，星尘可用已保存的会话历史接续。GitLab 的下游检查跟随对应主机。终端长粘贴期间的其他输入会等待；工作流可用并发池限制共享步骤同时运行的数量。
-
-<p align="center"><a href="assets/community/v1.2.6/zh-workflow-guide.png"><img src="assets/community/v1.2.6/zh-workflow-guide.png" alt="切换工作现场时，保留手头的内容" width="880"></a></p>
-
-### macOS 全屏时，给系统标题栏留出空间
-
-macOS 原生全屏时，星尘按窗口状态布置顶栏。Windows x64 的工具按钮与系统窗口按钮各占自己的位置。图中为两端的窗口控件局部。
-
-<p align="center"><a href="assets/community/v1.2.6/zh-titlebars.png"><img src="assets/community/v1.2.6/zh-titlebars.png" alt="macOS 全屏时，给系统标题栏留出空间" width="880"></a></p>
+[完整更新说明](docs/releases/1.3.0.md)
 
 ---
 
@@ -149,6 +131,56 @@ macOS 原生全屏时，星尘按窗口状态布置顶栏。Windows x64 的工�
 
 ---
 
+<a id="earlier-releases"></a>
+
+## v1.2.9 应用内更新修复
+
+macOS 和 Windows 下载更新时会使用新的暂存目录，避免旧缓存被占用或无法清理时中断下载。
+
+## v1.2.8 稳定性更新
+
+重试回退 Codex 会话时保留导入历史和应保留的轮次。导入会话时保留已保存的标题。Antigravity 回复结束后即使提供方停止输出，任务也能完成。在工作树绑定前发送第一条消息时，任务会等工作树就绪。
+
+## v1.2.7 新版工作台实录
+
+### 在第一条消息前选好工作区
+
+点问候语里的项目名可以换项目。在 Git 项目的输入框底部，选当前检出或新建工作树；选新工作树后还能指定起始分支。
+
+<p align="center"><a href="assets/community/v1.2.6/zh-draft.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-draft-still.png"><img src="assets/community/v1.2.6/zh-draft.gif" alt="在第一条消息前选好工作区" width="880"></picture></a></p>
+
+### 下一个账号，什么时候恢复额度？
+
+点顶栏账号胶囊，看短周期和每周额度各剩多少、何时重置。要比较多个账号一周内的安排，在「用量与限额」的七天时间轴点对应行。
+
+<p align="center"><a href="assets/community/v1.2.6/zh-quota.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-quota-still.png"><img src="assets/community/v1.2.6/zh-quota.gif" alt="下一个账号，什么时候恢复额度？" width="880"></picture></a></p>
+
+### 先看磁盘，再决定清哪几项
+
+在 macOS 扫描磁盘后，容量条分出「放心清」「看一眼」「只提醒不动」。检查勾选项与抢救设置，最后一次确认会写明直接删除的容量；直接删除的文件无法撤销。
+
+<p align="center"><a href="assets/community/v1.2.6/zh-storage.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-storage-still.png"><img src="assets/community/v1.2.6/zh-storage.gif" alt="先看磁盘，再决定清哪几项" width="880"></picture></a></p>
+
+### 把常用会话置顶，把其他会话留待稍后
+
+在会话里按 ⌘K（Windows 用 Ctrl+K），可以置顶、标为已处理，或设置稍后提醒。向内拖动侧栏右边缘可隐藏侧栏，从窗口左边缘可恢复。切换会话时，时间线也能更早显示。
+
+<p align="center"><a href="assets/community/v1.2.6/zh-commands.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/zh-commands-still.png"><img src="assets/community/v1.2.6/zh-commands.gif" alt="把常用会话置顶，把其他会话留待稍后" width="880"></picture></a></p>
+
+### 切换工作现场时，保留手头的内容
+
+检出 PR 时保留输入中的草稿。Claude 启动失败且本机原生会话记录缺失时，星尘可用已保存的会话历史接续。GitLab 的下游检查跟随对应主机。终端长粘贴期间的其他输入会等待；工作流可用并发池限制共享步骤同时运行的数量。
+
+<p align="center"><a href="assets/community/v1.2.6/zh-workflow-guide.png"><img src="assets/community/v1.2.6/zh-workflow-guide.png" alt="切换工作现场时，保留手头的内容" width="880"></a></p>
+
+### macOS 全屏时，给系统标题栏留出空间
+
+macOS 原生全屏时，星尘按窗口状态布置顶栏。Windows x64 的工具按钮与系统窗口按钮各占自己的位置。图中为两端的窗口控件局部。
+
+<p align="center"><a href="assets/community/v1.2.6/zh-titlebars.png"><img src="assets/community/v1.2.6/zh-titlebars.png" alt="macOS 全屏时，给系统标题栏留出空间" width="880"></a></p>
+
+---
+
 <a id="updates-privacy"></a>
 
 ## 更新提醒与隐私说明
@@ -175,13 +207,19 @@ macOS 原生全屏时，星尘按窗口状态布置顶栏。Windows x64 的工�
 
 ## 下载与安装
 
-[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.2.9/Stardust-v1.2.9-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.2.9/Stardust-v1.2.9-Windows-x64-Setup.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
+[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
+
+### 从老版本升级
+
+- **Windows 所有旧版本**：请不要点应用里的更新，它可能关掉星尘却没装上新版。请下载 1.3.0 安装包，退出旧版后直接安装。从 1.2.10 这样升级，实测聊天和设置都在；更早的版本请先备份。如果已经点过，重新打开星尘就能继续用旧版。
+- **1.2.7 及以后的 Mac 版**：在应用里更新。如果没成功，请重新下载安装包。
+- **1.2.6 及以前的 Mac 版**：应用里的更新装不上，请重新下载，退出旧版后替换「应用程序」里的星尘。
+
+升级前请备份。退回 1.2.10 后无法使用助手工作台，也可能读不到新版结果卡。
 
 ### macOS · Apple Silicon
 
 macOS 13 及以上。将 ZIP 的 SHA-256 与同一发行页的校验值对照后，解压并把应用移入「应用程序」。
-
-<p align="center"><a href="assets/community/v1.2.6/zh-install-mac.png"><img src="assets/community/v1.2.6/zh-install-mac.png" alt="macOS · Apple Silicon" width="880"></a></p>
 
 当前 Mac 版使用临时签名，未经 Apple 公证。升级时可能提示授权访问钥匙串。
 
@@ -193,9 +231,7 @@ macOS 13 及以上。将 ZIP 的 SHA-256 与同一发行页的校验值对照后
 
 ### Windows · x64
 
-Windows 10/11 x64 测试版。运行前请核对安装包的 SHA-256。未签名的安装包可能触发 SmartScreen 提示。若组织策略阻止运行，请停止安装。
-
-<p align="center"><a href="assets/community/v1.2.6/zh-install-win.png"><img src="assets/community/v1.2.6/zh-install-win.png" alt="Windows · x64" width="880"></a></p>
+Windows 10/11 x64 测试版。运行前请核对安装包的 SHA-256。安装包没有代码签名，首次运行可能出现 SmartScreen 提示。若组织策略阻止运行，请停止安装。
 
 [Windows 安装与校验说明](docs/user/stardust-windows-install.md)
 

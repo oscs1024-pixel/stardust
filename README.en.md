@@ -9,14 +9,14 @@
 
 <p align="center">
   <strong>A bilingual AI desktop workbench for Mac and Windows</strong><br />
-  Switch agents, check account limits, annotate a preview and find your outputs in one window.
+  Tell the chief once. It hands work to the right assistant, shows who is busy and brings back the result.
 </p>
 
 <p align="center">
   <a href="https://www.xiaoxin666.cn/stardust/en/"><strong>Website & Interactive Workshop</strong></a> ·
-  <a href="#download">Download v1.2.9</a> ·
+  <a href="#download">Download v1.3.0</a> ·
   <a href="https://github.com/zds-xiaoxin/stardust-legacy/releases">历史版本 / Older releases</a> ·
-  <a href="#release-highlights">v1.2.9</a> ·
+  <a href="#release-highlights">v1.3.0</a> ·
   <a href="#highlights">Highlights</a> ·
   <a href="#workshop">Stardust Kit</a> ·
   <a href="#updates-privacy">Updates & Privacy</a> ·
@@ -27,51 +27,31 @@
 
 <a id="release-highlights"></a>
 
-## In-app update fixes in v1.2.9
+## v1.3.0: tell the chief once, and someone takes it on
 
-macOS and Windows download updates into a fresh staging directory so a busy or unremovable cache does not interrupt the download.
+**[Download for macOS](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip)** · **[Download for Windows](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe)** · [Install and upgrade notes](#download)
 
-## Stability fixes in v1.2.8
+<p align="center"><a href="assets/community/v1.3.0/en-chief.png"><img src="assets/community/v1.3.0/en-chief.png" alt="The Stardust chief and its assistants on Windows" width="880"></a></p>
 
-Retrying a Codex rewind retains imported history and the intended turns. Imported sessions keep their saved titles. Antigravity tasks can complete when the provider goes silent after its final reply. A first send can wait for its worktree to be ready.
+<p align="center"><sub>A real screenshot of the English interface on Windows.</sub></p>
 
-## Inside Stardust v1.2.7
+- **Name an assistant**: ask the chief to have the research assistant look something up, and it works from its own instructions.
+- **See who is busy**: active assistants and chats say “Working”, and their icons move briefly on new progress.
+- Assistant mode is on for new installs. Upgrades keep your setting, under Settings → General.
 
-### Choose a workspace before sending
+### Open a subtask to see what was handed over
 
-The project name in the greeting opens the project picker. In a Git project, use the controls below the composer to work in the current checkout or start a new worktree from a branch you choose.
+The right panel lists subtasks: what the chief asked, which instructions went with it, and what came back.
 
-<p align="center"><a href="assets/community/v1.2.6/en-draft.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-draft-still.png"><img src="assets/community/v1.2.6/en-draft.gif" alt="Choose a workspace before sending" width="880"></picture></a></p>
+### A result card for WeChat articles
 
-### When does this account reset?
+Give a draft to a chief with image generation for a cover and layout. Once it passes checks, accept it, ask for edits or revisit earlier versions.
 
-Click an account in the top bar to see the remaining quota and reset time for each reported window. To compare accounts across the week, open Usage & limits and select a row on the seven-day timeline.
+### Less to keep track of
 
-<p align="center"><a href="assets/community/v1.2.6/en-quota.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-quota-still.png"><img src="assets/community/v1.2.6/en-quota.gif" alt="When does this account reset?" width="880"></picture></a></p>
+The quota ring turns amber at 20% remaining. Chat images are cached on your computer, so they stay viewable after the originals move. At 1 GB, the least recently viewed go first.
 
-### See what is taking up space
-
-Scan a Mac volume to see what is safe to clean, what needs a closer look and what is only flagged. Review the selection and rescue setting. The final dialog shows how much will be deleted directly and warns when that deletion is irreversible.
-
-<p align="center"><a href="assets/community/v1.2.6/en-storage.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-storage-still.png"><img src="assets/community/v1.2.6/en-storage.gif" alt="See what is taking up space" width="880"></picture></a></p>
-
-### Pin a thread or come back to it later
-
-Press ⌘K (Ctrl+K on Windows) in a thread to pin, settle or snooze it. Drag the right edge inward to hide the sidebar, then use the left window edge to bring it back. The timeline also appears sooner when switching threads.
-
-<p align="center"><a href="assets/community/v1.2.6/en-commands.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-commands-still.png"><img src="assets/community/v1.2.6/en-commands.gif" alt="Pin a thread or come back to it later" width="880"></picture></a></p>
-
-### What carries over when you switch
-
-Checking out a pull request keeps your unsent draft. After a failed Claude start, Stardust can continue the conversation from its saved history if the native transcript is missing. Downstream GitLab checks follow the correct host. Large terminal pastes finish before other input is written. Workflow pools limit how many runs can use a shared step at once.
-
-<p align="center"><a href="assets/community/v1.2.6/en-workflow-guide.png"><img src="assets/community/v1.2.6/en-workflow-guide.png" alt="What carries over when you switch" width="880"></a></p>
-
-### Window controls on Mac and Windows
-
-On macOS the title bar adapts to native fullscreen. On Windows x64 the workbench controls leave room for the system caption buttons. The image shows a detail from each platform.
-
-<p align="center"><a href="assets/community/v1.2.6/en-titlebars.png"><img src="assets/community/v1.2.6/en-titlebars.png" alt="Window controls on Mac and Windows" width="880"></a></p>
+[Full release notes](docs/releases/1.3.0.md)
 
 ---
 
@@ -149,6 +129,56 @@ Try every engine live in the **[Stardust Interactive Workshop](https://www.xiaox
 
 ---
 
+<a id="earlier-releases"></a>
+
+## In-app update fixes in v1.2.9
+
+macOS and Windows download updates into a fresh staging directory so a busy or unremovable cache does not interrupt the download.
+
+## Stability fixes in v1.2.8
+
+Retrying a Codex rewind retains imported history and the intended turns. Imported sessions keep their saved titles. Antigravity tasks can complete when the provider goes silent after its final reply. A first send can wait for its worktree to be ready.
+
+## Inside Stardust v1.2.7
+
+### Choose a workspace before sending
+
+The project name in the greeting opens the project picker. In a Git project, use the controls below the composer to work in the current checkout or start a new worktree from a branch you choose.
+
+<p align="center"><a href="assets/community/v1.2.6/en-draft.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-draft-still.png"><img src="assets/community/v1.2.6/en-draft.gif" alt="Choose a workspace before sending" width="880"></picture></a></p>
+
+### When does this account reset?
+
+Click an account in the top bar to see the remaining quota and reset time for each reported window. To compare accounts across the week, open Usage & limits and select a row on the seven-day timeline.
+
+<p align="center"><a href="assets/community/v1.2.6/en-quota.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-quota-still.png"><img src="assets/community/v1.2.6/en-quota.gif" alt="When does this account reset?" width="880"></picture></a></p>
+
+### See what is taking up space
+
+Scan a Mac volume to see what is safe to clean, what needs a closer look and what is only flagged. Review the selection and rescue setting. The final dialog shows how much will be deleted directly and warns when that deletion is irreversible.
+
+<p align="center"><a href="assets/community/v1.2.6/en-storage.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-storage-still.png"><img src="assets/community/v1.2.6/en-storage.gif" alt="See what is taking up space" width="880"></picture></a></p>
+
+### Pin a thread or come back to it later
+
+Press ⌘K (Ctrl+K on Windows) in a thread to pin, settle or snooze it. Drag the right edge inward to hide the sidebar, then use the left window edge to bring it back. The timeline also appears sooner when switching threads.
+
+<p align="center"><a href="assets/community/v1.2.6/en-commands.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/community/v1.2.6/en-commands-still.png"><img src="assets/community/v1.2.6/en-commands.gif" alt="Pin a thread or come back to it later" width="880"></picture></a></p>
+
+### What carries over when you switch
+
+Checking out a pull request keeps your unsent draft. After a failed Claude start, Stardust can continue the conversation from its saved history if the native transcript is missing. Downstream GitLab checks follow the correct host. Large terminal pastes finish before other input is written. Workflow pools limit how many runs can use a shared step at once.
+
+<p align="center"><a href="assets/community/v1.2.6/en-workflow-guide.png"><img src="assets/community/v1.2.6/en-workflow-guide.png" alt="What carries over when you switch" width="880"></a></p>
+
+### Window controls on Mac and Windows
+
+On macOS the title bar adapts to native fullscreen. On Windows x64 the workbench controls leave room for the system caption buttons. The image shows a detail from each platform.
+
+<p align="center"><a href="assets/community/v1.2.6/en-titlebars.png"><img src="assets/community/v1.2.6/en-titlebars.png" alt="Window controls on Mac and Windows" width="880"></a></p>
+
+---
+
 <a id="updates-privacy"></a>
 
 ## Update Alerts & Privacy
@@ -175,13 +205,19 @@ When the install cannot self-update, the card links to the GitHub release instea
 
 ## Download & Install
 
-[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.2.9/Stardust-v1.2.9-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.2.9/Stardust-v1.2.9-Windows-x64-Setup.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
+[macOS ARM64 ZIP](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-macOS-arm64.zip) · [Windows x64 Setup](https://github.com/zds-xiaoxin/stardust/releases/download/v1.3.0/Stardust-v1.3.0-Windows-x64-Setup.exe) · [GitHub Releases / SHA256SUMS.txt](https://github.com/zds-xiaoxin/stardust/releases/latest)
+
+### Upgrading from an older version
+
+- **Any older Windows version**: don’t use the in-app update. It can close Stardust without installing the new version. Download the 1.3.0 installer, quit the old app and install over it. Chats and settings were kept in our test from 1.2.10; back up first if yours is older. If you already tried it, just open Stardust again to keep using the old version.
+- **Mac 1.2.7 or later**: update inside the app. If that fails, download the installer again.
+- **Mac 1.2.6 or earlier**: the in-app update can’t install this version. Download it again, quit the old app and replace Stardust in Applications.
+
+Back up before upgrading. 1.2.10 lacks the workbench and may not read newer result cards if you go back.
 
 ### macOS · Apple Silicon
 
 Requires macOS 13 or later. Match the ZIP’s SHA-256 to the same release, then unzip and drag the app to Applications.
-
-<p align="center"><a href="assets/community/v1.2.6/en-install-mac.png"><img src="assets/community/v1.2.6/en-install-mac.png" alt="macOS · Apple Silicon" width="880"></a></p>
 
 The Mac app is ad hoc signed and hasn’t been notarized by Apple. Upgrades may prompt you for Keychain access.
 
@@ -193,9 +229,7 @@ Before replacing an existing install, let running tasks finish, quit the desktop
 
 ### Windows · x64
 
-Windows 10/11 x64 beta. Verify the installer’s SHA-256 before running it. Unsigned installers may trigger a SmartScreen warning. Stop if your organization blocks installation.
-
-<p align="center"><a href="assets/community/v1.2.6/en-install-win.png"><img src="assets/community/v1.2.6/en-install-win.png" alt="Windows · x64" width="880"></a></p>
+Windows 10/11 x64 beta. Verify the installer’s SHA-256 before running it. The installer isn’t code signed, so SmartScreen may show a warning on first run. Stop if your organization blocks installation.
 
 [Windows installation and verification guide](docs/user/stardust-windows-install.md)
 
