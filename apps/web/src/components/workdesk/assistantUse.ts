@@ -1,3 +1,4 @@
+import { Atom } from "effect/reactivity";
 import type { OrgSnapshot } from "@t3tools/contracts";
 
 /**
@@ -71,4 +72,27 @@ export function findAssistantConversation<
   }
   // A user-renamed conversation still counts when neither store has a usable reference.
   return threads.find((t) => t.title?.trim() === name && eligible(t));
+}
+
+export function assistantOwnerAtom(
+  saved: ReadonlyMap<string, string>,
+  shellFor: (
+    key: string,
+  ) => Atom.Atom<Pick<AssistantThread, "lineage" | "delegatedFrom"> | null> | null,
+) {
+  // Only a remembered thread becoming (or ceasing to be) a task changes ownership.
+  const checks = Array.from(saved.keys(), (key) => {
+    const shell = shellFor(key);
+    return [
+      key,
+      shell && Atom.map(shell, (thread) => thread !== null && isAssistantTask(thread)),
+    ] as const;
+  });
+  return Atom.make((get) => {
+    const owners = new Map(saved);
+    for (const [key, task] of checks) {
+      if (task && get(task)) owners.delete(key);
+    }
+    return owners;
+  });
 }

@@ -1,5 +1,6 @@
 import { deskText } from "./deskText";
 import {
+  parseScopedThreadKey,
   scopedProjectKey,
   scopedThreadKey,
   scopeProjectRef,
@@ -30,13 +31,13 @@ import { useMemo } from "react";
 import { useWorkflowEnvironmentIds } from "../workflows/useWorkflowEnvironmentIds";
 import { workflowAttention } from "../workflows/workflowAttention";
 import { useNowMinute } from "../../hooks/useNowMinute";
-import { findAssistantConversation, isAssistantTask } from "./assistantUse";
-import { useProjects, useQuietThreadShells, useVisibleThreadShells } from "../../state/entities";
+import { assistantOwnerAtom, findAssistantConversation, isAssistantTask } from "./assistantUse";
+import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useOrgSnapshot } from "../../state/organization";
 import { useEnvironmentQuery } from "../../state/query";
 import { primaryServerProvidersAtom, serverEnvironment } from "../../state/server";
-import { threadEnvironment } from "../../state/threads";
+import { environmentThreadShells, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   composerDraftHasUserContent,
@@ -173,10 +174,9 @@ export function useEnsureChatRoute(): () => void {
 /** `environmentId:threadId` of every Bot's own conversation, mapped to its Bot id. */
 export function useBotThreadOwners(): ReadonlyMap<string, string> {
   const { snapshot, live } = useOrgSnapshot();
-  const threads = useQuietThreadShells();
   const botThreads = useWorkdeskStore((state) => state.botThreads);
   const localBots = useOrcaBotStore((state) => state.bots);
-  return useMemo(() => {
+  const ownersAtom = useMemo(() => {
     const owners = new Map<string, string>();
     for (const bot of localBots) {
       if (bot.primaryThreadKey) owners.set(bot.primaryThreadKey, bot.id);
@@ -187,11 +187,12 @@ export function useBotThreadOwners(): ReadonlyMap<string, string> {
     if (live)
       for (const [key, id] of owners)
         if (!snapshot.bots.some((b) => b.id === id)) owners.delete(key);
-    for (const thread of threads) {
-      if (isAssistantTask(thread)) owners.delete(threadKeyOf(thread.environmentId, thread.id));
-    }
-    return owners;
-  }, [threads, botThreads, localBots, live, snapshot.bots]);
+    return assistantOwnerAtom(owners, (key) => {
+      const ref = parseScopedThreadKey(key);
+      return ref ? environmentThreadShells.quietThreadShellAtom(ref) : null;
+    });
+  }, [botThreads, localBots, live, snapshot.bots]);
+  return useAtomValue(ownersAtom);
 }
 
 /** The Bot whose own conversation this thread is, or null for work and plain threads. */

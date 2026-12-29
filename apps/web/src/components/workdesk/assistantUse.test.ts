@@ -1,7 +1,13 @@
+import { Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
 import { emptyOrgSnapshot } from "../organization/orgLogic";
-import { findAssistantConversation, hasUsedAssistants, isAssistantTask } from "./assistantUse";
+import {
+  assistantOwnerAtom,
+  findAssistantConversation,
+  hasUsedAssistants,
+  isAssistantTask,
+} from "./assistantUse";
 
 const bot = { id: "bot-chief", name: "星尘总管家" };
 const snapshot = { ...emptyOrgSnapshot(), bots: [bot as never] };
@@ -59,4 +65,33 @@ describe("assistant conversation routing", () => {
       expect(findAssistantConversation(threads, title, [], () => true)?.id).toBe(title);
     }
   });
+});
+
+it("keeps the same owners through progress but removes a remembered task when it arrives", () => {
+  const registry = AtomRegistry.make();
+  const normal = Atom.make({ lineage: { relationshipToParent: null }, progress: 1 });
+  const late = Atom.make<{ lineage: { relationshipToParent: string } } | null>(null);
+  const owners = assistantOwnerAtom(
+    new Map([
+      ["a", "chief"],
+      ["b", "research"],
+    ]),
+    (key) => (key === "a" ? normal : late),
+  );
+  const stop = registry.mount(owners);
+  try {
+    const initial = registry.get(owners);
+    expect(initial.get("b")).toBe("research");
+    registry.set(normal, { lineage: { relationshipToParent: null }, progress: 2 });
+    expect(registry.get(owners)).toBe(initial);
+    registry.set(late, { lineage: { relationshipToParent: "subagent" } });
+    const corrected = registry.get(owners);
+    expect(corrected.has("b")).toBe(false);
+    expect(corrected.get("a")).toBe("chief");
+    registry.set(normal, { lineage: { relationshipToParent: null }, progress: 3 });
+    expect(registry.get(owners)).toBe(corrected);
+  } finally {
+    stop();
+    registry.dispose();
+  }
 });
