@@ -209,9 +209,9 @@ When the install cannot self-update, the card links to the GitHub release instea
 
 ### Upgrading from an older version
 
-- **1.2.7 or later**: update inside the app. If that fails, download the installer again.
+- **Any older Windows version**: don’t use the in-app update. It can close Stardust without installing the new version. Download the 1.3.0 installer, quit the old app and install over it. Chats and settings were kept in our test from 1.2.10; back up first if yours is older. If you already tried it, just open Stardust again to keep using the old version.
+- **Mac 1.2.7 or later**: update inside the app. If that fails, download the installer again.
 - **Mac 1.2.6 or earlier**: the in-app update can’t install this version. Download it again, quit the old app and replace Stardust in Applications.
-- **Early Windows previews**: download the installer again.
 
 Back up before upgrading. 1.2.10 lacks the workbench and may not read newer result cards if you go back.
 
